@@ -1,0 +1,3 @@
+uv run python layouts.py write
+uv run python layouts.py read
+uv run python cost.py

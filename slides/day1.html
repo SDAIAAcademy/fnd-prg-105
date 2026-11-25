@@ -1,158 +1,463 @@
-<section class="slide title" id="title" data-auto="title">
-  <aside class="notes">REPLACE: welcome; introduce yourself; one question to the room that calibrates the pace; the rhythm of the day</aside>
+<section class="slide title" id="title" data-auto="title" data-minutes="1">
+  <aside class="notes"><p>Welcome the room and introduce yourself. Calibrating question: "Who has watched a program run and wondered whether a bigger machine would help?" Most will say yes; few will know which part of the machine to buy. That is the course.</p><p>The rhythm of every day: four one-hour sessions, each about 25 minutes of ideas and then a lab of 30 or 35 minutes. Every lab starts with an estimate written with the assistant off, and ends with a cost.</p></aside>
 </section>
 
-<section class="slide" id="agenda" data-auto="agenda"></section>
+<section class="slide" id="agenda" data-auto="agenda" data-minutes="1"></section>
+
+<section class="slide" id="setup-check" data-minutes="2">
+  <div class="kicker">Before the first session</div>
+  <h2>Two commands prove the workspace is ready</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <p>The pre-work built the lab workspace beside the course folder. Inside it:</p>
+      <pre class="code" data-file="terminal"><code class="language-bash">uv sync
+uv run lab.py machine</code></pre>
+      <ul class="bullets">
+        <li>It prints your logical and physical processors, memory and Python version</li>
+        <li><b>gil_enabled</b> must say true: the course uses the standard build of Python</li>
+      </ul>
+    </div>
+    <div class="card c-teal"><h4>If it fails</h4><p class="small mb0">No workspace: from the course folder run <code>uv run labs/kit/setup.py</code>, then <code>cd ../fnd-prg-105-labs</code>. Copy <code>.env.example</code> to <code>.env</code> once. Nothing in this course needs an account until Day 4.</p></div>
+  </div>
+  <aside class="notes"><p>Ask everyone to run both commands during the welcome and to keep the output of <code>lab.py machine</code> open: lab 1.1 asks for it. Walk the room. The usual failures: running from the course folder instead of the workspace (lab.py is not found), and a free-threaded Python picked by hand (gil_enabled false), which would undo the lesson of session 4. The workspace pins Python 3.12 in <code>.python-version</code>.</p></aside>
+</section>
 
 <!-- Session 1 -->
 
-<section class="slide section" id="s1" data-auto="section" data-session="1"></section>
+<section class="slide section" id="s1" data-auto="section" data-session="1" data-minutes="1"></section>
 
-<section class="slide" id="s1-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
-  <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
+<section class="slide" id="four-resources" data-lo="LO1" data-minutes="3">
+  <div class="kicker">The question of the day</div>
+  <h2>Every workload runs out of one of four things first</h2>
+  <div class="cols cols-4">
+    <div class="card c-teal"><h4>Processor</h4><p class="small mb0">Instructions to execute. Busy cores near the number of workers.</p></div>
+    <div class="card c-cyan"><h4>Memory</h4><p class="small mb0">Room to hold data, and the speed of reaching it.</p></div>
+    <div class="card c-purple"><h4>Storage</h4><p class="small mb0">Bytes and operations per second from disk or object storage.</p></div>
+    <div class="card c-amber"><h4>Network</h4><p class="small mb0">Waiting for another machine to answer.</p></div>
   </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+  <div class="callout tip mt"><b>Why it matters.</b> Buying more of a resource that is not the limit makes the bill bigger and the job no faster.</div>
+  <aside class="notes"><p>Write the four words on the board and keep them there all week. Every lab ends by naming which one limited the job.</p><p>Ask: the nightly job of the lift maintenance company tags 60,000 visit notes. Which of the four do you expect it to exhaust? Collect a few answers and do not settle it: lab 1.1 measures it.</p></aside>
 </section>
 
-<section class="slide" id="s1-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
-  <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+<section class="slide" id="case-company" data-lo="LO1 LO3" data-minutes="3">
+  <div class="kicker">The case study</div>
+  <h2>The lift maintenance company tags its technicians' notes every night</h2>
+  <div class="cols cols-21">
+    <ul class="bullets">
+      <li>A private contractor that services lifts in client buildings of one city; buildings are codes such as <code>B-0172</code></li>
+      <li>Technicians write a short note after each visit; the nightly job tags each note with a fault category and hides building access codes</li>
+      <li>The operations lead wants the job moved to a capped cloud tenancy, the data protection officer wants the access codes kept where the rules allow, and the finance analyst wants a price</li>
+    </ul>
+    <div class="card c-navy tint"><h4>All synthetic</h4><p class="small mb0">60,000 notes, a mock parts price API, a local stand-in of the tenancy and the course's own price sheet. People appear only as roles.</p></div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <aside class="notes"><p>Introduce the three roles by function only: the operations lead, the data protection officer and the finance analyst. The platform engineer appears on Day 4. Participants play the engineer who has to answer all three with numbers.</p><p>The price sheet in <code>data/price_sheet.json</code> is the course's own, in riyals, and says so in its first line. It is not any provider's price list; the real tenancy's prices replace it on Day 4.</p></aside>
+</section>
+
+<section class="slide" id="cores-and-threads" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Inside the processor</div>
+  <h2>A core runs one stream of instructions; logical processors share a core</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <p>A laptop processor has a few cores, each fast at anything: branches, lookups, text. Many offer two hardware threads per core, so the operating system sees more <b>logical processors</b> than cores.</p>
+      <p class="small">The build laptop of this course reports 12 physical and 14 logical processors, of two kinds: some cores are faster than others.</p>
+    </div>
+    <table class="t small">
+      <tr><th>Word</th><th>Means</th></tr>
+      <tr><td>core</td><td>a unit that executes instructions</td></tr>
+      <tr><td>logical processor</td><td>what the operating system schedules on</td></tr>
+      <tr><td>busy cores</td><td>processor seconds divided by wall seconds</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Have participants read their own numbers from <code>lab.py machine</code>. Ask who has more logical than physical processors and explain hardware threads in one sentence: two instruction streams share one core's units, which helps when one of them waits.</p><p>"Busy cores" is the course's main gauge: 1.0 means one core was fully busy for the whole run. It is what htop's per-process percentage shows divided by 100.</p></aside>
+</section>
+
+<section class="slide" id="accelerators" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Accelerators</div>
+  <h2>An accelerator trades flexibility for many simple units and its own memory</h2>
+  <div class="cols cols-2">
+    <div class="card c-teal"><h4>Processor</h4><ul class="bullets small"><li>Few cores, each fast at anything</li><li>Shares the machine's main memory</li><li>Good at branchy work: parsing, rules, text</li></ul></div>
+    <div class="card c-coral"><h4>Accelerator</h4><ul class="bullets small"><li>Thousands of simple arithmetic units doing the same operation on different numbers</li><li>Its own memory, separate from the machine's</li><li>Good at large regular arithmetic: matrix products in a model</li></ul></div>
+  </div>
+  <div class="callout warn mt"><b>What goes wrong.</b> Data must be copied into the accelerator's memory first, and a model that does not fit there does not run there. The training price sheet's g1 machine has one accelerator with 16 GiB and costs ten times an s4.</div>
+  <aside class="notes"><p>The point for the week: the tagging job is text rules, branchy work; an accelerator would not help it. Model weights on Day 2 are regular arithmetic, where an accelerator does help, if they fit in its memory.</p><p>Keep vendor names out: the idea holds for every family. Depth in DEV-INF-201 and DEV-INF-302.</p></aside>
+</section>
+
+<section class="slide" id="monitor-row" data-lo="LO3" data-minutes="3">
+  <div class="kicker">Measure, do not guess</div>
+  <h2>A monitor's row tells you which resource a run used</h2>
+  <div class="cols cols-2">
+    <table class="t small">
+      <tr><th>The quote-letter job, 20,000 letters</th><th class="num">Value</th></tr>
+      <tr><td>wall time</td><td class="num">1.27 s</td></tr>
+      <tr><td>processor time</td><td class="num">1.27 s</td></tr>
+      <tr class="hl"><td>busy cores</td><td class="num">1.00</td></tr>
+      <tr><td>peak resident memory</td><td class="num">40 MiB</td></tr>
+      <tr><td>read and written</td><td class="num">0 MiB</td></tr>
+    </table>
+    <ul class="bullets">
+      <li>One core fully busy, little memory, no disk: <b>processor-limited</b></li>
+      <li>The finance team's job, not the tagging job: lab 1.1 measures that one</li>
+      <li>htop, psutil and py-spy all read these counters from the operating system</li>
+    </ul>
+  </div>
+  <p class="caption">The build laptop; your machine differs. <code>labs/_tools/slide_examples.py day1</code>.</p>
+  <aside class="notes"><p>Demonstrate if you can: run <code>uv run python ../fnd-prg-105/labs/_tools/slide_examples.py day1</code> from the workspace and read the first line. The quote-letter job formats letters and fingerprints them 40 times each: pure processor work.</p><p>Do not show the tagging job's numbers: the lab measures them. Sources: psutil documentation (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="time-is-money" data-lo="LO3 LO6" data-minutes="2">
+  <div class="kicker">Every lab ends with a cost</div>
+  <h2>Cost is time multiplied by the rate of the machine you rent</h2>
+  <div class="cols cols-3">
+    <div class="stat center"><div class="big">0.0017</div><div class="lbl">SAR: 40 s on an s1, billed as 60 s</div></div>
+    <div class="stat center"><div class="big">0.0111</div><div class="lbl">SAR: 400 s on an s1</div></div>
+    <div class="stat center"><div class="big">0.0100</div><div class="lbl">SAR: 90 s on an s4</div></div>
+  </div>
+  <div class="callout note mt"><b>Two rules of the price sheet.</b> Billed per second with a one-minute minimum; the hourly rate grows with the cores. A faster run on a dearer machine can cost more.</div>
+  <aside class="notes"><p>Work the first one out loud: s1 is 0.10 SAR an hour; 40 seconds is billed as 60 seconds; 60/3600 x 0.10 = 0.0017. Then ask the room for the third: 90/3600 x 0.40.</p><p>These are the course's training prices, not a provider's. The arithmetic is what lasts.</p></aside>
+</section>
+
+<section class="slide" id="check-limit" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>Which resource limits this run?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1">
+    <p class="lead">The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it?</p>
+    <div class="opts">
+      <div class="opt" data-why="Reads a long wall time as heavy computing: 7.5 processor seconds in 300 is a core busy 2.5% of the time">The processor</div>
+      <div class="opt" data-ok>The network: it waits on 3,000 calls</div>
+      <div class="opt" data-why="Takes any data read as a storage limit: 4 MiB in 300 s is a trickle">Storage</div>
+      <div class="opt" data-why="Assumes a slow job must be short of memory: 90 MiB is small and the run never grows">Memory</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Busy cores 0.025, little memory, little disk: the time goes to waiting for answers, about 0.1 s per call.</div>
+  </div>
+  <aside class="notes"><p>Answer: the network. If the room picks the processor, write busy cores = 7.5 / 300 on the board. If storage, compare 4 MiB with what lab 1.3 will read in a tenth of a second.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-1-1" data-auto="lab" data-lab="1.1">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>AI policy: off for the estimate. Walk the room during the first five minutes and make sure estimates are written before anyone runs anything: commit or show the estimate before the first run.</p><p>Watch for: participants who run from the workspace root instead of <code>1.1</code>; macOS users whose read and write columns are empty (expected). In the profile, ask "how many notes did you profile, and which function has many more calls than that?" rather than pointing at the line.</p></aside>
 </section>
 
 <!-- Session 2 -->
 
-<section class="slide section" id="s2" data-auto="section" data-session="2"></section>
+<section class="slide section" id="s2" data-auto="section" data-session="2" data-minutes="1"></section>
 
-<section class="slide" id="s2-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
-  <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
+<section class="slide" id="hierarchy" data-lo="LO1" data-minutes="3">
+  <div class="kicker">The memory hierarchy</div>
+  <h2>Memory is a ladder: each step down is larger and slower</h2>
+  <div class="ladder" style="--n:5">
+    <div class="rung c-teal"><b>Registers</b>a few hundred bytes<small>inside the core</small></div>
+    <div class="rung c-cyan"><b>Caches</b>kilobytes to megabytes<small>on the processor</small></div>
+    <div class="rung c-purple"><b>Main memory</b>gigabytes<small>beside the processor</small></div>
+    <div class="rung c-amber"><b>Local disk</b>hundreds of gigabytes<small>in the machine</small></div>
+    <div class="rung c-coral"><b>Object storage</b>without a practical limit<small>across the network</small></div>
   </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+  <div class="callout tip mt"><b>The rule.</b> A program is fast when the data it needs next is already on a high rung.</div>
+  <aside class="notes"><p>Walk the rungs from the core outwards. Keep to orders of magnitude here: lab 1.2 measures where the caches end on each participant's own machine, so do not give a cache size.</p><p>Object storage is on the ladder on purpose: Day 4 puts the notes there, and every read is a request across the network.</p></aside>
 </section>
 
-<section class="slide" id="s2-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
-  <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+<section class="slide" id="latency-and-bandwidth" data-lo="LO1" data-minutes="4">
+  <div class="kicker">Two different speeds</div>
+  <h2>Latency is how long the first byte takes; bandwidth is how fast the rest flows</h2>
+  <div class="cols cols-2">
+    <div class="card c-teal"><h4>Latency</h4><p class="small mb0">The wait for one item that is not close by. It dominates when you fetch many small things from far away.</p></div>
+    <div class="card c-cyan"><h4>Bandwidth</h4><p class="small mb0">Bytes per second once data flows. It dominates when you stream one large thing in order.</p></div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <div class="callout note mt"><b>The same pair everywhere.</b> Memory, disks and networks all have a latency and a bandwidth. Lab 1.3 meets them in files, Day 3 in an API.</div>
+  <aside class="notes"><p>An analogy that works: a lift. Latency is waiting for the car to arrive; bandwidth is how many people it carries per trip. A building with one big slow lift moves crowds well and single visitors badly.</p><p>Ask: the nightly job reads one 14 MiB file. Latency or bandwidth? (Bandwidth, once; then it never waits again.)</p></aside>
+</section>
+
+<section class="slide" id="cache-lines" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Locality</div>
+  <h2>Memory arrives in lines, so the neighbours of what you read come for free</h2>
+  <ul class="bullets">
+    <li>A read from main memory brings a whole <b>cache line</b>, typically 64 bytes: eight 8-byte numbers</li>
+    <li>Reading in order uses all eight, and the processor <b>prefetches</b> the next lines while you work</li>
+    <li>Reading at random uses one number per line and gives the prefetcher nothing to predict</li>
+  </ul>
+  <div class="callout warn mt"><b>What goes wrong.</b> Code that hops through a large table, following a list of ids, waits on memory at every step even though it computes almost nothing.</div>
+  <aside class="notes"><p>Draw a row of eight boxes for one line, then a second line. In order: one wait, eight uses. Shuffled: one wait, one use.</p><p>"Typically 64 bytes" holds for common laptop and server processors; the exact size does not matter for the lab.</p></aside>
+</section>
+
+<section class="slide" id="rows-and-columns" data-lo="LO1 LO3" data-minutes="4">
+  <div class="kicker">A parallel example</div>
+  <h2>The same 128 MiB summed by rows or by columns: twenty times apart</h2>
+  <div class="bars">
+    <div class="row"><span>By rows (in order)</span><div class="bar c-teal" style="--w:5%"></div><span class="val">0.020 s</span></div>
+    <div class="row"><span>By columns (strided)</span><div class="bar c-coral" style="--w:100%"></div><span class="val">0.416 s</span></div>
+  </div>
+  <p class="mt">A 4,096 by 4,096 table of 8-byte numbers is stored row after row. Summing a column reads one number, then jumps 32 KiB to the next.</p>
+  <p class="caption">The build laptop; <code>labs/_tools/slide_examples.py day1</code>. Your machine differs.</p>
+  <aside class="notes"><p>Same data, same arithmetic, same answer: only the order changes. The 20-times gap is locality.</p><p>This is not the lab's experiment: lab 1.2 sweeps sizes and shuffles. Do not predict its cliff for the room.</p></aside>
+</section>
+
+<section class="slide" id="rss" data-lo="LO1 LO3" data-minutes="4">
+  <div class="kicker">What the monitor calls memory</div>
+  <h2>Resident memory is what a process holds in RAM right now</h2>
+  <table class="t small">
+    <tr><th>Measure</th><th>Counts</th><th>Use it for</th></tr>
+    <tr class="hl"><td>resident set size (RSS)</td><td>pages of the process in RAM now</td><td>will it fit on the machine?</td></tr>
+    <tr><td>virtual size</td><td>everything the process has reserved, touched or not</td><td>rarely: it overstates</td></tr>
+    <tr><td>peak RSS</td><td>the highest RSS during the run</td><td>sizing: the machine must hold the peak</td></tr>
+  </table>
+  <div class="callout warn mt"><b>What goes wrong.</b> Sizing a machine from the memory after the job finished. The peak, often while data is loaded and copied, is what crashes a small machine.</div>
+  <aside class="notes"><p>The monitor in liftlab samples RSS ten times a second and keeps the peak. On Day 2 this distinction decides whether a model fits.</p><p>Sources: psutil documentation, memory_info (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="bandwidth-arithmetic" data-lo="LO1" data-minutes="3">
+  <div class="kicker">From time to bandwidth</div>
+  <h2>Bandwidth is bytes per element divided by time per element</h2>
+  <pre class="code" data-file="worked example"><code class="language-python">bytes_per_element = 8          # one float64
+ns_per_element = 2.0           # measured
+gib_per_s = bytes_per_element / (ns_per_element * 1e-9) / 2**30
+# 3.73 GiB per second</code></pre>
+  <div class="callout tip mt"><b>Habit.</b> Write the units next to every number. Most wrong bandwidths divide by 1,024 once instead of by 2 to the 30th.</div>
+  <aside class="notes"><p>Work it on the board: 8 bytes every 2 ns is 4 bytes per ns, 4 x 10 to the 9th bytes per second, divided by 1,073,741,824: 3.73 GiB/s. The 2.0 ns is an illustration for the arithmetic, not a lab result.</p></aside>
+</section>
+
+<section class="slide" id="check-locality" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>Why is the second lookup order faster?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1">
+    <p class="lead">The parts team looks up 2 million part records in a 400 MiB table in memory. In the order the orders arrived it takes 9 s; sorted by part code first it takes 1.5 s, sorting included. Why?</p>
+    <div class="opts">
+      <div class="opt" data-why="Thinks sorting removes lookups: both runs make the same 2 million lookups">Sorting removes duplicate lookups</div>
+      <div class="opt" data-why="Confuses reading memory with reading disk: the table is already in memory">The sorted run reads less from disk</div>
+      <div class="opt" data-why="Credits the processor with doing less arithmetic: the work per lookup is the same">Sorted keys make each comparison cheaper</div>
+      <div class="opt" data-ok>Neighbouring lookups now share cache lines and the prefetcher can follow them</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Same lookups, same work, different order: locality turns most waits on memory into cache hits.</div>
+  </div>
+  <aside class="notes"><p>Answer: locality. The figures are a scenario for the checkpoint, not a measurement. If the room picks disk, return to the resident-memory slide: the table is in RAM.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-1-2" data-auto="lab" data-lab="1.2">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>The sweep needs about 600 MiB at its largest size. On a laptop with 8 GiB and many browser tabs, set <code>LIFTLAB_QUICK=1</code>, which stops at 64 MiB: the cliff still shows.</p><p>Common failure: comparing each size with the one before it in <code>cliff_size</code>, which finds no cliff. Point at the docstring: compare with the smallest size.</p></aside>
 </section>
 
 <!-- Session 3 -->
 
-<section class="slide section" id="s3" data-auto="section" data-session="3"></section>
+<section class="slide section" id="s3" data-auto="section" data-session="3" data-minutes="1"></section>
 
-<section class="slide" id="s3-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
+<section class="slide" id="throughput-vs-ops" data-lo="LO1" data-minutes="4">
+  <div class="kicker">Storage has two speeds too</div>
+  <h2>Storage is measured in bytes per second and in operations per second</h2>
   <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
+    <div class="card c-purple"><h4>Throughput</h4><p class="small mb0">MiB per second while reading or writing one large file in order.</p></div>
+    <div class="card c-amber"><h4>Operations</h4><p class="small mb0">Opens, reads, writes and closes per second, whatever their size. Each one pays a fixed cost in the operating system.</p></div>
   </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+  <div class="callout warn mt"><b>What goes wrong.</b> A folder of many tiny files is limited by operations, not by bytes: a faster disk barely helps.</div>
+  <aside class="notes"><p>Ask: a disk sold as "3 GB per second" and a folder of 100,000 files of 1 KiB, 100 MB in all. Thirty milliseconds? (No: each file costs an open, a read and a close.) Lab 1.3 measures this on each participant's own machine.</p></aside>
 </section>
 
-<section class="slide" id="s3-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
-  <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+<section class="slide" id="many-files" data-lo="LO1 LO3" data-minutes="4">
+  <div class="kicker">A parallel example</div>
+  <h2>Writing 2,000 price records as 2,000 files took 175 times longer than one file</h2>
+  <div class="bars">
+    <div class="row"><span>2,000 files</span><div class="bar c-coral" style="--w:100%"></div><span class="val">2.16 s</span></div>
+    <div class="row"><span>one file</span><div class="bar c-teal" style="--w:1%"></div><span class="val">0.012 s</span></div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <p class="mt">The parts team's price list, 132 KiB either way. Every file paid a create, a write and a close.</p>
+  <p class="caption">The build laptop, a Windows file system with security scanning; <code>labs/_tools/slide_examples.py day1</code>. Gaps are smaller on most Linux machines.</p>
+  <aside class="notes"><p>This is a write; lab 1.3 times reads of the visit notes. The ratio on the slide is large because this laptop scans every new file. Ask the room to guess their own read ratio before the lab, and write it in the estimate.</p></aside>
+</section>
+
+<section class="slide" id="page-cache" data-lo="LO1" data-minutes="4">
+  <div class="kicker">The operating system helps</div>
+  <h2>The page cache keeps recently read files in spare memory</h2>
+  <div class="flow">
+    <div class="step c-purple"><b>1 · First read</b>from the disk, slow</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>2 · Kept</b>the pages stay in free RAM</div>
+    <div class="arrow">→</div>
+    <div class="step c-teal"><b>3 · Second read</b>from memory, fast</div>
+  </div>
+  <div class="callout note mt"><b>For your measurements.</b> A file you just wrote is in the cache. A benchmark that reads it right away measures memory and the per-file work, not the disk. Say so when you report it.</div>
+  <aside class="notes"><p>This is why the monitor shows 0 MiB read in lab 1.1: the notes were already in the cache. On a fresh cloud machine on Day 4, the first read is from a network disk.</p><p>Dropping the cache needs administrator rights and differs by system; the course does not ask for it.</p></aside>
+</section>
+
+<section class="slide" id="compression-trade" data-lo="LO1 LO3" data-minutes="4">
+  <div class="kicker">Compression</div>
+  <h2>Compression trades processor time for fewer bytes</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <div class="stat"><div class="big">11%</div><div class="lbl">of its size: the price list after gzip (132 KiB to 14 KiB)</div></div>
+    </div>
+    <ul class="bullets">
+      <li>Fewer bytes to store, to send and to pay for</li>
+      <li>More processor work to write and to read</li>
+      <li>Wins when the link or the disk is slow, or when you pay per byte stored</li>
+      <li>Text with a small vocabulary shrinks well; random bytes do not</li>
+    </ul>
+  </div>
+  <p class="caption"><code>labs/_tools/slide_examples.py day1</code>.</p>
+  <aside class="notes"><p>Ask: our notes repeat a small vocabulary of faults and actions. More or less than 11%? Let them write a number in the estimate of lab 1.3.</p></aside>
+</section>
+
+<section class="slide" id="object-storage-bill" data-lo="LO3 LO6" data-minutes="5">
+  <div class="kicker">The bill of a layout</div>
+  <h2>Object storage charges for bytes kept and for every request</h2>
+  <table class="t small">
+    <tr><th>Line of the training price sheet</th><th class="num">Price</th></tr>
+    <tr><td>storage</td><td class="num">0.09 SAR per GiB-month</td></tr>
+    <tr><td>PUT requests</td><td class="num">0.02 SAR per 1,000</td></tr>
+    <tr><td>GET requests</td><td class="num">0.004 SAR per 1,000</td></tr>
+  </table>
+  <div class="callout warn mt"><b>What goes wrong.</b> A layout of one object per record turns every nightly read into millions of requests. Requests are priced per call, whatever their size.</div>
+  <aside class="notes"><p>Work one example that is not the lab's: 1 GiB kept for a month and read once a night as 10 objects: 0.09 + 300 GETs (0.0012). The same GiB as a million objects read every night: 30 million GETs, 120 SAR.</p><p>The course's prices, not a provider's. The structure (bytes plus requests) is common to object stores.</p></aside>
+</section>
+
+<section class="slide" id="choose-a-layout" data-lo="LO3" data-minutes="5">
+  <div class="kicker">Deciding</div>
+  <h2>Choose a layout from how the data is read, not from how it was written</h2>
+  <div class="cols cols-3">
+    <div class="card c-teal"><h4>Read all, in order</h4><p class="small mb0">Few large files, compressed. The nightly job's case.</p></div>
+    <div class="card c-cyan"><h4>Read one record by key</h4><p class="small mb0">A database or an index, not a file per record.</p></div>
+    <div class="card c-purple"><h4>Read a slice by date</h4><p class="small mb0">One file per day or month, so a query skips the rest.</p></div>
+  </div>
+  <div class="callout tip mt"><b>A question to ask the owner.</b> "How is this read, how often, and by whom?" The answer decides the layout and the bill.</div>
+  <aside class="notes"><p>Tie back to the operations lead: the nightly job reads every note once, in order. The data protection officer reads one building's notes on request: a different access pattern, met by an index. FND-DAT courses go deeper on formats.</p></aside>
+</section>
+
+<section class="slide" id="check-layout" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>What will speed up this archive read?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1">
+    <p class="lead">The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most?</p>
+    <div class="opts">
+      <div class="opt" data-ok>Pack the captions into a few large files</div>
+      <div class="opt" data-why="Blames throughput: the disk is nowhere near its bytes-per-second limit">A disk with twice the throughput</div>
+      <div class="opt" data-why="Treats size as the problem: compressing 300-byte files adds work per file and keeps the file count">Compress each caption file</div>
+      <div class="opt" data-why="Assumes the processor is short: the time goes to the operating system's per-file work, which more cores do not remove">A machine with more cores</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 400,000 opens and closes cost far more than 120 MB of bytes. Fewer files remove the per-operation cost.</div>
+  </div>
+  <aside class="notes"><p>Answer: pack them. The scenario's figures are invented for the checkpoint. If someone argues for more cores with parallel reads: it can help a little, but the packing removes the cost instead of sharing it.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-1-3" data-auto="lab" data-lab="1.3">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>Thirty minutes. Writing the 3,000 small files takes a few seconds on Windows because of file scanning; reassure the room.</p><p>Watch for <code>read_small_files</code> that reads the folder with <code>rglob</code> from the wrong place, and for <code>monthly_cost</code> that forgets the 30 nights. Ask each pair which part of the one-object-per-note bill is larger.</p></aside>
 </section>
 
 <!-- Session 4 -->
 
-<section class="slide section" id="s4" data-auto="section" data-session="4"></section>
+<section class="slide section" id="s4" data-auto="section" data-session="4" data-minutes="1"></section>
 
-<section class="slide" id="s4-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
-  <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
-  </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+<section class="slide" id="process-vs-thread" data-lo="LO3" data-minutes="3">
+  <div class="kicker">Two ways to run work at once</div>
+  <h2>A process has its own memory; threads share their process's memory</h2>
+  <table class="t small">
+    <tr><th></th><th>Process</th><th>Thread</th></tr>
+    <tr><td>memory</td><td>its own; data is copied between processes</td><td>shared with the other threads</td></tr>
+    <tr><td>start-up</td><td>a new interpreter: tens of milliseconds</td><td>cheap</td></tr>
+    <tr><td>a crash</td><td>stays inside the process</td><td>takes the process down</td></tr>
+    <tr><td>in Python</td><td>runs Python in parallel</td><td>takes turns on Python code</td></tr>
+  </table>
+  <aside class="notes"><p>The last row is the whole of the next slide. Read the first three rows quickly: they are true in any language.</p><p>"Tens of milliseconds" is the order of magnitude for starting a Python interpreter with a few imports; lab 1.4's one-process row shows its cost on your machine.</p></aside>
 </section>
 
-<section class="slide" id="s4-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
-  <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+<section class="slide" id="gil" data-lo="LO3" data-minutes="4">
+  <div class="kicker">The global interpreter lock</div>
+  <h2>In standard Python, only one thread runs Python code at a time</h2>
+  <ul class="bullets">
+    <li>CPython keeps a <b>global interpreter lock</b>: a thread must hold it to execute Python bytecode</li>
+    <li>The lock is released while a thread waits for input or output, and by some extensions during heavy work such as hashing or compression</li>
+    <li>Since Python 3.13 a separate free-threaded build can run without it; this course uses the standard build</li>
+  </ul>
+  <div class="callout tip mt"><b>So.</b> Threads help a Python program that waits or calls code that releases the lock. Processes help a Python program that computes.</div>
+  <aside class="notes"><p>Paraphrase of the Python glossary's entry; read it with the room if there is time. The free-threaded build exists and changes the picture: the workspace pins a standard build so that everyone sees the same thing, and <code>lab.py machine</code> prints gil_enabled.</p><p>Sources: Python glossary, "global interpreter lock" (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="threads-that-help" data-lo="LO3" data-minutes="3">
+  <div class="kicker">A parallel example</div>
+  <h2>Four threads hashed 3.7 times faster; on a Python loop they gave 1.2</h2>
+  <div class="bars">
+    <div class="row"><span>Hashing, 1 thread</span><div class="bar c-teal" style="--w:7%"></div><span class="val">0.23 s</span></div>
+    <div class="row"><span>Hashing, 4 threads</span><div class="bar c-teal" style="--w:2%"></div><span class="val">0.06 s</span></div>
+    <div class="row"><span>Python loop, 1 thread</span><div class="bar c-coral" style="--w:100%"></div><span class="val">3.09 s</span></div>
+    <div class="row"><span>Python loop, 4 threads</span><div class="bar c-coral" style="--w:82%"></div><span class="val">2.53 s</span></div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <p class="caption">Eight 32 MiB buffers hashed, and eight pure Python loops; the build laptop; <code>labs/_tools/slide_examples.py day1</code>.</p>
+  <aside class="notes"><p>The hashing library releases the lock while it works on a large buffer, so four threads really run in parallel. The loop holds the lock: four threads take turns, with a little overlap.</p><p>Ask: which of the two does the tagging job look like? Let them say it; lab 1.4 proves it.</p></aside>
+</section>
+
+<section class="slide" id="pools" data-lo="LO3" data-minutes="3">
+  <div class="kicker">The tool</div>
+  <h2>A pool hands chunks of work to workers and collects the results</h2>
+  <pre class="code" data-file="liftlab/jobs.py"><code class="language-python">from concurrent.futures import ProcessPoolExecutor
+
+def run_processes(notes, workers, chunk=500):
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        parts = ex.map(tag_chunk, chunks(notes, chunk))
+        return [r for part in parts for r in part]</code></pre>
+  <ul class="bullets mt">
+    <li>Swap the class for <code>ThreadPoolExecutor</code> and the same code runs threads</li>
+    <li>Each chunk is copied to a worker process and each result copied back: the overhead grows with what you send</li>
+  </ul>
+  <aside class="notes"><p>Show the guard <code>if __name__ == "__main__":</code> in compare.py: on Windows and macOS a new process imports the main script again, and without the guard it would start pools forever.</p><p>Chunks of 500 notes amortise the copying; the stretch of lab 1.4 changes it.</p></aside>
+</section>
+
+<section class="slide" id="speedup-terms" data-lo="LO3" data-minutes="3">
+  <div class="kicker">Reading the table</div>
+  <h2>Speed-up compares with the serial run; efficiency compares with the ideal</h2>
+  <div class="cols cols-2">
+    <pre class="code" data-file="definitions"><code class="language-python">speed_up   = serial_s / wall_s
+efficiency = speed_up / workers
+busy_cores = processor_s / wall_s</code></pre>
+    <ul class="bullets">
+      <li>Efficiency 1.0: every worker did a full share</li>
+      <li>Below 1: start-up, copying, a serial part, unequal cores, other programs</li>
+      <li>A part that cannot be split caps the speed-up however many workers you add</li>
+    </ul>
+  </div>
+  <div class="callout note mt"><b>Example.</b> Serial 12 s, 4 workers 4 s: speed-up 3, efficiency 0.75.</div>
+  <aside class="notes"><p>The third bullet is Amdahl's argument in one line: if a fifth of the job is serial, no number of workers makes it more than five times faster. Name it only if asked.</p><p>The 12 s example is invented arithmetic, not a measurement.</p></aside>
+</section>
+
+<section class="slide" id="parallel-costs" data-lo="LO3 LO6" data-minutes="2">
+  <div class="kicker">The bill</div>
+  <h2>Parallel work buys time, not money</h2>
+  <p>A machine with twice the cores costs twice the rate. With efficiency below 1, the faster run on the bigger machine costs more per night.</p>
+  <div class="callout tip mt"><b>Choose by the window.</b> Pay for speed only when the job must finish inside a time window; otherwise run the cheapest configuration that fits.</div>
+  <aside class="notes"><p>Ask the finance analyst's question: "Must the tags be ready before the technicians start their shift, or only some time tomorrow?" The lab's last step asks each participant to choose.</p></aside>
+</section>
+
+<section class="slide" id="check-parallel" data-lo="LO3" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>What explains this measurement table?</h2>
+  <div class="quiz" data-type="single" data-lo="LO3">
+    <p class="lead">A pure Python job that scores parts against suppliers: serial 20 s. 4 threads: 21 s, busy cores 1.0. 4 processes: 7 s, busy cores 3.6, peak memory three times the serial run. What explains it?</p>
+    <div class="opts">
+      <div class="opt" data-why="Takes the threads' result as a fault of the machine: busy cores 1.0 is the lock, not a broken core">The machine has only one working core</div>
+      <div class="opt" data-why="Thinks processes share memory like threads: each has its own interpreter and copy of the data, hence three times the memory">The processes leaked memory</div>
+      <div class="opt" data-ok>The lock serialises the threads; the processes run in parallel with copying and start-up overhead</div>
+      <div class="opt" data-why="Inverts the cause: the job computes, so waiting is not where its time goes">The job waits on input and output</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Threads stay at one busy core because only one holds the lock; processes reach 3.6 busy cores and a speed-up near 2.9, below 4 because of start-up, copying and memory per process.</div>
+  </div>
+  <aside class="notes"><p>Answer: the third option. The table is a scenario, not a run. If most pick "leaked memory", ask what each process holds: an interpreter, the modules, its chunk of data.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-1-4" data-auto="lab" data-lab="1.4">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>This table is evidence for LO3: collect it. Ask participants to close browsers and video calls before the runs; their numbers are noisier otherwise.</p><p>On machines with four or fewer logical processors, the 8-worker rows show oversubscription: accept it and ask them to explain it from the busy-cores column. Hybrid processors flatten the curve; the answer key accepts that explanation with evidence.</p></aside>
 </section>
 
-<section class="slide" id="wrap-up">
-  <div class="kicker">Day 1 · wrap-up</div>
+<section class="slide" id="wrap-up" data-minutes="2">
+  <div class="kicker">Day 1</div>
   <h2>Three things to keep</h2>
   <div class="cols cols-3">
-    <div class="card c-teal"><h4>Remember</h4><p class="small mb0">REPLACE: one idea participants keep</p></div>
-    <div class="card c-coral"><h4>Remember</h4><p class="small mb0">REPLACE: one idea participants keep</p></div>
-    <div class="card c-purple"><h4>Remember</h4><p class="small mb0">REPLACE: one idea participants keep</p></div>
+    <div class="card c-teal"><h4>Estimate, then measure</h4><p class="small mb0">Write the number first; the gap is what you learn from.</p></div>
+    <div class="card c-cyan"><h4>Name the limit</h4><p class="small mb0">Processor, memory, storage or network, with the counter that shows it.</p></div>
+    <div class="card c-coral"><h4>Price it</h4><p class="small mb0">Time multiplied by rate. Faster is not always cheaper.</p></div>
   </div>
+  <aside class="notes"><p>Ask two or three participants for the speed-up they obtained with 4 processes and write them side by side: the spread across machines is itself a lesson about reporting the machine with the number.</p></aside>
 </section>
 
-<section class="slide dark" id="next" data-label="Next">
-  <div class="kicker">Next</div>
-  <h2>Day 2: REPLACE: the theme of this unit, in a few words</h2>
-  <p class="lead">REPLACE: what participants prepare before then; unfinished labs can be finished at home</p>
-  <aside class="notes">REPLACE: accounts, installs or reading participants need before the next unit</aside>
+<section class="slide dark" id="next" data-minutes="1">
+  <div class="kicker">Before Day 2</div>
+  <h2>Thirty minutes of guided study</h2>
+  <ul class="bullets">
+    <li>Finish any lab that did not pass its check; <code>uv run lab.py check 1.4</code> must say PASS</li>
+    <li>Read <code>data/model_cards.json</code>: two small model shapes for tomorrow</li>
+    <li>Revise powers of two: KiB, MiB, GiB, and 2, 4 and 8 bytes per number</li>
+  </ul>
+  <aside class="notes"><p>Remind them that lab 2.1 starts with a hand count of parameters with the assistant off. The model cards are synthetic shapes; nothing is downloaded tomorrow.</p></aside>
 </section>

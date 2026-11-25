@@ -3,80 +3,27 @@
   "version": 1,
   "questions": [
     {
-      "id": "q-example-1",
+      "id": "d1-busy-cores",
       "type": "single",
-      "prompt": "REPLACE: a practice question on LO1, as a short scenario",
+      "prompt": "A report generator ran for 120 s on an 8-core machine and used 118 processor seconds, with 60 MiB of memory and almost no disk. What does the monitor say?",
       "options": [
-        "REPLACE: a wrong option that a common misconception makes tempting",
-        "REPLACE: the right answer",
-        "REPLACE: a wrong option that a common misconception makes tempting",
-        "REPLACE: a wrong option that a common misconception makes tempting"
+        "It waited on storage most of the time",
+        "It kept one core busy: it is processor-limited and runs serially",
+        "It used all eight cores evenly",
+        "It is limited by memory bandwidth"
       ],
       "correct": [
         1
       ],
-      "explanation": "REPLACE: why the right answer is right, in one sentence",
+      "explanation": "118 processor seconds in 120 wall seconds is about one busy core: serial computing.",
       "misconceptions": [
-        "REPLACE: the misconception behind this option",
+        "Reads a long run as a slow disk: almost nothing was read",
         "",
-        "REPLACE: the misconception behind this option",
-        "REPLACE: the misconception behind this option"
+        "Divides wrongly: eight busy cores would show about 960 processor seconds",
+        "Names memory bandwidth without evidence: 60 MiB and no sign of waiting on memory"
       ],
       "lo": [
-        "LO1"
-      ],
-      "day": "day1",
-      "session": 1,
-      "level": "apply",
-      "pool": "practice",
-      "weight": 1
-    },
-    {
-      "id": "q-example-2",
-      "type": "tf",
-      "prompt": "REPLACE: a statement on LO2 that is true",
-      "options": [
-        "True",
-        "False"
-      ],
-      "correct": [
-        0
-      ],
-      "explanation": "REPLACE: why the right answer is right, in one sentence",
-      "misconceptions": [
-        "",
-        "REPLACE: the misconception behind this option"
-      ],
-      "lo": [
-        "LO2"
-      ],
-      "day": "day1",
-      "session": 1,
-      "level": "understand",
-      "pool": "practice",
-      "weight": 1
-    },
-    {
-      "id": "q-example-3",
-      "type": "single",
-      "prompt": "REPLACE: a practice question on LO3, as a short scenario",
-      "options": [
-        "REPLACE: a wrong option that a common misconception makes tempting",
-        "REPLACE: the right answer",
-        "REPLACE: a wrong option that a common misconception makes tempting",
-        "REPLACE: a wrong option that a common misconception makes tempting"
-      ],
-      "correct": [
-        1
-      ],
-      "explanation": "REPLACE: why the right answer is right, in one sentence",
-      "misconceptions": [
-        "REPLACE: the misconception behind this option",
-        "",
-        "REPLACE: the misconception behind this option",
-        "REPLACE: the misconception behind this option"
-      ],
-      "lo": [
+        "LO1",
         "LO3"
       ],
       "day": "day1",
@@ -86,63 +33,38 @@
       "weight": 1
     },
     {
-      "id": "q-example-4",
-      "type": "tf",
-      "prompt": "REPLACE: a statement on LO4 that is true",
-      "options": [
-        "True",
-        "False"
-      ],
-      "correct": [
-        0
-      ],
-      "explanation": "REPLACE: why the right answer is right, in one sentence",
-      "misconceptions": [
-        "",
-        "REPLACE: the misconception behind this option"
-      ],
-      "lo": [
-        "LO4"
-      ],
-      "day": "day1",
-      "session": 1,
-      "level": "understand",
-      "pool": "practice",
-      "weight": 1
-    },
-    {
-      "id": "q-example-5",
+      "id": "d1-peak",
       "type": "single",
-      "prompt": "REPLACE: a practice question on LO5, as a short scenario",
+      "prompt": "The monitor of a nightly export shows memory at 300 MiB at the start, 2.9 GiB at its peak while it builds a list, and 400 MiB at the end. Which machine is the smallest that will run it?",
       "options": [
-        "REPLACE: a wrong option that a common misconception makes tempting",
-        "REPLACE: the right answer",
-        "REPLACE: a wrong option that a common misconception makes tempting",
-        "REPLACE: a wrong option that a common misconception makes tempting"
+        "One with 512 MiB, since it ends at 400 MiB",
+        "One with 1 GiB, the average of the run",
+        "One with 4 GiB, to hold the peak with room for the system",
+        "One with 2 GiB, twice the start"
       ],
       "correct": [
-        1
+        2
       ],
-      "explanation": "REPLACE: why the right answer is right, in one sentence",
+      "explanation": "A machine must hold the peak resident memory, plus what the operating system needs.",
       "misconceptions": [
-        "REPLACE: the misconception behind this option",
+        "Sizes from the end state: the peak is what fails on a small machine",
+        "Averages memory over time: memory is not shared out over time like processor work",
         "",
-        "REPLACE: the misconception behind this option",
-        "REPLACE: the misconception behind this option"
+        "Scales the start: the start says nothing about the peak"
       ],
       "lo": [
-        "LO5"
+        "LO1"
       ],
       "day": "day1",
-      "session": 1,
+      "session": 2,
       "level": "apply",
       "pool": "practice",
       "weight": 1
     },
     {
-      "id": "q-example-6",
+      "id": "d1-cache-line",
       "type": "tf",
-      "prompt": "REPLACE: a statement on LO6 that is true",
+      "prompt": "Reading an array of 8-byte numbers in order uses every number of each cache line it fetches, which is one reason it is faster than reading the same array in a shuffled order.",
       "options": [
         "True",
         "False"
@@ -150,17 +72,130 @@
       "correct": [
         0
       ],
-      "explanation": "REPLACE: why the right answer is right, in one sentence",
+      "explanation": "A line holds several neighbouring numbers, and the in-order read uses them all; the prefetcher also fetches the next lines ahead.",
       "misconceptions": [
         "",
-        "REPLACE: the misconception behind this option"
+        "Thinks memory is fetched one number at a time: it arrives a line at a time"
       ],
       "lo": [
+        "LO1"
+      ],
+      "day": "day1",
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d1-ops",
+      "type": "single",
+      "prompt": "Copying 50,000 inspection photos of about 2 MB each to object storage takes 40 minutes; copying 500,000 caption files of 200 bytes each takes 70 minutes. What explains the second copy?",
+      "options": [
+        "The captions are larger in total",
+        "Each file costs a request, so the many small files are limited by operations, not bytes",
+        "Object storage compresses small files",
+        "The network is slower for text than for images"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "100 MB of captions against 100 GB of photos: the captions' time goes to half a million requests, each with a fixed cost.",
+      "misconceptions": [
+        "Miscounts the bytes: 500,000 x 200 bytes is about 100 MB, far less than the photos",
+        "",
+        "Invents a storage behaviour: nothing is compressed by the store",
+        "Treats the network as content-aware: bytes are bytes"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": "day1",
+      "session": 3,
+      "level": "analyse",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d1-threads",
+      "type": "tf",
+      "prompt": "In the standard build of Python, four threads running a pure Python loop finish about four times faster than one thread on a machine with four free cores.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The global interpreter lock lets only one thread run Python bytecode at a time; the threads take turns.",
+      "misconceptions": [
+        "Assumes threads always run in parallel: in CPython they share one interpreter lock",
+        ""
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": "day1",
+      "session": 4,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d1-efficiency",
+      "type": "single",
+      "prompt": "A pure Python scoring job takes 40 s serially and 12.5 s with 4 processes. What are its speed-up and efficiency?",
+      "options": [
+        "Speed-up 3.2, efficiency 0.8",
+        "Speed-up 0.31, efficiency 0.08",
+        "Speed-up 4, efficiency 1.0",
+        "Speed-up 3.2, efficiency 3.2"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "40 / 12.5 = 3.2; 3.2 / 4 workers = 0.8.",
+      "misconceptions": [
+        "",
+        "Divides the wrong way round: speed-up is serial time over parallel time",
+        "Assumes the ideal: overheads keep real runs below it",
+        "Forgets to divide by the number of workers"
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": "day1",
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d1-bill",
+      "type": "single",
+      "prompt": "A job takes 60 minutes on a 2-core machine at 0.20 SAR an hour and 20 minutes on an 8-core machine at 0.80 SAR an hour. Nobody needs it before tomorrow. Which should run it?",
+      "options": [
+        "The 8-core machine: it is three times faster",
+        "Either: they cost the same",
+        "The 8-core machine: shorter runs are always cheaper",
+        "The 2-core machine: 0.20 SAR against about 0.27 SAR"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "60 min x 0.20/h = 0.20 SAR; 20 min x 0.80/h = 0.27 SAR. Without a deadline, the cheaper run wins.",
+      "misconceptions": [
+        "Chooses speed when no window asks for it",
+        "Skips the arithmetic: the rates differ by four, the times by three",
+        "Thinks the bill follows the time alone: it is time multiplied by the rate",
+        ""
+      ],
+      "lo": [
+        "LO3",
         "LO6"
       ],
       "day": "day1",
-      "session": 1,
-      "level": "understand",
+      "session": 4,
+      "level": "evaluate",
       "pool": "practice",
       "weight": 1
     }

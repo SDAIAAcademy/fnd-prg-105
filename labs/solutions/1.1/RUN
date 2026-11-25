@@ -1,0 +1,5 @@
+uv run python run_job.py --label before
+uv run python profile_job.py
+uv run python -c "import shutil; shutil.copy('tagger_fixed.py', 'tagger.py')"
+uv run python run_job.py --label after
+uv run python cost.py

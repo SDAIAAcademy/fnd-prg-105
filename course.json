@@ -97,28 +97,28 @@
           "lab": {
             "id": "1.1",
             "title": "Profile the tagging job",
-            "summary": "Profile a batch job, then compare threads and processes (part 1 of 4: profile). Estimate the nightly job's time and memory with the assistant off, run it under a resource monitor, find the work it does twice in a profile, fix it, run again and price both runs",
+            "summary": "Profile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs",
             "minutes": 35,
             "href": "D1_1.html",
             "steps": [
               {
-                "text": "Write your estimate of time, memory and the limiting resource, AI off",
+                "text": "Estimate time, memory and the limit, AI off",
                 "minutes": 5
               },
               {
-                "text": "Run the job under the monitor and read its measurement row",
+                "text": "Run the job under the monitor",
                 "minutes": 8
               },
               {
-                "text": "Profile the job and find the function called twice per note",
+                "text": "Profile it and find the work repeated per note",
                 "minutes": 10
               },
               {
-                "text": "Remove the second pass and run again with the same answers",
+                "text": "Do that work once and run again with the same answers",
                 "minutes": 7
               },
               {
-                "text": "Price both runs per month on the training price sheet",
+                "text": "Price both runs per month",
                 "minutes": 5
               }
             ],
@@ -141,7 +141,7 @@
           "lab": {
             "id": "1.2",
             "title": "The cache cliff",
-            "summary": "Profile a batch job, then compare threads and processes (part 2 of 4: memory). Sweep arrays from 32 KiB to 256 MiB, read each in order and in a shuffled order, find the size where shuffled reads slow down sharply, and price a million million reads of each kind",
+            "summary": "Profile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads",
             "minutes": 35,
             "href": "D1_2.html",
             "steps": [
@@ -185,7 +185,7 @@
           "lab": {
             "id": "1.3",
             "title": "Three layouts, one dataset",
-            "summary": "Profile a batch job, then compare threads and processes (part 3 of 4: storage). Store the notes as 3,000 small files, one file and one compressed file, read each back and time it, and price each layout of the whole archive in object storage",
+            "summary": "Profile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage",
             "minutes": 30,
             "href": "D1_3.html",
             "steps": [
@@ -228,7 +228,7 @@
           "lab": {
             "id": "1.4",
             "title": "Threads against processes",
-            "summary": "Profile a batch job, then compare threads and processes (part 4 of 4: compare). Run the tagging job serially, with 1 to 8 threads and with 1 to 8 processes, and build the measurement table that explains the speed-up obtained and what each configuration costs per night",
+            "summary": "Profile a batch job, then compare threads and processes (part 4 of 4: compare). Build the measurement table that explains the speed-up and the cost of a night",
             "minutes": 35,
             "href": "D1_4.html",
             "steps": [
@@ -280,7 +280,7 @@
           "lab": {
             "id": "2.1",
             "title": "Estimate two models at two formats",
-            "summary": "Estimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count the parameters of two small synthetic models from their cards by hand with the assistant off, then in code, and estimate their memory at fp32 and fp16 and the cheapest machine that holds each",
+            "summary": "Estimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count two synthetic models' parameters and size them at fp32 and fp16",
             "minutes": 35,
             "href": "D2_1.html",
             "steps": [
@@ -324,7 +324,7 @@
           "lab": {
             "id": "2.2",
             "title": "Measure the load",
-            "summary": "Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Write the two models' random weights at fp32 and fp16 on your disk, measure the memory each way of loading adds, find the loader's hidden conversion, fix it and compare with your estimate",
+            "summary": "Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate",
             "minutes": 35,
             "href": "D2_2.html",
             "steps": [
@@ -368,7 +368,7 @@
           "lab": {
             "id": "2.3",
             "title": "Overlap the waiting",
-            "summary": "Addition to the catalog's lab list. Fetch 200 part prices from the mock API one after another, then with asyncio and a concurrency limit, measure time and processor use at several limits, and price a night of calls each way",
+            "summary": "Addition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each",
             "minutes": 30,
             "href": "D2_3.html",
             "steps": [
@@ -411,7 +411,7 @@
           "lab": {
             "id": "2.4",
             "title": "Name the limit of four workloads",
-            "summary": "Addition to the catalog's lab list. Read four workload cards, name each one's limiting resource with the assistant off, run small versions under the monitor, and correct or confirm each name with the evidence and a cost per night",
+            "summary": "Addition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost",
             "minutes": 35,
             "href": "D2_4.html",
             "steps": [
@@ -459,7 +459,7 @@
           "lab": {
             "id": "3.1",
             "title": "Time the phases of one call",
-            "summary": "Addition to the catalog's lab list. Find an open and a closed port, look up names that resolve and one that cannot, and time each phase of a call to the mock API from lookup to last byte, then price a thousand calls",
+            "summary": "Addition to the catalog's lab list. Find ports, look up names and time each phase of a call to the mock API, then price a thousand calls",
             "minutes": 35,
             "href": "D3_1.html",
             "steps": [
@@ -503,7 +503,7 @@
           "lab": {
             "id": "3.2",
             "title": "Annotate a captured trace",
-            "summary": "Addition to the catalog's lab list. Label every part of a captured trace of one call to the parts price API, from name lookup through the certificate check to a refused and a successful response, check the labels against the reference, and price the refused call",
+            "summary": "Addition to the catalog's lab list. Label each part of a captured trace of one API call, check the labels and price the refused call",
             "minutes": 30,
             "href": "D3_2.html",
             "steps": [
@@ -542,7 +542,7 @@
           "lab": {
             "id": "3.3",
             "title": "Survive a failing API",
-            "summary": "A resilient client for a failing, rate-limited mock API (part 1 of 2: failures). Watch a naive client stall and crash on the mock API's failure schedule, then write a client with authentication from the environment, timeouts and retries with back-off that fetches every price it can and logs each retry",
+            "summary": "A resilient client for a failing, rate-limited mock API (part 1 of 2: failures). Add a key from the environment, timeouts and retries with back-off, and log each retry",
             "minutes": 35,
             "href": "D3_3.html",
             "steps": [
@@ -585,7 +585,7 @@
           "lab": {
             "id": "3.4",
             "title": "Finish within the limit",
-            "summary": "A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Burst the rate-limited mock API to see 429s, honour Retry-After, then pace the client so that all calls finish within the limit and the deadline, with a log of each retry and the cost of the wasted calls",
+            "summary": "A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Honour Retry-After and pace the client to finish within the limit and the deadline",
             "minutes": 35,
             "href": "D3_4.html",
             "steps": [
@@ -637,7 +637,7 @@
           "lab": {
             "id": "4.1",
             "title": "Package the job",
-            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Write the container file of the tagging job, build and run it, push it to the tenancy's registry, run it on a virtual machine, and tear everything down with a record",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record",
             "minutes": 35,
             "href": "D4_1.html",
             "steps": [
@@ -680,7 +680,7 @@
           "lab": {
             "id": "4.2",
             "title": "Place the data",
-            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Classify three datasets, place the synthetic restricted dataset in a permitted region after the tenancy refuses the cheaper one, record why, price each placement, and tear down with a record",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down",
             "minutes": 35,
             "href": "D4_2.html",
             "steps": [
@@ -723,7 +723,7 @@
           "lab": {
             "id": "4.3",
             "title": "A role with only what the job needs",
-            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Test a wide policy against twelve access cases, write the minimal one that passes them all, run the job on a machine with that role, deal with the step it denies, and tear down with a record",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record",
             "minutes": 30,
             "href": "D4_3.html",
             "steps": [
@@ -767,7 +767,7 @@
           "lab": {
             "id": "4.4",
             "title": "Run, price and tear down",
-            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find the resources an earlier project left running, run the job end to end under a budget guard, tear down everything with a record, and write the first line of your capstone sizing",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing",
             "minutes": 35,
             "href": "D4_4.html",
             "steps": [
@@ -873,5 +873,58 @@
     "sessions_per_day": 4,
     "session_lab": true,
     "lab_minutes": null
-  }
+  },
+  "sources": [
+    {
+      "group": "National references",
+      "items": [
+        {
+          "title": "National Data Management Office: Data Classification Policy (English)",
+          "url": "https://sdaia.gov.sa/en/SDAIA/about/Documents/DataClassificationPolicy.pdf"
+        },
+        {
+          "title": "National Data Management Office: Data Classification Policy (Arabic)",
+          "url": "https://sdaia.gov.sa/ar/SDAIA/about/Documents/DataClassificationPolicyAr.pdf"
+        },
+        {
+          "title": "Personal Data Protection Law (English)",
+          "url": "https://sdaia.gov.sa/en/SDAIA/about/Documents/PersonalDataProtectionLaw.pdf"
+        },
+        {
+          "title": "Regulation on Personal Data Transfer Outside the Kingdom (English)",
+          "url": "https://sdaia.gov.sa/Documents/RegulationonPersonalDataEN.pdf"
+        },
+        {
+          "title": "Regulation on Personal Data Transfer Outside the Kingdom (Arabic)",
+          "url": "https://sdaia.gov.sa/Documents/RegulationonPersonalDataAR.pdf"
+        }
+      ]
+    },
+    {
+      "group": "Machines and operating systems",
+      "items": [
+        {
+          "title": "Python documentation: glossary, global interpreter lock",
+          "url": "https://docs.python.org/3/glossary.html#term-global-interpreter-lock"
+        },
+        {
+          "title": "psutil documentation: API reference",
+          "url": "https://psutil.io/api/"
+        }
+      ]
+    },
+    {
+      "group": "Models for the capstone",
+      "items": [
+        {
+          "title": "tinyllamas: small story models trained on the TinyStories dataset, MIT licence (model card)",
+          "url": "https://huggingface.co/karpathy/tinyllamas"
+        },
+        {
+          "title": "ggml-org models: tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)",
+          "url": "https://huggingface.co/ggml-org/models/tree/main/tinyllamas"
+        }
+      ]
+    }
+  ]
 }

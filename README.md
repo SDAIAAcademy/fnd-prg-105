@@ -5,7 +5,7 @@
 
 Data & AI Foundations Track · SDAIA Academy · FND-PRG-105 · Level 100
 
-REPLACE: one line under the title: what participants can do after the course
+Estimate, measure and price what data and AI code asks of a machine, a network and a cloud tenancy, before and after you run it
 
 Participants build a working model of the machine and the cloud beneath data and AI code. They measure how processors, accelerators, memory and storage limit a workload, compare threads and processes, follow an API call from name lookup to response, and run a containerised batch job on a cloud virtual machine with object storage and least-privilege access. Every lab ends with a cost figure. Serving, orchestration and capacity planning follow in DEV-OPS-201, DEV-INF-201 and DEV-INF-302.
 
@@ -30,16 +30,32 @@ Participants build a working model of the machine and the cloud beneath data and
 
 | Unit | Title | Sessions | Slides |
 |---|---|---|---|
-| Day 1 | REPLACE: the theme of this unit, in a few words | REPLACE: the title of Session 1; REPLACE: the title of Session 2; REPLACE: the title of Session 3; REPLACE: the title of Session 4 | [`slides/day1.html`](slides/day1.html) |
-| Day 2 | REPLACE: the theme of this unit, in a few words | REPLACE: the title of Session 1; REPLACE: the title of Session 2; REPLACE: the title of Session 3; REPLACE: the title of Session 4 | [`slides/day2.html`](slides/day2.html) |
-| Day 3 | REPLACE: the theme of this unit, in a few words | REPLACE: the title of Session 1; REPLACE: the title of Session 2; REPLACE: the title of Session 3; REPLACE: the title of Session 4 | [`slides/day3.html`](slides/day3.html) |
-| Day 4 | REPLACE: the theme of this unit, in a few words | REPLACE: the title of Session 1; REPLACE: the title of Session 2; REPLACE: the title of Session 3; REPLACE: the title of Session 4 | [`slides/day4.html`](slides/day4.html) |
-| Capstone | Capstone project presentations |  | [`slides/capstone.html`](slides/capstone.html) |
+| Day 1 | One machine under load | Cores, threads and accelerators; Memory hierarchy and bandwidth; Storage throughput; Processes, threads and the global interpreter lock | [`slides/day1.html`](slides/day1.html) |
+| Day 2 | Models in memory, and waiting well | Model memory from parameter count and number format; Loading weights: what the process really holds; Asynchronous input and output; What limits a workload | [`slides/day2.html`](slides/day2.html) |
+| Day 3 | Networks and APIs | Addresses, ports and name lookup; Transport encryption, methods, status codes and headers; Timeouts and retries; Rate limits | [`slides/day3.html`](slides/day3.html) |
+| Day 4 | Containers and the cloud | Pushing an image to a registry and running it remotely; Compute, object storage and managed services; regions and residency; Identity, roles and least privilege; Cost basics, idle resources and teardown | [`slides/day4.html`](slides/day4.html) |
+| Capstone | Capstone: size, price and run a batch inference job |  | [`slides/capstone.html`](slides/capstone.html) |
 <!-- /academy:units -->
 
 ## Case study
 
-**REPLACE: the name of the fictional organisation every lab works on.** REPLACE: two sentences on the case study and its synthetic data
+**The lift maintenance company.** A private contractor that services passenger and goods lifts in
+client buildings of one unnamed city. Its nightly job tags each technician's visit note with a
+fault category and hides building access codes; the operations lead wants it moved to a capped
+cloud tenancy, the data protection officer wants the access codes kept where the company's rules
+allow, and the finance analyst wants a price.
+
+The company, its city, its buildings and its people are invented and described only generically:
+buildings are codes such as B-0172, technicians are coded roles such as TC-07, access codes are
+letter-and-digit tokens such as AC-7QK2 that open nothing, the cloud regions are Region A (in the
+Kingdom) and Region B (outside it), and people appear only as roles (the operations lead, the data
+protection officer, the platform engineer, the finance analyst). Prices come from the course's own
+training price sheet (`data/price_sheet.json` in the lab workspace): illustrative numbers in Saudi
+riyals, not the price list of any provider.
+
+The data generator `labs/kit/data.py` (Python standard library, seed 105) writes 60,000 visit
+notes, a restricted extract, 1,200 unseen notes for the capstone, two synthetic model shapes, four
+workload cards, a captured HTTP trace that uses documentation addresses, and the price sheet.
 
 <!-- academy:labs -->
 ## Labs
@@ -48,34 +64,144 @@ Every lab is a page in `labs/`, opened from the course page and from the lab sli
 
 | | Session | Lab | File |
 |---|---|---|---|
-| 1.1 | Day 1 · Session 1 | REPLACE: what participants build in lab 1.1 | [`D1_1.html`](labs/D1_1.html) |
-| 1.2 | Day 1 · Session 2 | REPLACE: what participants build in lab 1.2 | [`D1_2.html`](labs/D1_2.html) |
-| 1.3 | Day 1 · Session 3 | REPLACE: what participants build in lab 1.3 | [`D1_3.html`](labs/D1_3.html) |
-| 1.4 | Day 1 · Session 4 | REPLACE: what participants build in lab 1.4 | [`D1_4.html`](labs/D1_4.html) |
-| 2.1 | Day 2 · Session 1 | REPLACE: what participants build in lab 2.1 | [`D2_1.html`](labs/D2_1.html) |
-| 2.2 | Day 2 · Session 2 | REPLACE: what participants build in lab 2.2 | [`D2_2.html`](labs/D2_2.html) |
-| 2.3 | Day 2 · Session 3 | REPLACE: what participants build in lab 2.3 | [`D2_3.html`](labs/D2_3.html) |
-| 2.4 | Day 2 · Session 4 | REPLACE: what participants build in lab 2.4 | [`D2_4.html`](labs/D2_4.html) |
-| 3.1 | Day 3 · Session 1 | REPLACE: what participants build in lab 3.1 | [`D3_1.html`](labs/D3_1.html) |
-| 3.2 | Day 3 · Session 2 | REPLACE: what participants build in lab 3.2 | [`D3_2.html`](labs/D3_2.html) |
-| 3.3 | Day 3 · Session 3 | REPLACE: what participants build in lab 3.3 | [`D3_3.html`](labs/D3_3.html) |
-| 3.4 | Day 3 · Session 4 | REPLACE: what participants build in lab 3.4 | [`D3_4.html`](labs/D3_4.html) |
-| 4.1 | Day 4 · Session 1 | REPLACE: what participants build in lab 4.1 | [`D4_1.html`](labs/D4_1.html) |
-| 4.2 | Day 4 · Session 2 | REPLACE: what participants build in lab 4.2 | [`D4_2.html`](labs/D4_2.html) |
-| 4.3 | Day 4 · Session 3 | REPLACE: what participants build in lab 4.3 | [`D4_3.html`](labs/D4_3.html) |
-| 4.4 | Day 4 · Session 4 | REPLACE: what participants build in lab 4.4 | [`D4_4.html`](labs/D4_4.html) |
+| 1.1 | Day 1 · Session 1 | Profile the tagging job | [`D1_1.html`](labs/D1_1.html) |
+| 1.2 | Day 1 · Session 2 | The cache cliff | [`D1_2.html`](labs/D1_2.html) |
+| 1.3 | Day 1 · Session 3 | Three layouts, one dataset | [`D1_3.html`](labs/D1_3.html) |
+| 1.4 | Day 1 · Session 4 | Threads against processes | [`D1_4.html`](labs/D1_4.html) |
+| 2.1 | Day 2 · Session 1 | Estimate two models at two formats | [`D2_1.html`](labs/D2_1.html) |
+| 2.2 | Day 2 · Session 2 | Measure the load | [`D2_2.html`](labs/D2_2.html) |
+| 2.3 | Day 2 · Session 3 | Overlap the waiting | [`D2_3.html`](labs/D2_3.html) |
+| 2.4 | Day 2 · Session 4 | Name the limit of four workloads | [`D2_4.html`](labs/D2_4.html) |
+| 3.1 | Day 3 · Session 1 | Time the phases of one call | [`D3_1.html`](labs/D3_1.html) |
+| 3.2 | Day 3 · Session 2 | Annotate a captured trace | [`D3_2.html`](labs/D3_2.html) |
+| 3.3 | Day 3 · Session 3 | Survive a failing API | [`D3_3.html`](labs/D3_3.html) |
+| 3.4 | Day 3 · Session 4 | Finish within the limit | [`D3_4.html`](labs/D3_4.html) |
+| 4.1 | Day 4 · Session 1 | Package the job | [`D4_1.html`](labs/D4_1.html) |
+| 4.2 | Day 4 · Session 2 | Place the data | [`D4_2.html`](labs/D4_2.html) |
+| 4.3 | Day 4 · Session 3 | A role with only what the job needs | [`D4_3.html`](labs/D4_3.html) |
+| 4.4 | Day 4 · Session 4 | Run, price and tear down | [`D4_4.html`](labs/D4_4.html) |
 <!-- /academy:labs -->
 
 ## Capstone
 
 Size, price and run a batch inference job with a small open-weight model over synthetic text, defended in ten minutes; the follow-up task repeats the run with one change and reports its effect on time and cost
 
-**Submission:** REPLACE: what participants submit and how: a public repository link, or a shared folder for a course without code
+Each participant writes a sizing note before running anything (memory from the model's parameter
+count and number format, time from a measured sample, cost from the price sheet, the machine and
+region with reasons), runs the job over the 1,200 unseen synthetic notes within a budget of
+5.00 SAR on the training price sheet, and compares the measured cost with the estimate. The brief
+and the runner are in `labs/kit/start/capstone/`.
+
+The default model is a story model of about 260 thousand parameters in a 1.2 MB file
+(`stories260K.gguf`, MIT licence), small enough that no lab or capstone depends on a large
+download; a participant may choose a larger open-weight model when the tenancy and the budget
+allow. Its output quality is not assessed: time, memory and cost are. The runner talks to the chat-completions endpoint that a local runtime
+(llama.cpp's server or Ollama) offers, and has a scripted stand-in model for rehearsal without
+any runtime.
+
+**Submission:** Individual. A public GitHub repository link holding the sizing note (written before the run), the run scripts, the timestamped run logs, the measured cost against the estimate with the gap explained, the placement and teardown records, and later the follow-up note on one change. The data stays synthetic; no key is committed.
+
+The defence is ten minutes: six minutes of talk and four of questions, in which the assessor
+chooses a model size and the participant re-estimates its memory and cost aloud, without an
+assistant. The rubric below scores the capstone's sizing note and cost comparison (30% of the
+course); the defence (15%) is scored separately.
+
+| Rubric criterion (sizing note and cost comparison) | Weight |
+|---|---|
+| Sizing note written before the run: memory from parameter count and format, time from a measured sample, cost from the price sheet, the machine and region chosen with reasons | 25 |
+| Run logs: timestamped, complete, matching the note's plan, with the measured time, memory and tokens | 20 |
+| Measured cost and comparison: the actual cost computed from the logs and the price sheet, set against the estimate | 20 |
+| The gap explained: each difference between estimate and actual traced to a cause, with the number that shows it | 20 |
+| Placement and teardown: the data's class and region recorded with the reason, and a teardown record with nothing left running | 15 |
 
 ## Prerequisites
 
 - FND-PRG-101 Python Programming for Data and AI
 - FND-PRG-102 Command Line, Git and Reproducible Environments
+
+## How the course is organised
+
+Four teaching days of four one-hour sessions (about 25 minutes of ideas, then a lab of 30 or 35
+minutes), then a capstone day. Every lab opens with an estimate written with the assistant off
+and ends with a cost figure.
+
+Minutes, for a cohort of 16:
+
+- **Instruction 420:** 105 a day (sessions of 25, 25, 30 and 25 minutes on Days 1, 2 and 4; 25,
+  30, 25 and 25 on Day 3). The planned minutes of the slides add up to these.
+- **Labs 540:** 135 a day (labs of 35, 35, 30 and 35 minutes; 35, 30, 35 and 35 on Day 3).
+- **Guided self-study 360:** pre-work 90 (the workspace, the setup check, powers of two), after
+  each of Days 1 to 3 30 (90), capstone preparation after Day 4 120, the tracked follow-up task 60.
+- **Assessment 120:** the supervised AI-off estimation check 30, then defences in two parallel
+  panels of 8 participants, each 10 minutes plus 1 minute of changeover (88), and 2 minutes of
+  briefing.
+- **Capstone 360:** opening and brief 15, the sizing note and the run 165, peer review of sizing
+  notes 45, the room's cost comparison 30, trainer review 40, teardown verification 25, the
+  follow-up task's brief 40.
+
+## The lab workspace
+
+The labs are lab pages with a starter kit. From the course folder:
+
+```
+uv run labs/kit/setup.py          # writes the workspace beside the course folder
+cd ../fnd-prg-105-labs
+copy .env.example .env            # macOS and Linux: cp .env.example .env
+uv sync
+uv run lab.py machine
+```
+
+Each lab has a folder in the workspace (`1.1` to `4.4`) with its starting files, and
+`uv run lab.py check <id>` checks what the lab asks for without printing an answer. The lab
+package `liftlab` holds the tagging job, a resource monitor built on psutil, the mock parts price
+API and `liftcloud`, a local stand-in of the training cloud tenancy. The Day 4 labs are written for
+the tenancy the Academy provides; `liftcloud` runs the same steps on a laptop as the reference
+state, the fallback and the solutions' target. The only key is the course's demonstration key in
+`.env.example`, which opens nothing outside the workspace.
+
+Reference solutions are in `labs/solutions/`, one folder per lab with the commands it runs;
+`uv run labs/solutions/run_all.py --work <a new folder>` builds a fresh workspace and runs and
+checks every one (`--quick` for the small sizes).
+
+No lab downloads a model or a dataset: the model weights of Day 2 are random numbers written on
+your own disk, and the Python packages are numpy and psutil.
+
+## Assessment
+
+| Component | Weight |
+|---|---|
+| Supervised AI-off estimation check | 20% |
+| Labs | 35% |
+| Capstone sizing note and cost comparison | 30% |
+| Defence | 15% |
+
+- **Passing:** 65% overall, a passed defence, and a teardown record for every cloud lab.
+- **Authenticity:** Timestamped run logs are inspected; in the defence the participant re-estimates memory and cost for a model size the assessor chooses.
+- **Certificate:** completion with assessed work.
+- **AI policy:** AI-off for the first estimate in each lab and the supervised check. AI-tutor for reading logs, errors and documentation. AI-full for capstone scripts, defended live.
+- The cloud labs are 4.1 to 4.4; each ends with `teardown.json`, the teardown record.
+- **Not in this repository, and why.** The estimation check paper and its key, the defence's
+  re-estimation cards and marking guide, and the capstone's reference sizing are kept by the
+  Academy, outside this public repository, because publishing them would defeat the assessment.
+  Lab solutions are public. The practice questions on the course page are separate from the
+  check's items.
+- **Not written yet.** Of the assessment papers, the estimation check paper, its key and the
+  defence's marking guide exist in a first draft for the Director's review; no second form of
+  the estimation check is written yet.
+
+## Responsible use
+
+Treats data classification and residency as inputs to where a job may run, alongside least privilege, key protection and switching off idle resources. In the cloud lab participants place a synthetic restricted dataset in a permitted region and record why.
+
+The classification levels used in lab 4.2 are the case organisation's own rule, modelled on the
+four levels of the national Data Classification Policy (top secret, secret, restricted, public),
+which is written for public entities; the company is private and adopts them by its own decision.
+The rule that restricted data stays in Region A is likewise the company's own. Only synthetic
+data is ever given to an AI assistant in this course, and nothing classified above public goes
+into a generative AI tool: the restricted extract never leaves the workspace and is never pasted
+into a tutor. Every reference answer that grants access keeps duties apart: the platform engineer
+writes roles, the data protection officer approves placements, and the job's role can neither
+delete data nor change its own permissions.
 
 <!-- academy:tools -->
 ## Tools
@@ -91,10 +217,30 @@ Each line is a capability; the examples are interchangeable.
 <!-- academy:sources -->
 ## Sources
 
-- REPLACE: every source the course cites, with its address, in course.json under "sources"; this list is written from there
+### National references
+
+- [National Data Management Office: Data Classification Policy (English)](https://sdaia.gov.sa/en/SDAIA/about/Documents/DataClassificationPolicy.pdf)
+- [National Data Management Office: Data Classification Policy (Arabic)](https://sdaia.gov.sa/ar/SDAIA/about/Documents/DataClassificationPolicyAr.pdf)
+- [Personal Data Protection Law (English)](https://sdaia.gov.sa/en/SDAIA/about/Documents/PersonalDataProtectionLaw.pdf)
+- [Regulation on Personal Data Transfer Outside the Kingdom (English)](https://sdaia.gov.sa/Documents/RegulationonPersonalDataEN.pdf)
+- [Regulation on Personal Data Transfer Outside the Kingdom (Arabic)](https://sdaia.gov.sa/Documents/RegulationonPersonalDataAR.pdf)
+
+### Machines and operating systems
+
+- [Python documentation: glossary, global interpreter lock](https://docs.python.org/3/glossary.html#term-global-interpreter-lock)
+- [psutil documentation: API reference](https://psutil.io/api/)
+
+### Models for the capstone
+
+- [tinyllamas: small story models trained on the TinyStories dataset, MIT licence (model card)](https://huggingface.co/karpathy/tinyllamas)
+- [ggml-org models: tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)](https://huggingface.co/ggml-org/models/tree/main/tinyllamas)
 <!-- /academy:sources -->
 
 ### National references
 
-- National Data Management Office (NDMO) Data Classification Policy: REPLACE: the address of the official text
-- Personal Data Protection Law (PDPL) and its implementing regulations on transfer outside the Kingdom: REPLACE: the address of the official text
+- National Data Management Office (NDMO) Data Classification Policy: https://sdaia.gov.sa/en/SDAIA/about/Documents/DataClassificationPolicy.pdf (Arabic: https://sdaia.gov.sa/ar/SDAIA/about/Documents/DataClassificationPolicyAr.pdf)
+- Personal Data Protection Law (PDPL) and its implementing regulations on transfer outside the Kingdom: the law at https://sdaia.gov.sa/en/SDAIA/about/Documents/PersonalDataProtectionLaw.pdf and the Regulation on Personal Data Transfer Outside the Kingdom at https://sdaia.gov.sa/Documents/RegulationonPersonalDataEN.pdf (Arabic: https://sdaia.gov.sa/Documents/RegulationonPersonalDataAR.pdf)
+
+The visit notes hold no personal data; the lab treats their access codes as security information
+under the company's classification rule. The transfer regulation is cited for the question a
+participant must ask before choosing Region B for any dataset that does hold personal data.

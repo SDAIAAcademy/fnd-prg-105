@@ -1,37 +1,62 @@
 <article class="lab" data-lab="1.4">
   <div class="box goal">
     <h3>Goal</h3>
-    <p>REPLACE: by the end, participants can …</p>
+    <p>Produce the evidence for outcome LO3: a measurement table of the tagging job run serially, with threads and with processes, that explains the speed-up obtained, what each configuration costs in memory, and what a night costs on the machine it needs.</p>
   </div>
 
   <h2>What you need</h2>
   <ul>
-    <li>REPLACE: the files, the tool and the account the lab uses</li>
+    <li>The folder <code>1.4</code>: <code>compare.py</code>, <code>table.py</code>, <code>explain.md</code> and <code>estimate.md</code>. The job is the fixed one, in <code>liftlab.jobs</code>: you do not need lab 1.1's files</li>
+    <li>Close other heavy programs: the runs compete with them for cores</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain the global interpreter lock, not write your explanation</li>
   </ul>
 
   <div class="step">
-    <h3>REPLACE: the first step <span class="min">15 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
-    <div class="prompt" data-tool="Resource monitoring">REPLACE: the prompt participants copy, with the parts they change in <span class="ph">colour</span></div>
+    <h3>Estimate the speed-up of 4 threads and 4 processes, AI off <span class="min">5 min</span></h3>
+    <p>Fill <code>estimate.md</code>.</p>
   </div>
 
   <div class="step">
-    <h3>REPLACE: the second step <span class="min">10 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
+    <h3>Run serially and with threads <span class="min">8 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 1.4
+uv run python compare.py --mode serial
+uv run python compare.py --mode threads --workers 1 2 4 8</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Run with processes <span class="min">8 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python compare.py --mode processes --workers 1 2 4 8</code></pre>
+    <p>Watch the busy-cores column. If your machine has fewer than 8 logical processors, the 8-worker row shows what oversubscription does.</p>
+  </div>
+
+  <div class="step">
+    <h3>Build the measurement table and explain the speed-up <span class="min">9 min</span></h3>
+    <p>Write <code>speedup</code> and <code>efficiency</code> in <code>table.py</code>, run it, and write the first two paragraphs of <code>explain.md</code> from <code>table.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python table.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Choose the nightly configuration by time and cost <span class="min">5 min</span></h3>
+    <p>Finish <code>explain.md</code>: which configuration you would run every night, its minutes and its cost.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd ..
+uv run lab.py check 1.4</code></pre>
   </div>
 
   <div class="step stretch">
     <h3>✱ Stretch</h3>
-    <p>REPLACE: an extension for those who finish early</p>
+    <p>Run 4 processes with chunks of 50 notes and of 5,000 notes (<code>jobs.run_processes(notes, 4, chunk=50)</code>). What does the chunk size change, and why?</p>
   </div>
 
   <h2>Check yourself</h2>
   <ol class="checks">
-    <li>REPLACE: a question that shows the lab worked</li>
+    <li>Why does the busy-cores column stay near 1 for every thread count?</li>
+    <li>Where did the processes' speed-up stop growing on your machine, and what did each extra process add in memory?</li>
+    <li>Which configuration gives the cheapest night, and which the shortest?</li>
   </ol>
 
   <details class="instructor">
     <summary>For the trainer</summary>
-    <p>REPLACE: the answer key, the traps and the common errors</p>
+    <p>Reference run (the build laptop with 14 logical processors of two kinds, shared with other work; each machine differs): serial 3.19 s; threads 3.14 to 3.36 s for 1 to 8 threads with about 1.0 busy core; processes 3.56 s (1), 1.88 s (2, speed-up 1.7), 1.48 s (4, 2.15), 1.78 s (8, 1.79), busy cores 1.1, 2.1, 3.5, 5.7; peak memory 114 MiB serially, 195, 252 and 359 MiB with 2, 4 and 8 processes. Cheapest night: serial on s1 (about 0.0035 SAR); 2 processes on s2 about 0.0042 SAR; 4 on s4 about 0.0067 SAR.</p>
+    <p>The explanation must name the global interpreter lock for the threads, and the costs of starting processes and moving notes and results between them for the processes. Hybrid laptop processors have fast and slow cores, which flattens the curve: accept it when the participant says so with the busy-cores evidence. On Windows and macOS a process pool needs the <code>if __name__ == "__main__"</code> guard, already in <code>compare.py</code>. Reference: <code>labs/solutions/1.4/</code>.</p>
   </details>
 </article>
