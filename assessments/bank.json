@@ -198,6 +198,205 @@
       "level": "evaluate",
       "pool": "practice",
       "weight": 1
+    },
+    {
+      "id": "d2-count",
+      "type": "single",
+      "prompt": "A model card gives: vocabulary 2,000, dim 128, 2 layers, feed-forward hidden size 344, untied embeddings. Using the course's counting rules, how many parameters does it have?",
+      "options": [
+        "907,904",
+        "395,776: the two layers",
+        "512,000: the embedding and the head",
+        "1,163,904: the embedding counted twice more"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "Embedding 256,000; each layer 4 x 128 x 128 + 3 x 128 x 344 + 2 x 128 = 197,888, times 2 = 395,776; final norm 128; head 256,000; total 907,904.",
+      "misconceptions": [
+        "",
+        "Counts the layers and forgets the embedding, the norm and the head",
+        "Counts the vocabulary matrices and forgets the layers",
+        "Adds the vocabulary matrices more than once"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": "day2",
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d2-fit",
+      "type": "single",
+      "prompt": "A 7-billion-parameter model is to run on the training price sheet's g1 machine, whose accelerator has 16 GiB. Using the course's allowances (weights x 1.2, plus 1 GiB), which is the widest number format that fits in the accelerator's memory?",
+      "options": [
+        "fp32",
+        "fp16",
+        "int8",
+        "None: it never fits"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Weights: fp32 26.1 GiB; fp16 13.0 GiB, 16.6 GiB with the allowances, just over 16; int8 6.5 GiB, 8.8 GiB with the allowances: int8 fits.",
+      "misconceptions": [
+        "Forgets that fp32 is 4 bytes a number: 28 GB of weights",
+        "Counts the weights alone: 13 GiB fits, but not with the working allowance and the runtime",
+        "",
+        "Gives up before converting: smaller formats exist to make it fit"
+      ],
+      "lo": [
+        "LO1",
+        "LO6"
+      ],
+      "day": "day2",
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d2-mmap",
+      "type": "tf",
+      "prompt": "Opening a 2 GiB weight file as a memory map, without reading any of its numbers, adds about 2 GiB to the process's resident memory.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "A memory map reserves addresses; pages become resident only when they are touched.",
+      "misconceptions": [
+        "Thinks mapping a file reads it",
+        ""
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": "day2",
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d2-convert",
+      "type": "single",
+      "prompt": "Loading a 900 MiB fp16 weight file adds 1.8 GiB of resident memory, and the peak during the load was 2.6 GiB. Which change brings both numbers down to about 900 MiB?",
+      "options": [
+        "Load it on a machine with more memory",
+        "Load it twice, so that the second load is cached",
+        "Compress the file on disk",
+        "Keep the weights in fp16 instead of converting them to fp32 on load"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "The conversion doubles the array and holds both copies for a moment: keeping the stored format removes both effects.",
+      "misconceptions": [
+        "Pays for memory instead of removing the copy",
+        "Confuses the page cache with the process's own memory",
+        "Changes the bytes on disk, not the bytes in memory",
+        ""
+      ],
+      "lo": [
+        "LO1",
+        "LO3"
+      ],
+      "day": "day2",
+      "session": 2,
+      "level": "analyse",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d2-async",
+      "type": "single",
+      "prompt": "A script makes 600 calls to the parts API; each waits 0.15 s. The owner allows 30 calls in flight. About how long does an asynchronous version with a limit of 30 take, ignoring overheads?",
+      "options": [
+        "90 s",
+        "3 s",
+        "0.15 s",
+        "18 s"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "600 calls in rounds of 30 is 20 rounds of 0.15 s: about 3 s.",
+      "misconceptions": [
+        "Keeps the calls one after another: 600 x 0.15 s",
+        "",
+        "Assumes all 600 run at once, past the owner's limit",
+        "Multiplies the limit instead of dividing by it"
+      ],
+      "lo": [
+        "LO3",
+        "LO4"
+      ],
+      "day": "day2",
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d2-async-bill",
+      "type": "tf",
+      "prompt": "Making a priced API's calls asynchronously lowers the API's bill, because the calls finish sooner.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The API charges per call; overlap shortens the run and the machine's bill, not the number of calls.",
+      "misconceptions": [
+        "Assumes a per-call price follows the run's duration",
+        ""
+      ],
+      "lo": [
+        "LO4",
+        "LO6"
+      ],
+      "day": "day2",
+      "session": 3,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d2-limit",
+      "type": "single",
+      "prompt": "A nightly backup copies 80,000 small files to object storage. It runs 50 minutes with 0.05 busy cores; the log shows one PUT request per file and few bytes per request. What limits it, and what is the evidence?",
+      "options": [
+        "Storage operations: low busy cores and one request per small file",
+        "The processor: 50 minutes of work",
+        "Memory: the files must be held before they are sent",
+        "The network's bandwidth: 80,000 files is a lot of data"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "Busy cores near zero means waiting; one request per small file with few bytes means the per-operation cost dominates, not the bytes.",
+      "misconceptions": [
+        "",
+        "Reads wall time as processor time",
+        "Names memory without any memory evidence",
+        "Blames bandwidth when the bytes are few: the requests, not the bytes, take the time"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": "day2",
+      "session": 4,
+      "level": "analyse",
+      "pool": "practice",
+      "weight": 1
     }
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "_how": "After the run: for each workload write the resource that runs out first (processor, memory, storage or network) and the evidence from workloads.json, with numbers.",
+  "W1": {"limit": "processor", "evidence": "About 0.96 busy cores for the whole run, 66 MiB of memory and nothing read: one core computing all the time."},
+  "W2": {"limit": "memory", "evidence": "A random lookup took about 74 ns against 10 ns in order, in a 512 MiB table: the time goes to waiting for main memory, not to arithmetic."},
+  "W3": {"limit": "storage", "evidence": "Only 0.26 busy cores while reading 3,000 small files at 39 files per second: the program waits on the file system's per-file work."},
+  "W4": {"limit": "storage", "evidence": "128 MiB loaded at about 789 MiB/s from the page cache here; on a fresh machine the first load reads 128 MiB from disk, and the machine must then hold it in memory."}
+}

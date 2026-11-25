@@ -1,37 +1,71 @@
 <article class="lab" data-lab="2.1">
   <div class="box goal">
     <h3>Goal</h3>
-    <p>REPLACE: by the end, participants can …</p>
+    <p>Estimate before anything is loaded: count the parameters of two small synthetic models from their cards, by hand and then in code, turn them into memory at four number formats, and find and price the cheapest machine for each, including a 3-billion-parameter model the operations lead asked about.</p>
   </div>
 
   <h2>What you need</h2>
   <ul>
-    <li>REPLACE: the files, the tool and the account the lab uses</li>
+    <li>The folder <code>2.1</code>: <code>sizing.py</code>, <code>sizing.md</code> and <code>estimate.md</code>; the cards in <code>data/model_cards.json</code></li>
+    <li>Paper or a plain text file for the hand count</li>
+    <li>AI policy: <b>off</b> for the hand count; a tutor may explain a formula, not count for you</li>
   </ul>
 
+  <h2>The counting rules</h2>
+  <table>
+    <tr><th>Part</th><th>Parameters</th></tr>
+    <tr><td>embedding</td><td>vocab x dim</td></tr>
+    <tr><td>each layer: attention</td><td>4 x dim x dim</td></tr>
+    <tr><td>each layer: feed-forward</td><td>3 x dim x ffn_hidden</td></tr>
+    <tr><td>each layer: two norms</td><td>2 x dim</td></tr>
+    <tr><td>final norm</td><td>dim</td></tr>
+    <tr><td>output head</td><td>vocab x dim, unless the embeddings are tied</td></tr>
+  </table>
+
   <div class="step">
-    <h3>REPLACE: the first step <span class="min">15 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
-    <div class="prompt" data-tool="Resource monitoring">REPLACE: the prompt participants copy, with the parts they change in <span class="ph">colour</span></div>
+    <h3>Count model S's parameters by hand, AI off <span class="min">10 min</span></h3>
+    <p>Apply the rules to card S and fill <code>estimate.md</code>: the count, then the MiB at fp32 (4 bytes a number) and fp16 (2 bytes). Count M too if you finish early.</p>
   </div>
 
   <div class="step">
-    <h3>REPLACE: the second step <span class="min">10 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
+    <h3>Write the parameter counter and compare <span class="min">10 min</span></h3>
+    <p>Write <code>count_params</code> in <code>sizing.py</code> from the same rules. The check compares your hand count with the code's: when they differ, find the step where they part.</p>
+  </div>
+
+  <div class="step">
+    <h3>Convert to memory at four formats <span class="min">5 min</span></h3>
+    <p>Write <code>weights_mib</code>: parameters times bytes per number, in MiB (divide by 2 to the 20th). Then run it.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 2.1
+uv run python sizing.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Check which machine holds each model <span class="min">5 min</span></h3>
+    <p>The script adds a working overhead of 20% and 1 GiB for the system and runtime, then picks the cheapest processor machine that holds it. Write the first two paragraphs of <code>sizing.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price the cheapest machine for each <span class="min">5 min</span></h3>
+    <p>Finish <code>sizing.md</code> with model X's machines and monthly costs at 2 hours a night.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd ..
+uv run lab.py check 2.1</code></pre>
   </div>
 
   <div class="step stretch">
     <h3>✱ Stretch</h3>
-    <p>REPLACE: an extension for those who finish early</p>
+    <p>Set <code>tied_embeddings</code> to true in a copy of card M and count again. What share of a small model is its embedding and head?</p>
   </div>
 
   <h2>Check yourself</h2>
   <ol class="checks">
-    <li>REPLACE: a question that shows the lab worked</li>
+    <li>Which part of model S holds the most parameters: the layers, or the embedding and the head together?</li>
+    <li>Why does halving the bytes per number not always halve the monthly cost?</li>
+    <li>Which machine would model X need at fp16, and why not at fp32?</li>
   </ol>
 
   <details class="instructor">
     <summary>For the trainer</summary>
-    <p>REPLACE: the answer key, the traps and the common errors</p>
+    <p>Model S: embedding 2,304,000; per layer 995,904, times 6 is 5,975,424; final norm 288; head 2,304,000; total 10,583,712 (40.4 MiB at fp32, 20.2 at fp16). Model M: 33,497,600 (127.8 MiB at fp32). Both fit an s1 at every format (M at fp32 needs about 1.15 GiB with the allowances). Model X: 14.41 GiB at fp32 (m4, 42.00 SAR a month at 2 hours a night), 7.71 GiB at fp16 (s4, 24.00 SAR), 4.35 GiB at int8 (s4, 24.00 SAR), 2.68 GiB at q4 (s2, 12.00 SAR).</p>
+    <p>Common errors: forgetting the output head (S comes out near 8.3 million), counting attention as 3 x dim x dim, dividing by 1,000,000 instead of 2 to the 20th. Embedding and head together are 44% of S: small models spend a large share on the vocabulary. The check compares the code with the rule and the hand count with the code, and says only that they differ. Reference: <code>labs/solutions/2.1/</code>.</p>
   </details>
 </article>

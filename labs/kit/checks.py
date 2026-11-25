@@ -184,3 +184,159 @@ def check_1_4(f: Path, root: Path) -> list[str]:
                 pr.append(f"{x['mode']} x{x['workers']} gave different categories from the serial run")
     filled(f, "explain.md", pr, 80)
     return pr
+
+
+# ------------------------------------------------------------------ Day 2
+
+def check_2_1(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    est = estimate(f, pr)
+    res = load(f, "results.json", pr)
+    cards = json.loads((root / "data" / "model_cards.json").read_text(encoding="utf-8"))
+    if res:
+        rows = res["rows"]
+        for r in rows:
+            if r["model"] in ("S", "M"):
+                c = cards[r["model"]]
+                d, v, ff = c["dim"], c["vocab"], c["ffn_hidden"]
+                want = v * d + c["layers"] * (4 * d * d + 3 * d * ff + 2 * d) + d + (0 if c["tied_embeddings"] else v * d)
+                if r["params"] != want:
+                    pr.append(f"the parameter count of model {r['model']} does not follow the counting rule in count_params's docstring")
+                    break
+        bpp = {"fp32": 4, "fp16": 2, "int8": 1, "q4": 0.5}
+        for r in rows:
+            if not near(r["weights_mib"], r["params"] * bpp[r["format"]] / 2**20, 0.01):
+                pr.append(f"weights_mib of {r['model']} at {r['format']} is not parameters x bytes per number in MiB")
+                break
+    if est.get("model_S_parameters", "?") not in ("", "?") and res:
+        s = next(r for r in res["rows"] if r["model"] == "S")
+        try:
+            hand = int(float(est["model_S_parameters"].replace(",", "")))
+            if hand != s["params"]:
+                pr.append("your hand count of model S differs from the code's: find the step where they part (the check does not say which is right)")
+        except ValueError:
+            pr.append("estimate.md: model_S_parameters must be a number")
+    filled(f, "sizing.md", pr, 60)
+    return pr
+
+
+def check_2_2(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    m = load(f, "measure.json", pr)
+    res = load(f, "results.json", pr)
+    if m:
+        rows = {(r["label"], r["file"], r["way"]): r for r in m["rows"]}
+        b = rows.get(("before", "S_fp16.npy", "loader"))
+        a = rows.get(("after", "S_fp16.npy", "loader"))
+        if not b or not a:
+            pr.append("measure.json needs a before run and an after run that include S_fp16.npy")
+        else:
+            if a["added_mib"] > 1.3 * a["file_mib"]:
+                pr.append("after the fix, loading S_fp16 still adds much more than the file size: look at what loader.py does after np.load")
+            if a["dtype"] != "float16":
+                pr.append("after the fix, the loader must keep the format the file was stored in")
+    if res:
+        p = prices(root)
+        for label, r in res.items():
+            if r["machine"] not in p["vm"] or p["vm"][r["machine"]]["memory_gib"] < r["needs_gib"]:
+                pr.append(f"'{label}': the machine does not hold what it needs")
+            elif not near(r["monthly_sar"], p["vm"][r["machine"]]["per_hour"] * 60, 0.01):
+                pr.append(f"'{label}': the monthly cost is not 60 hours at the machine's rate")
+    filled(f, "findings.md", pr, 80)
+    return pr
+
+
+def check_2_3(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    runs = load(f, "runs.json", pr)
+    res = load(f, "results.json", pr)
+    if runs:
+        r = runs["runs"]
+        asy = [k for k in r if k.startswith("async-")]
+        if "seq" not in r or len(asy) < 2:
+            pr.append("runs.json needs the sequential run and at least two asynchronous limits")
+        for k, v in r.items():
+            if v["ok"] != v["calls"]:
+                pr.append(f"{k}: {v['calls'] - v['ok']} calls did not answer 200: is the mock API running with profile steady, and is .env there?")
+        best = min((r[k]["wall_s"] for k in asy if k != "async-1"), default=None)
+        if "seq" in r and best and best > r["seq"]["wall_s"] / 3:
+            pr.append("no asynchronous run is clearly faster than the sequential one: are the calls really overlapping?")
+    if runs and res:
+        p = prices(root)
+        for k, v in res.items():
+            want = 6000 / 1000 * p["parts_api_per_1000_calls"] * 30
+            if not near(v["api_sar"], want, 0.01):
+                pr.append(f"{k}: the API cost is not the night's calls at the price sheet's rate for 30 nights")
+                break
+    filled(f, "findings.md", pr, 80)
+    return pr
+
+
+# salted hashes of the accepted limits of lab 2.4 (W4 accepts two answers)
+LIMITS_2_4 = {"W1": {"567ec038df114683"}, "W2": {"c300f0d87382da8e"}, "W3": {"0dc0e1d765ba825d"},
+              "W4": {"3b3b0b84b2172a93", "7b6c0d9aeb7bcae9"}}
+RESOURCES = ("processor", "memory", "storage", "network")
+
+
+def check_2_4(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    wl = load(f, "workloads.json", pr)
+    lim = load(f, "limits.json", pr)
+    if lim:
+        right = 0
+        for w, ok in LIMITS_2_4.items():
+            e = lim.get(w, {})
+            name = str(e.get("limit", "")).strip().lower()
+            if name not in RESOURCES:
+                pr.append(f"limits.json: {w} needs one of {', '.join(RESOURCES)}")
+                continue
+            if len(str(e.get("evidence", ""))) < 25 or not re.search(r"\d", str(e.get("evidence", ""))):
+                pr.append(f"limits.json: the evidence for {w} needs a sentence with a number from workloads.json")
+            right += h(w, name) in ok
+        print(f"limits named as the reference names them: {right} of 4 (the outcome asks for three of four)")
+        if right < 3:
+            pr.append("fewer than three limits agree with the reference: read the busy cores, the memory and the per-item times again")
+    res = load(f, "results.json", pr)
+    if wl and res:
+        rate = prices(root)["vm"]["s2"]["per_hour"]
+        for w, c in res.items():
+            if not near(c, 1000 * wl[w]["wall_s"] / 3600 * rate, 0.02):
+                pr.append(f"the cost of {w} is not 1,000 runs at the s2 rate")
+                break
+    return pr
+
+
+# ------------------------------------------------------------------ Day 3
+
+def check_3_1(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    po = load(f, "ports.json", pr)
+    ph = load(f, "phases.json", pr)
+    nm = load(f, "names.json", pr)
+    res = load(f, "results.json", pr)
+    if po:
+        states = [r["state"] for r in po["rows"]]
+        if states[0] != "open":
+            pr.append("the mock's own port is not open: is the mock running on the port you gave?")
+        if len(states) < 2 or states[1] == "open":
+            pr.append("the second port should be closed: try_port must tell an open port from a refused one")
+    if ph:
+        if ph.get("statuses") != [200]:
+            pr.append("not every call answered 200: check .env and that the mock runs with profile steady")
+        for c in ph["calls"][:3]:
+            parts = c["lookup"] + c["connect"] + c["first_byte"] + c["rest"]
+            if not near(parts, c["total"], 0.05):
+                pr.append("the four phases of a call do not add up to its total: time each step from the end of the one before")
+                break
+    if nm and len(nm) != 3:
+        pr.append("names.json should hold the three lookups")
+    if ph and res:
+        p = prices(root)
+        if not near(res["machine_sar"], 1000 * ph["median_ms"]["total"] / 1000 / 3600 * p["vm"]["s1"]["per_hour"], 0.05):
+            pr.append("the machine's cost of 1,000 calls does not follow from the median total and the s1 rate")
+    filled(f, "findings.md", pr, 90)
+    return pr

@@ -1,0 +1,19 @@
+{
+  "_how": "After the run: for each workload write the resource that runs out first (processor, memory, storage or network) and the evidence from workloads.json, with numbers.",
+  "W1": {
+    "limit": "?",
+    "evidence": "?"
+  },
+  "W2": {
+    "limit": "?",
+    "evidence": "?"
+  },
+  "W3": {
+    "limit": "?",
+    "evidence": "?"
+  },
+  "W4": {
+    "limit": "?",
+    "evidence": "?"
+  }
+}

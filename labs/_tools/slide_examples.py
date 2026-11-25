@@ -94,5 +94,49 @@ def day1() -> None:
           f"pure Python loop 1 thread {p1:.2f} s, 4 threads {p4:.2f} s (x{p1 / p4:.1f})")
 
 
+def day2() -> None:
+    import asyncio
+    import numpy as np
+    import psutil
+
+    card = {"vocab": 4000, "dim": 256, "layers": 4, "ffn_hidden": 688}
+    d, v, f = card["dim"], card["vocab"], card["ffn_hidden"]
+    per_layer = 4 * d * d + 3 * d * f + 2 * d
+    total = v * d + card["layers"] * per_layer + d + v * d
+    print(f"session 1 model P: embedding {v * d:,}, per layer {per_layer:,}, total {total:,}, "
+          f"fp32 {total * 4 / 2**20:.2f} MiB, fp16 {total * 2 / 2**20:.2f} MiB, int8 {total / 2**20:.2f} MiB")
+
+    proc = psutil.Process()
+    path = Path("slide-examples-prices.npy")
+    np.save(path, np.random.default_rng(5).random((2000, 20000)))
+    r0 = proc.memory_info().rss
+    m = np.load(path, mmap_mode="r")
+    r1 = proc.memory_info().rss
+    a = np.load(path)
+    r2 = proc.memory_info().rss
+    b = a.astype(np.float32)
+    r3 = proc.memory_info().rss
+    print(f"session 2 price matrix file {path.stat().st_size / 2**20:.0f} MiB: memory map adds {(r1 - r0) / 2**20:.1f} MiB, "
+          f"load adds {(r2 - r1) / 2**20:.0f} MiB, astype(float32) adds {(r3 - r2) / 2**20:.0f} MiB more")
+    del m, a, b
+    path.unlink()
+
+    async def lookup(i):
+        await asyncio.sleep(0.1)
+        return i
+
+    async def all_at_once():
+        return await asyncio.gather(*(lookup(i) for i in range(100)))
+
+    s = time.perf_counter()
+    for i in range(100):
+        time.sleep(0.1)
+    seq = time.perf_counter() - s
+    s = time.perf_counter()
+    asyncio.run(all_at_once())
+    conc = time.perf_counter() - s
+    print(f"session 3 100 waits of 0.1 s: one after another {seq:.2f} s, with asyncio.gather {conc:.2f} s")
+
+
 if __name__ == "__main__":
-    {"day1": day1}[sys.argv[1]]()
+    {"day1": day1, "day2": day2}[sys.argv[1]]()
