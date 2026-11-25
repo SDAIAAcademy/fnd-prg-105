@@ -9,7 +9,7 @@
     "en": "Computer Systems and Cloud Essentials for AI Work",
     "ar": "أساسيات أنظمة الحاسب والحوسبة السحابية لأعمال الذكاء الاصطناعي"
   },
-  "tagline": "REPLACE: one line under the title: what participants can do after the course",
+  "tagline": "Estimate, measure and price what data and AI code asks of a machine, a network and a cloud tenancy, before and after you run it",
   "description": "Participants build a working model of the machine and the cloud beneath data and AI code. They measure how processors, accelerators, memory and storage limit a workload, compare threads and processes, follow an API call from name lookup to response, and run a containerised batch job on a cloud virtual machine with object storage and least-privilege access. Every lab ends with a cost figure. Serving, orchestration and capacity planning follow in DEV-OPS-201, DEV-INF-201 and DEV-INF-302.",
   "track": "foundations",
   "level": 100,
@@ -61,8 +61,8 @@
     }
   ],
   "case_study": {
-    "name": "REPLACE: the name of the fictional organisation every lab works on",
-    "summary": "REPLACE: two sentences on the case study and its synthetic data"
+    "name": "The lift maintenance company",
+    "summary": "A private contractor that services passenger and goods lifts in client buildings of one unnamed city, whose nightly job tags technicians' visit notes; every lab sizes, measures and prices that job on its synthetic data (60,000 notes, buildings coded B-0001 onward, technicians as coded roles, building access codes that open nothing), a mock parts price API and a local stand-in of a capped training cloud tenancy with Region A in the Kingdom and Region B outside it. The capstone runs a small open-weight model over 1,200 unseen synthetic notes; prices come from the course's own illustrative training price sheet, and people appear only as roles."
   },
   "format": "intensive",
   "format_note": "Intensive: 4 teaching days and a capstone day, with guided pre-work and a tracked follow-up task",
@@ -78,293 +78,761 @@
     {
       "id": "day1",
       "kind": "day",
-      "title": "REPLACE: the theme of this unit, in a few words",
+      "title": "One machine under load",
       "deck": "slides/day1.html",
       "sessions": [
         {
-          "title": "REPLACE: the title of Session 1",
+          "title": "Cores, threads and accelerators",
+          "summary": "What a workload asks of a machine, and how a processor and an accelerator differ in what they offer",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Name the four resources a workload can run out of",
+            "Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory",
+            "Turn a measured run time into a cost on a price sheet"
           ],
-          "lo": [],
+          "lo": [
+            "LO1",
+            "LO3"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "1.1",
-            "title": "REPLACE: what participants build in lab 1.1",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D1_1.html"
+            "title": "Profile the tagging job",
+            "summary": "Profile a batch job, then compare threads and processes (part 1 of 4: profile). Estimate the nightly job's time and memory with the assistant off, run it under a resource monitor, find the work it does twice in a profile, fix it, run again and price both runs",
+            "minutes": 35,
+            "href": "D1_1.html",
+            "steps": [
+              {
+                "text": "Write your estimate of time, memory and the limiting resource, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Run the job under the monitor and read its measurement row",
+                "minutes": 8
+              },
+              {
+                "text": "Profile the job and find the function called twice per note",
+                "minutes": 10
+              },
+              {
+                "text": "Remove the second pass and run again with the same answers",
+                "minutes": 7
+              },
+              {
+                "text": "Price both runs per month on the training price sheet",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Watch the same run with htop or py-spy top and compare what they show with the monitor's row"
           }
         },
         {
-          "title": "REPLACE: the title of Session 2",
+          "title": "Memory hierarchy and bandwidth",
+          "summary": "Caches, main memory and disk: why reading in order is fast and reading at random is slow",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Order the levels of memory by size and by time to reach",
+            "Explain locality and what a cache line brings for free",
+            "Compute bandwidth from a measured time per element"
           ],
-          "lo": [],
+          "lo": [
+            "LO1",
+            "LO3"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "1.2",
-            "title": "REPLACE: what participants build in lab 1.2",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D1_2.html"
+            "title": "The cache cliff",
+            "summary": "Profile a batch job, then compare threads and processes (part 2 of 4: memory). Sweep arrays from 32 KiB to 256 MiB, read each in order and in a shuffled order, find the size where shuffled reads slow down sharply, and price a million million reads of each kind",
+            "minutes": 35,
+            "href": "D1_2.html",
+            "steps": [
+              {
+                "text": "Estimate the time per element in order and shuffled, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Run the sweep over six sizes",
+                "minutes": 10
+              },
+              {
+                "text": "Find the cliff and say which level of memory ran out",
+                "minutes": 8
+              },
+              {
+                "text": "Compute bandwidth in order and shuffled at the largest size",
+                "minutes": 7
+              },
+              {
+                "text": "Price a million million reads of each kind",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Sort the shuffled indices before the gather and measure again"
           }
         },
         {
-          "title": "REPLACE: the title of Session 3",
+          "title": "Storage throughput",
+          "summary": "Bytes per second against operations per second: files, the page cache and compression",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Tell throughput from per-operation cost in a storage measurement",
+            "Explain why a second read is faster than the first",
+            "Choose a file layout for a batch job from its reads and its bill"
           ],
-          "lo": [],
+          "lo": [
+            "LO1",
+            "LO3"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "1.3",
-            "title": "REPLACE: what participants build in lab 1.3",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D1_3.html"
+            "title": "Three layouts, one dataset",
+            "summary": "Profile a batch job, then compare threads and processes (part 3 of 4: storage). Store the notes as 3,000 small files, one file and one compressed file, read each back and time it, and price each layout of the whole archive in object storage",
+            "minutes": 30,
+            "href": "D1_3.html",
+            "steps": [
+              {
+                "text": "Estimate which layout reads fastest, AI off",
+                "minutes": 4
+              },
+              {
+                "text": "Write the three layouts",
+                "minutes": 6
+              },
+              {
+                "text": "Read each layout back and time it",
+                "minutes": 10
+              },
+              {
+                "text": "Explain the gaps: per-file work and compression",
+                "minutes": 5
+              },
+              {
+                "text": "Price each layout of the archive per month",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Write the small files into one zip archive and time reading it"
           }
         },
         {
-          "title": "REPLACE: the title of Session 4",
+          "title": "Processes, threads and the global interpreter lock",
+          "summary": "Why threads did not speed up the tagging job, and what processes cost",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Distinguish a process from a thread by memory and scheduling",
+            "Explain the global interpreter lock and when it matters",
+            "Read a speed-up and an efficiency from a measurement table"
           ],
-          "lo": [],
+          "lo": [
+            "LO3"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "1.4",
-            "title": "REPLACE: what participants build in lab 1.4",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D1_4.html"
+            "title": "Threads against processes",
+            "summary": "Profile a batch job, then compare threads and processes (part 4 of 4: compare). Run the tagging job serially, with 1 to 8 threads and with 1 to 8 processes, and build the measurement table that explains the speed-up obtained and what each configuration costs per night",
+            "minutes": 35,
+            "href": "D1_4.html",
+            "steps": [
+              {
+                "text": "Estimate the speed-up of 4 threads and 4 processes, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Run serially and with threads",
+                "minutes": 8
+              },
+              {
+                "text": "Run with processes",
+                "minutes": 8
+              },
+              {
+                "text": "Build the measurement table and explain the speed-up",
+                "minutes": 9
+              },
+              {
+                "text": "Choose the nightly configuration by time and cost",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Change the chunk size of the process pool and see what the overhead costs"
           }
         }
-      ]
+      ],
+      "subtitle": "Processors, memory, storage and the global interpreter lock, measured on the tagging job"
     },
     {
       "id": "day2",
       "kind": "day",
-      "title": "REPLACE: the theme of this unit, in a few words",
+      "title": "Models in memory, and waiting well",
       "deck": "slides/day2.html",
       "sessions": [
         {
-          "title": "REPLACE: the title of Session 1",
+          "title": "Model memory from parameter count and number format",
+          "summary": "Counting a model's parameters from its shapes and turning them into bytes",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Count the parameters of a small transformer from its card",
+            "Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats",
+            "Say whether a model fits a machine's memory with room to run"
           ],
-          "lo": [],
+          "lo": [
+            "LO1"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "2.1",
-            "title": "REPLACE: what participants build in lab 2.1",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D2_1.html"
+            "title": "Estimate two models at two formats",
+            "summary": "Estimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count the parameters of two small synthetic models from their cards by hand with the assistant off, then in code, and estimate their memory at fp32 and fp16 and the cheapest machine that holds each",
+            "minutes": 35,
+            "href": "D2_1.html",
+            "steps": [
+              {
+                "text": "Count model S's parameters by hand, AI off",
+                "minutes": 10
+              },
+              {
+                "text": "Write the parameter counter and compare",
+                "minutes": 10
+              },
+              {
+                "text": "Convert to memory at four formats",
+                "minutes": 5
+              },
+              {
+                "text": "Check which machine holds each model",
+                "minutes": 5
+              },
+              {
+                "text": "Price the cheapest machine for each",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Count what tying the input and output embeddings saves"
           }
         },
         {
-          "title": "REPLACE: the title of Session 2",
+          "title": "Loading weights: what the process really holds",
+          "summary": "File size, resident memory, memory mapping and the copy that doubles a model",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Measure the resident memory a load adds",
+            "Explain memory mapping and why untouched pages cost nothing yet",
+            "Find a hidden conversion that doubles memory"
           ],
-          "lo": [],
+          "lo": [
+            "LO1",
+            "LO3"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "2.2",
-            "title": "REPLACE: what participants build in lab 2.2",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D2_2.html"
+            "title": "Measure the load",
+            "summary": "Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Write the two models' random weights at fp32 and fp16 on your disk, measure the memory each way of loading adds, find the loader's hidden conversion, fix it and compare with your estimate",
+            "minutes": 35,
+            "href": "D2_2.html",
+            "steps": [
+              {
+                "text": "Predict the memory of loading model S at fp16, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Write the weight files",
+                "minutes": 5
+              },
+              {
+                "text": "Measure four ways of loading",
+                "minutes": 10
+              },
+              {
+                "text": "Fix the loader's conversion and measure again",
+                "minutes": 8
+              },
+              {
+                "text": "Price the machine each loader needs",
+                "minutes": 7
+              }
+            ],
+            "stretch": "Measure peak memory during the load, not only after it"
           }
         },
         {
-          "title": "REPLACE: the title of Session 3",
+          "title": "Asynchronous input and output",
+          "summary": "Waiting for a network without blocking: the event loop and a limit on concurrency",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Explain why waiting on a network leaves the processor idle",
+            "Overlap many waits with an event loop and a semaphore",
+            "Pick a concurrency limit a server can bear"
           ],
-          "lo": [],
+          "lo": [
+            "LO3",
+            "LO4"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "2.3",
-            "title": "REPLACE: what participants build in lab 2.3",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D2_3.html"
+            "title": "Overlap the waiting",
+            "summary": "Addition to the catalog's lab list. Fetch 200 part prices from the mock API one after another, then with asyncio and a concurrency limit, measure time and processor use at several limits, and price a night of calls each way",
+            "minutes": 30,
+            "href": "D2_3.html",
+            "steps": [
+              {
+                "text": "Estimate both times, AI off",
+                "minutes": 4
+              },
+              {
+                "text": "Start the mock API in a second terminal",
+                "minutes": 3
+              },
+              {
+                "text": "Run the sequential fetch",
+                "minutes": 5
+              },
+              {
+                "text": "Write the asynchronous fetch with a limit",
+                "minutes": 10
+              },
+              {
+                "text": "Compare limits and price a night",
+                "minutes": 8
+              }
+            ],
+            "stretch": "Do the same with a pool of 20 threads and compare memory"
           }
         },
         {
-          "title": "REPLACE: the title of Session 4",
+          "title": "What limits a workload",
+          "summary": "Reading a monitor to name the resource that runs out first",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Name the evidence that points to each limit",
+            "Treat loading model weights as storage, then memory",
+            "Defend a limit with numbers, not a feeling"
           ],
-          "lo": [],
+          "lo": [
+            "LO1"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "2.4",
-            "title": "REPLACE: what participants build in lab 2.4",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D2_4.html"
+            "title": "Name the limit of four workloads",
+            "summary": "Addition to the catalog's lab list. Read four workload cards, name each one's limiting resource with the assistant off, run small versions under the monitor, and correct or confirm each name with the evidence and a cost per night",
+            "minutes": 35,
+            "href": "D2_4.html",
+            "steps": [
+              {
+                "text": "Name each limit from the cards, AI off",
+                "minutes": 8
+              },
+              {
+                "text": "Run the four small workloads under the monitor",
+                "minutes": 12
+              },
+              {
+                "text": "Write each limit with its evidence",
+                "minutes": 10
+              },
+              {
+                "text": "Price a night of each",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Make one workload change its limit, and show it"
           }
         }
-      ]
+      ],
+      "subtitle": "Model weights, number formats, asynchronous waiting and the limit of a workload"
     },
     {
       "id": "day3",
       "kind": "day",
-      "title": "REPLACE: the theme of this unit, in a few words",
+      "title": "Networks and APIs",
       "deck": "slides/day3.html",
       "sessions": [
         {
-          "title": "REPLACE: the title of Session 1",
+          "title": "Addresses, ports and name lookup",
+          "summary": "How a name becomes an address and a port becomes a conversation",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Explain addresses, ports and sockets",
+            "Describe what name lookup does and how it fails",
+            "Time the phases of one request"
           ],
-          "lo": [],
+          "lo": [
+            "LO2"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "3.1",
-            "title": "REPLACE: what participants build in lab 3.1",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D3_1.html"
+            "title": "Time the phases of one call",
+            "summary": "Addition to the catalog's lab list. Find an open and a closed port, look up names that resolve and one that cannot, and time each phase of a call to the mock API from lookup to last byte, then price a thousand calls",
+            "minutes": 35,
+            "href": "D3_1.html",
+            "steps": [
+              {
+                "text": "Estimate each phase of a call, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Find an open and a closed port",
+                "minutes": 7
+              },
+              {
+                "text": "Time the phases of twenty calls",
+                "minutes": 13
+              },
+              {
+                "text": "Look up three names, one that cannot resolve",
+                "minutes": 5
+              },
+              {
+                "text": "Price a thousand calls",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Keep the connection open for all twenty calls and compare"
           }
         },
         {
-          "title": "REPLACE: the title of Session 2",
+          "title": "Transport encryption, methods, status codes and headers",
+          "summary": "What a certificate proves, and what each line of a request and a response says",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Describe the handshake and what the certificate check proves",
+            "Read a method, a status code and its class",
+            "Use headers for authentication, content and waiting"
           ],
-          "lo": [],
+          "lo": [
+            "LO2",
+            "LO4"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "3.2",
-            "title": "REPLACE: what participants build in lab 3.2",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D3_2.html"
+            "title": "Annotate a captured trace",
+            "summary": "Addition to the catalog's lab list. Label every part of a captured trace of one call to the parts price API, from name lookup through the certificate check to a refused and a successful response, check the labels against the reference, and price the refused call",
+            "minutes": 30,
+            "href": "D3_2.html",
+            "steps": [
+              {
+                "text": "Read the trace and mark where time goes, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Label the fourteen parts of the trace",
+                "minutes": 15
+              },
+              {
+                "text": "Answer five questions on the trace",
+                "minutes": 5
+              },
+              {
+                "text": "Price the refused call and its wait",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Capture a trace of your own against the mock API and label it"
           }
         },
         {
-          "title": "REPLACE: the title of Session 3",
+          "title": "Timeouts and retries",
+          "summary": "Deciding what to retry, how long to wait and when to stop",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Set connect and read timeouts",
+            "Retry only what can succeed, with exponential back-off and jitter",
+            "Keep the key in the environment and the log free of it"
           ],
-          "lo": [],
+          "lo": [
+            "LO4"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "3.3",
-            "title": "REPLACE: what participants build in lab 3.3",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D3_3.html"
+            "title": "Survive a failing API",
+            "summary": "A resilient client for a failing, rate-limited mock API (part 1 of 2: failures). Watch a naive client stall and crash on the mock API's failure schedule, then write a client with authentication from the environment, timeouts and retries with back-off that fetches every price it can and logs each retry",
+            "minutes": 35,
+            "href": "D3_3.html",
+            "steps": [
+              {
+                "text": "Estimate failures and time, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Run the naive client and watch it fail",
+                "minutes": 5
+              },
+              {
+                "text": "Add the key and timeouts",
+                "minutes": 8
+              },
+              {
+                "text": "Add retries with back-off and the retry log",
+                "minutes": 12
+              },
+              {
+                "text": "Report and price the run",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Add a circuit breaker that stops calling after five failures in a row"
           }
         },
         {
-          "title": "REPLACE: the title of Session 4",
+          "title": "Rate limits",
+          "summary": "Honouring 429 and Retry-After, and pacing a client so it rarely sees them",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Read 429, Retry-After and rate-limit headers",
+            "Pace requests with a token bucket",
+            "Count the cost of wasted calls"
           ],
-          "lo": [],
+          "lo": [
+            "LO4"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "3.4",
-            "title": "REPLACE: what participants build in lab 3.4",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D3_4.html"
+            "title": "Finish within the limit",
+            "summary": "A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Burst the rate-limited mock API to see 429s, honour Retry-After, then pace the client so that all calls finish within the limit and the deadline, with a log of each retry and the cost of the wasted calls",
+            "minutes": 35,
+            "href": "D3_4.html",
+            "steps": [
+              {
+                "text": "Estimate the shortest possible run, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Burst the API and count the 429s",
+                "minutes": 5
+              },
+              {
+                "text": "Honour Retry-After",
+                "minutes": 8
+              },
+              {
+                "text": "Pace the client and finish within the deadline",
+                "minutes": 12
+              },
+              {
+                "text": "Price the run and its wasted calls",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Share one pacer between two clients"
           }
         }
-      ]
+      ],
+      "subtitle": "From name lookup to status code, then a client that survives failures and limits"
     },
     {
       "id": "day4",
       "kind": "day",
-      "title": "REPLACE: the theme of this unit, in a few words",
+      "title": "Containers and the cloud",
       "deck": "slides/day4.html",
       "sessions": [
         {
-          "title": "REPLACE: the title of Session 1",
+          "title": "Pushing an image to a registry and running it remotely",
+          "summary": "An image is the job and its environment; a registry is where the machine fetches it",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Write a container file for the batch job",
+            "Tell a tag from a digest",
+            "Push an image and run it on a remote machine"
           ],
-          "lo": [],
+          "lo": [
+            "LO5"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "4.1",
-            "title": "REPLACE: what participants build in lab 4.1",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D4_1.html"
+            "title": "Package the job",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Write the container file of the tagging job, build and run it, push it to the tenancy's registry, run it on a virtual machine, and tear everything down with a record",
+            "minutes": 35,
+            "href": "D4_1.html",
+            "steps": [
+              {
+                "text": "Estimate the image size and its monthly cost, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Write the container file",
+                "minutes": 10
+              },
+              {
+                "text": "Build and run the image here",
+                "minutes": 8
+              },
+              {
+                "text": "Push it and run it on a machine",
+                "minutes": 7
+              },
+              {
+                "text": "Tear down and record",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Pin the base image by digest and rebuild"
           }
         },
         {
-          "title": "REPLACE: the title of Session 2",
+          "title": "Compute, object storage and managed services; regions and residency",
+          "summary": "Where the job runs and where its data may live",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Contrast a virtual machine, object storage and a managed service",
+            "Treat classification and residency as inputs to placement",
+            "Split the duties of provider and customer"
           ],
-          "lo": [],
+          "lo": [
+            "LO5"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "4.2",
-            "title": "REPLACE: what participants build in lab 4.2",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D4_2.html"
+            "title": "Place the data",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Classify three datasets, place the synthetic restricted dataset in a permitted region after the tenancy refuses the cheaper one, record why, price each placement, and tear down with a record",
+            "minutes": 35,
+            "href": "D4_2.html",
+            "steps": [
+              {
+                "text": "Classify three datasets and pick regions, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Read the placement rule and the starting plan",
+                "minutes": 5
+              },
+              {
+                "text": "Create the buckets and upload",
+                "minutes": 10
+              },
+              {
+                "text": "Record each placement and why",
+                "minutes": 8
+              },
+              {
+                "text": "Price the placements, tear down and record",
+                "minutes": 7
+              }
+            ],
+            "stretch": "Price a copy of the internal output in Region B, transfer included"
           }
         },
         {
-          "title": "REPLACE: the title of Session 3",
+          "title": "Identity, roles and least privilege",
+          "summary": "A role that can do exactly what the job needs, and nothing it does not",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Read a policy: principal, action, resource, effect",
+            "Write a minimal policy and test it in simulation",
+            "Protect keys and split duties between people and roles"
           ],
-          "lo": [],
+          "lo": [
+            "LO5"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "4.3",
-            "title": "REPLACE: what participants build in lab 4.3",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D4_3.html"
+            "title": "A role with only what the job needs",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Test a wide policy against twelve access cases, write the minimal one that passes them all, run the job on a machine with that role, deal with the step it denies, and tear down with a record",
+            "minutes": 30,
+            "href": "D4_3.html",
+            "steps": [
+              {
+                "text": "List the actions the job needs, AI off",
+                "minutes": 4
+              },
+              {
+                "text": "Simulate the wide policy",
+                "minutes": 4
+              },
+              {
+                "text": "Write and simulate the minimal policy",
+                "minutes": 10
+              },
+              {
+                "text": "Run the job with the role and read the denial",
+                "minutes": 7
+              },
+              {
+                "text": "Tear down and record",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Add an explicit deny that would survive a later wide allow"
           }
         },
         {
-          "title": "REPLACE: the title of Session 4",
+          "title": "Cost basics, idle resources and teardown",
+          "summary": "Pricing units, what idle things cost, budgets and the record that nothing is left",
           "outcomes": [
-            "REPLACE: what a participant can do after this session; list in lo the course outcomes it serves"
+            "Price compute, storage, transfer and tokens in their units",
+            "Find and price idle resources",
+            "Write a teardown record and a budget guard"
           ],
-          "lo": [],
+          "lo": [
+            "LO5",
+            "LO6"
+          ],
+          "minutes": 60,
           "lab": {
             "id": "4.4",
-            "title": "REPLACE: what participants build in lab 4.4",
-            "summary": "REPLACE: one line on what participants build and take away; then list the steps of the lab in course.json, their minutes adding up to 25",
-            "minutes": 25,
-            "href": "D4_4.html"
+            "title": "Run, price and tear down",
+            "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find the resources an earlier project left running, run the job end to end under a budget guard, tear down everything with a record, and write the first line of your capstone sizing",
+            "minutes": 35,
+            "href": "D4_4.html",
+            "steps": [
+              {
+                "text": "Estimate the night's cost and the leftovers' monthly cost, AI off",
+                "minutes": 5
+              },
+              {
+                "text": "Find and price the idle leftovers",
+                "minutes": 8
+              },
+              {
+                "text": "Run the job end to end under a budget guard",
+                "minutes": 10
+              },
+              {
+                "text": "Tear down everything and record",
+                "minutes": 7
+              },
+              {
+                "text": "Sum the week's cost and draft your capstone sizing",
+                "minutes": 5
+              }
+            ],
+            "stretch": "Set the guard from the tenancy's cap and show it stopping a run"
           }
         }
-      ]
+      ],
+      "subtitle": "An image, a region, a role and a bill: the batch job in a capped tenancy"
     },
     {
       "id": "capstone",
       "kind": "capstone",
-      "title": "Capstone project presentations",
+      "title": "Capstone: size, price and run a batch inference job",
       "deck": "slides/capstone.html",
-      "subtitle": "REPLACE: the catalog gives 10 minutes for each presentation and nothing about questions; decide whether the questions are inside those minutes, set capstone.talk_minutes and capstone.qa_minutes in course.json and the timers of the now-presenting slide, and remove this line"
+      "subtitle": "Ten-minute defences: six minutes of talk, four of questions, including a re-estimate for a model size the assessor chooses"
     }
   ],
   "capstone": {
     "summary": "Size, price and run a batch inference job with a small open-weight model over synthetic text, defended in ten minutes; the follow-up task repeats the run with one change and reports its effect on time and cost",
-    "submission": "REPLACE: what participants submit and how: a public repository link, or a shared folder for a course without code",
-    "talk_minutes": 10,
+    "submission": "Individual. A public GitHub repository link holding the sizing note (written before the run), the run scripts, the timestamped run logs, the measured cost against the estimate with the gap explained, the placement and teardown records, and later the follow-up note on one change. The data stays synthetic; no key is committed.",
+    "talk_minutes": 6,
     "rubric": [
       {
-        "criterion": "REPLACE: rubric criterion 1 and its weight (the weights add up to 100)",
+        "criterion": "Sizing note written before the run: memory from parameter count and format, time from a measured sample, cost from the price sheet, the machine and region chosen with reasons",
         "weight": 25
       },
       {
-        "criterion": "REPLACE: rubric criterion 2 and its weight (the weights add up to 100)",
-        "weight": 25
-      },
-      {
-        "criterion": "REPLACE: rubric criterion 3 and its weight (the weights add up to 100)",
+        "criterion": "Run logs: timestamped, complete, matching the note's plan, with the measured time, memory and tokens",
         "weight": 20
       },
       {
-        "criterion": "REPLACE: rubric criterion 4 and its weight (the weights add up to 100)",
+        "criterion": "Measured cost and comparison: the actual cost computed from the logs and the price sheet, set against the estimate",
         "weight": 20
       },
       {
-        "criterion": "REPLACE: rubric criterion 5 and its weight (the weights add up to 100)",
-        "weight": 10
+        "criterion": "The gap explained: each difference between estimate and actual traced to a cause, with the number that shows it",
+        "weight": 20
+      },
+      {
+        "criterion": "Placement and teardown: the data's class and region recorded with the reason, and a teardown record with nothing left running",
+        "weight": 15
       }
-    ]
+    ],
+    "qa_minutes": 4
   },
   "labs": {
     "kind": "pages",
@@ -400,5 +868,10 @@
         "Ollama"
       ]
     }
-  ]
+  ],
+  "checks": {
+    "sessions_per_day": 4,
+    "session_lab": true,
+    "lab_minutes": null
+  }
 }
