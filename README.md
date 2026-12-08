@@ -257,7 +257,7 @@ Each line is a capability; the examples are interchangeable.
 ### Models for the capstone
 
 - [tinyllamas: small story models trained on the TinyStories dataset, MIT licence (model card)](https://huggingface.co/karpathy/tinyllamas)
-- [ggml-org models: tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)](https://huggingface.co/ggml-org/models/tree/main/tinyllamas)
+- [ggml-org models (moved to models-moved): tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)](https://huggingface.co/ggml-org/models-moved/tree/main/tinyllamas)
 <!-- /academy:sources -->
 
 ### How the national references are used

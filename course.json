@@ -946,8 +946,8 @@
           "url": "https://huggingface.co/karpathy/tinyllamas"
         },
         {
-          "title": "ggml-org models: tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)",
-          "url": "https://huggingface.co/ggml-org/models/tree/main/tinyllamas"
+          "title": "ggml-org models (moved to models-moved): tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)",
+          "url": "https://huggingface.co/ggml-org/models-moved/tree/main/tinyllamas"
         }
       ]
     }

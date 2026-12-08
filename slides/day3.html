@@ -264,9 +264,10 @@ Content-Type: application/json
   <div class="kicker">How long to wait</div>
   <h2>Exponential back-off doubles the longest wait after each failure, up to a cap</h2>
   <table class="t small">
-    <tr><th>After attempt</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th></tr>
-    <tr><td>longest wait, s (base 0.5, cap 8)</td><td class="num">0.5</td><td class="num">1</td><td class="num">2</td><td class="num">4</td><td class="num">8</td></tr>
+    <tr><th>Attempt</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th></tr>
+    <tr><td>wait up to, s</td><td class="num">0.5</td><td class="num">1</td><td class="num">2</td><td class="num">4</td><td class="num">8</td></tr>
   </table>
+  <p class="small">Base 0.5 s, cap 8 s.</p>
   <p class="mt"><b>Full jitter</b>: wait a random time between 0 and that bound. Stop after a fixed number of attempts and report.</p>
   <aside class="notes"><p>The lab uses a different base and cap; the formula is the same: min(cap, base x 2 to the power attempt minus 1). Ask: why a cap? Why a limit on attempts?</p></aside>
 </section>
