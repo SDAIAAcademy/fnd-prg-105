@@ -92,12 +92,13 @@ region with reasons), runs the job over the 1,200 unseen synthetic notes within 
 5.00 SAR on the training price sheet, and compares the measured cost with the estimate. The brief
 and the runner are in `labs/kit/start/capstone/`.
 
-The default model is a story model of about 260 thousand parameters in a 1.2 MB file
+The default model is a story model of about 260 thousand parameters in a 1.19 MB file
 (`stories260K.gguf`, MIT licence), small enough that no lab or capstone depends on a large
 download; a participant may choose a larger open-weight model when the tenancy and the budget
-allow. Its output quality is not assessed: time, memory and cost are. The runner talks to the chat-completions endpoint that a local runtime
-(llama.cpp's server or Ollama) offers, and has a scripted stand-in model for rehearsal without
-any runtime.
+allow. Its output quality is not assessed: time, memory and cost are. The runner sends each note
+to the completions endpoint (`POST /v1/completions`) that a local runtime (llama.cpp's server or
+Ollama) offers, and has a scripted stand-in model (`liftlab.standin`, random weights, not a
+language model) for rehearsal without any runtime.
 
 **Submission:** Individual. A public GitHub repository link holding the sizing note (written before the run), the run scripts, the timestamped run logs, the measured cost against the estimate with the gap explained, the placement and teardown records, and later the follow-up note on one change. The data stays synthetic; no key is committed.
 
@@ -138,6 +139,15 @@ Minutes, for a cohort of 16:
 - **Capstone 360:** opening and brief 15, the sizing note and the run 165, peer review of sizing
   notes 45, the room's cost comparison 30, trainer review 40, teardown verification 25, the
   follow-up task's brief 40.
+
+## Pre-work (90 minutes, before Day 1)
+
+1. Build the lab workspace as below and run `uv run lab.py machine`; note your processors and
+   memory (about 40 minutes, most of it the first `uv sync`).
+2. Run `uv run lab.py list` and `uv run lab.py check 1.1`: the check should say what is still to
+   do, not crash. Bring any error to the first session (about 10 minutes).
+3. Revise powers of two: KiB, MiB and GiB, and 1, 2 and 4 bytes per number; work out by hand how
+   many GiB a billion numbers of 4 bytes take (about 40 minutes).
 
 ## The lab workspace
 
@@ -185,9 +195,15 @@ your own disk, and the Python packages are numpy and psutil.
   Academy, outside this public repository, because publishing them would defeat the assessment.
   Lab solutions are public. The practice questions on the course page are separate from the
   check's items.
-- **Not written yet.** Of the assessment papers, the estimation check paper, its key and the
-  defence's marking guide exist in a first draft for the Director's review; no second form of
-  the estimation check is written yet.
+- **Not written yet.** First drafts of the estimation check (one form) with its key, the
+  defence's re-estimation cards and marking guide, and the capstone's reference sizing are with
+  the Academy for review. A second form of the estimation check and a moderation sheet for the
+  defence panels are not written yet.
+- **Not yet run end to end in the real setting.** Every lab's reference solution runs end to end
+  on a laptop (`labs/solutions/run_all.py`). Labs 4.1 to 4.4 have only been run against
+  `liftcloud`, the local stand-in, never in a real cloud tenancy, and their container files have
+  not been built with Podman or Docker. The capstone has only been rehearsed against the scripted
+  stand-in model; it has not been run with `stories260K.gguf` or any real runtime.
 
 ## Responsible use
 
@@ -244,11 +260,11 @@ Each line is a capability; the examples are interchangeable.
 - [ggml-org models: tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)](https://huggingface.co/ggml-org/models/tree/main/tinyllamas)
 <!-- /academy:sources -->
 
-### National references
+### How the national references are used
 
-- National Data Management Office (NDMO) Data Classification Policy: https://sdaia.gov.sa/en/SDAIA/about/Documents/DataClassificationPolicy.pdf (Arabic: https://sdaia.gov.sa/ar/SDAIA/about/Documents/DataClassificationPolicyAr.pdf)
-- Personal Data Protection Law (PDPL) and its implementing regulations on transfer outside the Kingdom: the law at https://sdaia.gov.sa/en/SDAIA/about/Documents/PersonalDataProtectionLaw.pdf and the Regulation on Personal Data Transfer Outside the Kingdom at https://sdaia.gov.sa/Documents/RegulationonPersonalDataEN.pdf (Arabic: https://sdaia.gov.sa/Documents/RegulationonPersonalDataAR.pdf)
-
-The visit notes hold no personal data; the lab treats their access codes as security information
-under the company's classification rule. The transfer regulation is cited for the question a
-participant must ask before choosing Region B for any dataset that does hold personal data.
+The Data Classification Policy supplies the four level names the company's own rule adopts in lab
+4.2. The visit notes name no person, but technician codes are pseudonyms the company can link to
+its staff and may therefore count as personal data; the lab treats the notes as restricted under
+the company's rule, and the data protection officer decides before any of them goes to Region B.
+The Personal Data Protection Law and the Regulation on Personal Data Transfer Outside the Kingdom
+are cited for that question, not summarised.

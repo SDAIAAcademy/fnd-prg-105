@@ -1,47 +1,82 @@
 <section class="slide title" id="title" data-auto="title">
-  <aside class="notes">Today is theirs: keep your own talking to the opening and the closing. Confirm the running order and the demo setup (screen sharing, accounts, a recorded backup) first.</aside>
+  <aside class="notes">Today is theirs: keep your own talking to the opening, the room's cost comparison and the closing. Before anyone arrives: the estimation check papers (kept by the Academy, not in this repository), two defence panels with their re-estimation cards, the tenancy's meter open, and the running order of each panel.</aside>
 </section>
 
 <section class="slide" id="agenda" data-label="Agenda">
-  <div class="kicker">Capstone</div>
-  <h2>How the presentations run</h2>
+  <div class="kicker">Capstone day</div>
+  <h2>How the day runs</h2>
   <div class="agenda">
-    <div class="item now"><div><b>Expectations and final prep</b><small>the rubric, a last rehearsal, then the first presentations</small></div></div>
-    <div class="item"><div><b>Presentations</b><small>each one timed, with questions after it</small></div></div>
-    <div class="item"><div><b>Review and closing</b><small>peer feedback, the trainer's review, what next</small></div></div>
+    <div class="item now"><div><b>The estimation check and the brief</b><small>on paper and AI-off, then the opening: the budget, the rules, the rubric</small></div></div>
+    <div class="item"><div><b>Size, run and compare</b><small>the run against your sizing note, peer review of the notes, the room's cost comparison</small></div></div>
+    <div class="item"><div><b>Defences, review and closing</b><small>teardown verified, ten-minute defences in two panels, the trainer's review, the follow-up task</small></div></div>
   </div>
+  <aside class="notes">Minutes for a cohort of 16: the check 30; opening and brief 15; the sizing note and the run 165; peer review 45; the room's cost comparison 30; teardown verification 25; defences in two parallel panels of eight, 10 minutes each plus 1 of changeover (88) after a 2-minute briefing; trainer review 40; the follow-up task's brief 40. Breaks are not slides: press B.</aside>
+</section>
+
+<section class="slide dark" id="estimation-check" data-label="The estimation check">
+  <div class="kicker">Supervised, AI off</div>
+  <h1>The estimation check · 30 minutes</h1>
+  <div class="timer" data-minutes="30"></div>
+  <p class="lead">Memory, time and cost, estimated on paper. A calculator is allowed; notes, assistants and the workspace are not.</p>
+  <aside class="notes">Hand out the paper face down; start the timer with T. The paper and its key are kept by the Academy outside this repository. Collect every paper before the brief. The check is 20% of the course.</aside>
+</section>
+
+<section class="slide" id="brief" data-label="The brief">
+  <div class="kicker">The brief</div>
+  <h2>Size, price and run a batch inference job, then defend it</h2>
+  <div class="cols cols-2">
+    <ul class="bullets">
+      <li>A small open-weight model over 1,200 unseen synthetic notes</li>
+      <li>A budget of <b>5.00 SAR</b> on the training price sheet, rehearsals included</li>
+      <li>The sizing note committed <b>before</b> the full run</li>
+      <li>Quality of the tags is not assessed; time, memory and cost are</li>
+    </ul>
+    <div class="card c-teal"><h4>AI policy</h4><p class="small mb0">AI-full for capstone scripts, defended live. The re-estimate in the defence is AI-off. Only synthetic data goes into an assistant.</p></div>
+  </div>
+  <aside class="notes">Point at <code>capstone/BRIEF.md</code> in the workspace: everything on this slide is there. Anyone without a runtime rehearses with the stand-in and says so in the note; a run against a real model is expected for the submission when the tenancy allows it.</aside>
 </section>
 
 <section class="slide" id="rubric" data-label="The rubric">
-  <div class="kicker">How presentations are scored</div>
+  <div class="kicker">How the sizing note and cost comparison are scored (30% of the course)</div>
   <h2>The rubric</h2>
   <div class="bars">
-    <div class="row"><span>REPLACE: rubric criterion 1 and its weight (the weights add up to 100)</span><div class="bar c-teal" style="--w:100%"></div><span class="val">25%</span></div>
-    <div class="row"><span>REPLACE: rubric criterion 2 and its weight (the weights add up to 100)</span><div class="bar c-cyan" style="--w:100%"></div><span class="val">25%</span></div>
-    <div class="row"><span>REPLACE: rubric criterion 3 and its weight (the weights add up to 100)</span><div class="bar c-coral" style="--w:80%"></div><span class="val">20%</span></div>
-    <div class="row"><span>REPLACE: rubric criterion 4 and its weight (the weights add up to 100)</span><div class="bar c-purple" style="--w:80%"></div><span class="val">20%</span></div>
-    <div class="row"><span>REPLACE: rubric criterion 5 and its weight (the weights add up to 100)</span><div class="bar c-amber" style="--w:40%"></div><span class="val">10%</span></div>
+    <div class="row"><span>Sizing note written before the run</span><div class="bar c-teal" style="--w:100%"></div><span class="val">25%</span></div>
+    <div class="row"><span>Run logs: timestamped, complete, matching the plan</span><div class="bar c-cyan" style="--w:80%"></div><span class="val">20%</span></div>
+    <div class="row"><span>Measured cost set against the estimate</span><div class="bar c-coral" style="--w:80%"></div><span class="val">20%</span></div>
+    <div class="row"><span>The gap explained, each cause with its number</span><div class="bar c-purple" style="--w:80%"></div><span class="val">20%</span></div>
+    <div class="row"><span>Placement and teardown</span><div class="bar c-amber" style="--w:60%"></div><span class="val">15%</span></div>
   </div>
-  <div class="callout tip mt"><b>Show results from at least two measured runs.</b> A claim without a number is a plan, not a result.</div>
-  <aside class="notes">Walk through each criterion with one example of what full marks look like.</aside>
+  <div class="callout tip mt"><b>A gap is not a failure.</b> An estimate that missed by a factor of three, with the cause found and measured, scores better than one that matched by luck.</div>
+  <aside class="notes">The criteria in full, as in the README: (1) sizing note written before the run: memory from parameter count and format, time from a measured sample, cost from the price sheet, the machine and region chosen with reasons; (2) run logs: timestamped, complete, matching the note's plan, with the measured time, memory and tokens; (3) measured cost and comparison: the actual cost computed from the logs and the price sheet, set against the estimate; (4) the gap explained: each difference between estimate and actual traced to a cause, with the number that shows it; (5) placement and teardown: the data's class and region recorded with the reason, and a teardown record with nothing left running. Walk each criterion with one example of full marks. The defence (15%) is scored separately with its own guide, kept by the Academy. Passing: 65% overall, a passed defence, and a teardown record for every cloud lab. Weights of the course: supervised AI-off estimation check 20%, labs 35%, capstone sizing note and cost comparison 30%, defence 15%.</aside>
+</section>
+
+<section class="slide" id="authenticity" data-label="Authenticity">
+  <div class="kicker">Authenticity</div>
+  <h2>The logs and the defence show the work is yours</h2>
+  <p class="lead">Timestamped run logs are inspected; in the defence the participant re-estimates memory and cost for a model size the assessor chooses.</p>
+  <ul class="bullets">
+    <li>A sizing note committed after the run, or a log that does not match the summary, is a finding</li>
+    <li>The re-estimate is aloud, without an assistant: parameters, number format, memory, time, cost</li>
+  </ul>
+  <aside class="notes">Read the sentence as written: it is the course's authenticity rule. Panels check the commit time of <code>sizing_note.md</code> against the first line of <code>run_log.jsonl</code> before the defence starts.</aside>
 </section>
 
 <section class="slide" id="format" data-label="Format">
   <div class="kicker">Format</div>
-  <h2>10 minutes for each presentation</h2>
+  <h2>10 minutes for each defence: six of talk, four of questions</h2>
   <div class="cols cols-3">
-    <div class="card c-teal"><h4>1 · The problem</h4><p class="small mb0">Who, what, why now. One slide.</p></div>
-    <div class="card c-cyan"><h4>2 · What you built</h4><p class="small mb0">Design, decisions, trade-offs. Then the live demo.</p></div>
-    <div class="card c-coral"><h4>3 · What you measured</h4><p class="small mb0">Baseline, improvement, failures found, what comes next.</p></div>
+    <div class="card c-teal"><h4>1 · The plan</h4><p class="small mb0">The sizing note: memory, time, cost, machine and region, and why.</p></div>
+    <div class="card c-cyan"><h4>2 · The run</h4><p class="small mb0">The logs and the measured cost against the estimate. Show the numbers, not the code.</p></div>
+    <div class="card c-coral"><h4>3 · The gap</h4><p class="small mb0">Each difference and its cause, then placement and teardown.</p></div>
   </div>
-  <div class="callout note mt"><b>Peer feedback.</b> After each talk, everyone writes one strength, one question and one suggestion.</div>
+  <div class="callout note mt"><b>Then four minutes of questions,</b> including the assessor's model size for a re-estimate aloud. During peer review earlier, everyone wrote one strength, one question and one suggestion on two sizing notes.</div>
 </section>
 
 <section class="slide order" id="running-order" data-label="Running order">
   <div class="kicker">Running order</div>
-  <h2>Who presents when</h2>
+  <h2>Who defends when</h2>
   <table class="t small">
-    <tr><th>#</th><th>Presenter</th><th>Project</th></tr>
+    <tr><th>#</th><th>Participant</th><th>Model and machine</th></tr>
     <tr><td>1</td><td><input placeholder="name"></td><td><input placeholder="Project"></td></tr>
     <tr><td>2</td><td><input placeholder="name"></td><td><input placeholder="Project"></td></tr>
     <tr><td>3</td><td><input placeholder="name"></td><td><input placeholder="Project"></td></tr>
@@ -51,43 +86,55 @@
     <tr><td>7</td><td><input placeholder="name"></td><td><input placeholder="Project"></td></tr>
     <tr><td>8</td><td><input placeholder="name"></td><td><input placeholder="Project"></td></tr>
   </table>
-  <aside class="notes">Type the names in at the start; the fields can be edited live and are not saved, so keep the list in your notes too.</aside>
+  <aside class="notes">One list per panel, eight each for a cohort of 16. Type the names in at the start; the fields can be edited live and are not saved, so keep the list in your notes too.</aside>
 </section>
 
-<section class="slide dark" id="final-prep" data-label="Before the first presentation">
-  <div class="kicker">Before the first presentation</div>
-  <h1>Final prep · 20 minutes</h1>
-  <div class="timer" data-minutes="20"></div>
-  <p class="lead">Rehearse once, record a backup, try the demo on this screen.</p>
-  <aside class="notes">Press T to start the timer. Breaks are not slides: press B when the room needs one.</aside>
+<section class="slide dark" id="final-prep" data-label="Before the first defence">
+  <div class="kicker">Before the first defence</div>
+  <h1>Teardown verified · 25 minutes</h1>
+  <div class="timer" data-minutes="25"></div>
+  <p class="lead">Tear everything down, show an empty inventory and commit the record. Then rehearse your six minutes once.</p>
+  <aside class="notes">Press T to start the timer. Walk the room and look at each inventory: an empty list on screen, not the command. A participant with anything left running fixes it before the defence; the pass rule asks for a teardown record for every cloud lab too.</aside>
 </section>
 
-<section class="slide dark presenting" id="now-presenting" data-label="Now presenting">
-  <div class="kicker center">Now presenting</div>
-  <div class="center"><input placeholder="Presenter · project"></div>
+<section class="slide dark presenting" id="now-presenting" data-label="Now defending">
+  <div class="kicker center">Now defending</div>
+  <div class="center"><input placeholder="Participant · model and machine"></div>
   <div class="timers mt">
-    <div><h3>Talk and demo</h3><div class="timer" data-minutes="10"></div></div>
+    <div><h3>Talk</h3><div class="timer" data-minutes="6"></div></div>
+    <div><h3>Questions and the re-estimate</h3><div class="timer" data-minutes="4"></div></div>
   </div>
-  <aside class="notes">Type the presenter's name and press T to start the timer. Reuse this slide for every presenter.</aside>
+  <aside class="notes">Type the participant's name and press T for the talk timer; start the questions timer when the talk ends. Choose the model size for the re-estimate from the Academy's cards, not from the course's labs. One minute of changeover between defences.</aside>
 </section>
 
 <section class="slide" id="review" data-label="Trainer review">
   <div class="kicker">Trainer review</div>
-  <h2>What the presentations showed</h2>
+  <h2>What the defences showed</h2>
   <div class="cols cols-3">
-    <div class="card c-teal"><h4>Strongest patterns</h4><p class="small mb0">What several projects got right.</p></div>
-    <div class="card c-coral"><h4>Common gaps</h4><p class="small mb0">What most projects would fix next.</p></div>
+    <div class="card c-teal"><h4>Strongest patterns</h4><p class="small mb0">What several sizing notes got right.</p></div>
+    <div class="card c-coral"><h4>Common gaps</h4><p class="small mb0">What most estimates missed, and why.</p></div>
     <div class="card c-purple"><h4>One surprise</h4><p class="small mb0">Something nobody expected.</p></div>
   </div>
-  <aside class="notes">Fill these in from your scoring notes during the last break. Name projects for strengths; keep gaps anonymous.</aside>
+  <aside class="notes">Fill these in from your scoring notes during the last break. Name participants for strengths; keep gaps anonymous. The usual surprise: for a model this small, the runtime's own memory and the machine's minimum dominate the estimate.</aside>
+</section>
+
+<section class="slide" id="follow-up" data-label="The follow-up task">
+  <div class="kicker">The tracked follow-up task</div>
+  <h2>Repeat the run with one change and report its effect on time and cost</h2>
+  <ul class="bullets">
+    <li>One change: the number format, the machine size, the concurrency, the tokens or the model</li>
+    <li>Predict first, then measure, in <code>follow_up.md</code></li>
+    <li>Same budget rules, same teardown record</li>
+  </ul>
+  <aside class="notes">About an hour of work after the course. Help each participant pick a change whose effect they can predict and measure within the budget. The follow-up is tracked for completion.</aside>
 </section>
 
 <section class="slide" id="what-next" data-label="After the course">
   <div class="kicker">After the course</div>
   <h2>Keep going</h2>
   <ul class="bullets">
-    <li><b>Your project stays yours:</b> keep it reproducible and add the next improvement you named today</li>
-    <li><b>Next Academy course:</b> REPLACE: the course that follows this one</li>
+    <li><b>Your repository stays yours:</b> keep the logs and the record with it</li>
+    <li><b>Next Academy courses:</b> DEV-OPS-201 Deploying AI Services: Containers, Serving and Monitoring; DEV-INF-201 Machine Learning Systems on One Machine; DEV-INF-302 AI Infrastructure and Capacity Planning</li>
   </ul>
 </section>
 
