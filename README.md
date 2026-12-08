@@ -47,7 +47,7 @@ allow, and the finance analyst wants a price.
 
 The company, its city, its buildings and its people are invented and described only generically:
 buildings are codes such as B-0172, technicians are coded roles such as TC-07, access codes are
-letter-and-digit tokens such as AC-7QK2 that open nothing, the cloud regions are Region A (in the
+two-letter, two-digit tokens such as AC-QK72 that open nothing, the cloud regions are Region A (in the
 Kingdom) and Region B (outside it), and people appear only as roles (the operations lead, the data
 protection officer, the platform engineer, the finance analyst). Prices come from the course's own
 training price sheet (`data/price_sheet.json` in the lab workspace): illustrative numbers in Saudi

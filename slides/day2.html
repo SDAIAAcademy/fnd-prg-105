@@ -10,10 +10,10 @@
   <div class="quiz" data-type="single" data-lo="LO3">
     <p class="lead">A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet?</p>
     <div class="opts">
-      <div class="opt" data-why="Chooses speed when no window asks for it: the faster run pays four times the rate">4 processes on the s4: it finishes in well under half the time</div>
-      <div class="opt" data-why="Reaches for threads for computing work: the interpreter lock keeps them on one core">4 threads on the s4</div>
+      <div class="opt" data-why="Chooses speed when no window asks for it: the faster run pays four times the rate">4 processes on the s4: 3 minutes against 8</div>
+      <div class="opt" data-why="Reaches for threads for computing work: the interpreter lock keeps them on one core">4 threads on the s4: four workers for the price of one machine</div>
       <div class="opt" data-ok>Serially on the s1: about 0.013 SAR against 0.020 SAR</div>
-      <div class="opt" data-why="Assumes the costs are equal: the speed-up of 2.7 is below the rate's factor of 4">Either: they cost the same</div>
+      <div class="opt" data-why="Assumes the costs are equal: the speed-up of 2.7 is below the rate's factor of 4">Either: about 0.013 SAR each way</div>
     </div>
     <div class="callout tip why"><b>Why.</b> 8 min x 0.10/h = 0.013 SAR; 3 min x 0.40/h = 0.020 SAR. Speed costs money when efficiency is below 1.</div>
   </div>
@@ -295,7 +295,7 @@ async def careful_lookup(i):
   <table class="t small">
     <tr><th>The program mostly</th><th>Use</th><th>Because</th></tr>
     <tr><td>computes in Python</td><td>processes</td><td>each has its own interpreter lock</td></tr>
-    <tr><td>waits on many calls</td><td>asyncio, or threads</td><td>the lock is released while waiting</td></tr>
+    <tr><td>waits on many calls</td><td>asyncio, or threads</td><td>the waits overlap; a waiting thread releases the lock</td></tr>
     <tr><td>calls a library that releases the lock</td><td>threads</td><td>shared memory, real parallelism</td></tr>
     <tr><td>does one thing at a time, quickly</td><td>nothing</td><td>the overhead would cost more</td></tr>
   </table>
@@ -401,16 +401,16 @@ async def careful_lookup(i):
 
 <section class="slide" id="check-workload" data-lo="LO1" data-minutes="3">
   <div class="kicker">Checkpoint</div>
-  <h2>What limits the parts team's nightly merge?</h2>
+  <h2>What limits the route planner's nightly pass?</h2>
   <div class="quiz" data-type="single" data-lo="LO1">
-    <p class="lead">The merge joins two price lists in memory by looking up each of 30 million part codes in a 6 GiB table. Busy cores 1.0 for the whole run; a random lookup takes 90 ns, an in-order pass over the same entries 8 ns per entry; nothing is read from disk during the run. What limits it?</p>
+    <p class="lead">For 5 million planned visits, the route planner follows links from building to lift to part through a 9 GiB index loaded at the start. Busy cores 1.0; each hop takes about 110 ns, a pass in stored order 3 ns a record. No disk reads after the start. What limits it?</p>
     <div class="opts">
       <div class="opt" data-why="Reads busy cores alone: a core waiting on memory still counts as busy">The processor's arithmetic on each record</div>
-      <div class="opt" data-why="Names storage although nothing is read from disk during the run">Storage</div>
-      <div class="opt" data-ok>Memory: the lookups wait on main memory</div>
-      <div class="opt" data-why="Assumes a merge must talk to another machine: no calls are mentioned">The network</div>
+      <div class="opt" data-why="Names storage although nothing is read from disk after the start">Storage</div>
+      <div class="opt" data-ok>Memory: each hop waits on main memory</div>
+      <div class="opt" data-why="Assumes a planner must talk to another machine: no calls are mentioned">The network</div>
     </div>
-    <div class="callout tip why"><b>Why.</b> Busy, yet over ten times slower per lookup than in order, in a table far larger than any cache: the core waits on memory.</div>
+    <div class="callout tip why"><b>Why.</b> Busy, yet more than thirty times slower per hop than in stored order, through an index far larger than any cache: the core waits on memory.</div>
   </div>
   <aside class="notes"><p>Answer: memory. The scenario is invented and differs from the lab's workloads on purpose. If the room says processor, return to the time-per-item slide.</p></aside>
 </section>

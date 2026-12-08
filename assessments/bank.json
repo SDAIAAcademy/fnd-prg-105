@@ -39,7 +39,7 @@
       "options": [
         "One with 512 MiB, since it ends at 400 MiB",
         "One with 1 GiB, about the average of the whole run",
-        "4 GiB: the peak plus room for the system",
+        "One with 4 GiB, the peak plus room for the system",
         "One with 2 GiB, twice the start"
       ],
       "correct": [
@@ -174,9 +174,9 @@
       "type": "single",
       "prompt": "A job takes 60 minutes on a 2-core machine at 0.20 SAR an hour and 20 minutes on an 8-core machine at 0.80 SAR an hour. Nobody needs it before tomorrow. Which should run it?",
       "options": [
-        "The 8-core machine: it is three times faster",
-        "Either: they cost the same",
-        "The 8-core machine: shorter runs are always cheaper",
+        "The 8-core machine: 20 minutes against 60",
+        "Either: both come to about 0.20 SAR",
+        "The 8-core machine: a third of the time, so a third of the bill",
         "The 2-core: 0.20 SAR against 0.27 SAR"
       ],
       "correct": [
@@ -570,7 +570,7 @@
       "type": "single",
       "prompt": "A nightly job must make 2,700 calls to an API limited to 3 calls a second, and finish within 10 minutes. What follows?",
       "options": [
-        "It fits with 8 threads",
+        "It fits: 2,700 calls at 3 a second take 9 minutes",
         "It fits with a token bucket of capacity 3",
         "It cannot fit: 900 s at best",
         "It fits if the 429 answers are retried at once"
@@ -578,9 +578,9 @@
       "correct": [
         2
       ],
-      "explanation": "The rate sets the shortest run: 900 s is 15 minutes. Threads and bursts do not raise the owner's rate.",
+      "explanation": "The rate sets the shortest run: 2,700 / 3 = 900 s, which is 15 minutes. Neither a burst nor quick retries raise the owner's rate.",
       "misconceptions": [
-        "Expects threads to raise a server's rate",
+        "Reads 900 seconds as 9 minutes: 900 s is 15 minutes",
         "Expects a burst allowance to last",
         "",
         "Turns refusals into more calls"

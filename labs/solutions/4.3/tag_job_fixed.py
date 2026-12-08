@@ -19,7 +19,7 @@ BUCKET = "lift-notes-a"
 SAMPLES = [
     {"note_id": "N-SAMPLE-1", "building": "B-0001", "text": "Door reopens twice before closing; cleaned and tested."},
     {"note_id": "N-SAMPLE-2", "building": "B-0002", "text": "Fuse replaced in lift panel; reset and monitored for 15 minutes."},
-    {"note_id": "N-SAMPLE-3", "building": "B-0003", "text": "Alarm button not working in car. Entered by the service door, code AC-ZZ9Q."},
+    {"note_id": "N-SAMPLE-3", "building": "B-0003", "text": "Alarm button not working in car. Entered by the service door, code AC-ZQ94."},
 ]
 
 

@@ -8,16 +8,16 @@
   <div class="kicker">Review of Day 2</div>
   <h2>Which machine does this model need?</h2>
   <div class="quiz" data-type="single" data-lo="LO1">
-    <p class="lead">A summarising model has 2 billion parameters, stored and kept at fp16. Using the course's allowances (weights x 1.2, plus 1 GiB), what is the smallest memory that holds it?</p>
+    <p class="lead">A summarising model has 1.8 billion parameters, stored and kept at fp16. Using the course's allowances (weights x 1.2, plus 1 GiB), what is the smallest memory that holds it?</p>
     <div class="opts">
-      <div class="opt" data-why="Counts the weights alone, with no working memory or runtime">About 3.7 GiB</div>
-      <div class="opt" data-ok>About 5.5 GiB</div>
-      <div class="opt" data-why="Converts to fp32 on load, the copy Day 2 removed">About 9.9 GiB</div>
-      <div class="opt" data-why="Reads parameters as bytes and doubles nothing">About 2 GB</div>
+      <div class="opt" data-why="Counts the weights alone, with no working memory or runtime">About 3.4 GiB</div>
+      <div class="opt" data-ok>About 5.0 GiB</div>
+      <div class="opt" data-why="Converts to fp32 on load, the copy Day 2 removed">About 9.0 GiB</div>
+      <div class="opt" data-why="Reads parameters as bytes and doubles nothing">About 1.8 GB</div>
     </div>
-    <div class="callout tip why"><b>Why.</b> 2 x 10 to the 9th x 2 bytes = 3.73 GiB; x 1.2 = 4.47; plus 1 = about 5.5 GiB.</div>
+    <div class="callout tip why"><b>Why.</b> 1.8 x 10 to the 9th x 2 bytes = 3.35 GiB; x 1.2 = 4.02; plus 1 = about 5.0 GiB.</div>
   </div>
-  <aside class="notes"><p>Answer: about 5.5 GiB. Ask the follow-up: which machine of the price sheet? An s4 (8 GiB): the s2 has 4 GiB. Let the room find it on the sheet.</p></aside>
+  <aside class="notes"><p>Answer: about 5.0 GiB. Ask the follow-up: which machine of the price sheet? An s4 (8 GiB): the s2 has 4 GiB. Let the room find it on the sheet.</p></aside>
 </section>
 
 <!-- Session 1 -->
@@ -168,7 +168,7 @@ Content-Type: application/json
   <table class="t small">
     <tr><th>Class</th><th>Meaning</th><th>Examples</th></tr>
     <tr><td>2xx</td><td>success</td><td>200 OK, 201 Created</td></tr>
-    <tr><td>3xx</td><td>go elsewhere</td><td>301, 304</td></tr>
+    <tr><td>3xx</td><td>look elsewhere, or reuse your copy</td><td>301 Moved, 304 Not Modified</td></tr>
     <tr><td>4xx</td><td>the client's request is the problem</td><td>401, 404, 429</td></tr>
     <tr><td>5xx</td><td>the server failed</td><td>500, 503</td></tr>
   </table>
@@ -230,7 +230,7 @@ Content-Type: application/json
   <div class="kicker">Timeouts</div>
   <h2>Without a timeout, one stalled call holds the whole night</h2>
   <ul class="bullets">
-    <li>Most libraries wait for ever by default</li>
+    <li>Many libraries wait for ever unless you give them a timeout</li>
     <li>A <b>connect timeout</b> bounds the wait for a connection; a <b>read timeout</b> bounds the wait for each answer</li>
     <li>Choose it from the service's normal times: a few times its slow answers, not a guess</li>
   </ul>
@@ -337,7 +337,7 @@ X-RateLimit-Remaining: 0</code></pre>
     <li>Retry-After wins over the client's own back-off: the server knows its window</li>
     <li>The X-RateLimit headers are common but not standard: read the API's documentation</li>
   </ul>
-  <aside class="notes"><p>A refused call is still a call: many price sheets bill it, and the training sheet does. Honouring Retry-After stops the waste; pacing prevents it.</p></aside>
+  <aside class="notes"><p>A refused call is still a call: some price lists bill it, and the training sheet does. Honouring Retry-After stops the waste; pacing prevents it.</p></aside>
 </section>
 
 <section class="slide" id="token-bucket" data-lo="LO4" data-minutes="4">
@@ -380,7 +380,7 @@ X-RateLimit-Remaining: 0</code></pre>
 
 <section class="slide" id="wasted-calls" data-lo="LO4 LO6" data-minutes="3">
   <div class="kicker">The bill</div>
-  <h2>Count wasted calls: refusals and retries are billed like answers</h2>
+  <h2>Count wasted calls: on the training sheet, refusals and retries are billed like answers</h2>
   <ul class="bullets">
     <li>Cost of the night = calls x the price per call, refused ones included</li>
     <li>The share of 429s in the log is the share of the API bill wasted</li>

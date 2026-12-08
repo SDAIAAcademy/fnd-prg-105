@@ -1,8 +1,8 @@
 """The synthetic data of the lift maintenance company, written by the workspace setup.
 
 Python standard library only, seed 105: the same bytes on every run. Everything is invented.
-Buildings are codes (B-0001), technicians are coded roles (TC-01), access codes are letter and
-digit tokens (AC-7QK2) that open nothing, and the two cloud regions are Region A (in the
+Buildings are codes (B-0001), technicians are coded roles (TC-01), access codes are two letters
+and two digits (AC-QK72) that open nothing, and the two cloud regions are Region A (in the
 Kingdom) and Region B (outside it). No person, place, product or provider is named.
 """
 from __future__ import annotations
@@ -40,14 +40,21 @@ ACTIONS = ["adjusted and tested 20 cycles", "cleaned and tested", "replaced part
 EXTRAS = ["", "", "", "Caretaker present.", "Second visit this month.", "Photos taken.",
           "Customer asked for a quote.", "Shaft light weak.", "Machine room clean."]
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+LETTERS = CODE_CHARS[:24]
+DIGITS = CODE_CHARS[24:]
 
 
 def access_code(rng: random.Random) -> str:
-    # letters and digits, always with at least one letter: never a number
+    # two letters, then two digits: never a number, never a word or a name. The draws are the
+    # same as before (four characters, redrawn while all are digits), so the rest of the data
+    # does not move; each drawn character is then mapped to a letter or a digit by its place.
     while True:
-        c = "".join(rng.choice(CODE_CHARS) for _ in range(4))
+        c = [rng.choice(CODE_CHARS) for _ in range(4)]
         if any(ch.isalpha() for ch in c):
-            return f"AC-{c}"
+            break
+    letters = [LETTERS[CODE_CHARS.index(ch) % len(LETTERS)] for ch in c[:2]]
+    digits = [DIGITS[CODE_CHARS.index(ch) % len(DIGITS)] for ch in c[2:]]
+    return "AC-" + "".join(letters + digits)
 
 
 def make_notes(rng: random.Random, n: int, start: int = 1, code_rate: float = 0.12) -> list[dict]:
