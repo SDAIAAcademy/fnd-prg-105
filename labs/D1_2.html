@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 1.2 · The cache cliff · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D1_2.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day1.html#lab-1-2">Back to the slides</a></nav></div>
+<span class="tag">Lab 1.2</span>
+<h1>The cache cliff</h1>
+<p>Profile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads</p>
+<div class="meta"><span>35 minutes</span><span>Day 1</span><span>Session 2: Memory hierarchy and bandwidth</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="1.2">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>See the memory hierarchy in your own numbers: the same arrays read in order and in a shuffled order, from 32 KiB to 256 MiB, and the size at which shuffled reads fall off a cliff. Then turn the times into bandwidth and into what a very large number of reads costs.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>1.2</code>: <code>sweep.py</code>, <code>analyse.py</code>, <code>cliff.md</code> and <code>estimate.md</code></li>
+    <li>About 600 MiB of free memory for the largest size (quick mode stops at 64 MiB)</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain what a cache line is, not write <code>cliff_size</code></li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate the time per element in order and shuffled, AI off <span class="min">5 min</span></h3>
+    <p>Fill <code>estimate.md</code>. One number is 8 bytes; a nanosecond is a billionth of a second.</p>
+  </div>
+
+  <div class="step">
+    <h3>Run the sweep over six sizes <span class="min">10 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 1.2
+uv run python sweep.py</code></pre>
+    <p>It takes about ten seconds and writes <code>sweep.json</code>. While it runs, guess where the shuffled column will jump.</p>
+  </div>
+
+  <div class="step">
+    <h3>Find the cliff and say which level of memory ran out <span class="min">8 min</span></h3>
+    <p>Write <code>cliff_size</code> in <code>analyse.py</code>: the smallest size at which a shuffled read costs at least three times as much as at the smallest size. Then write the first paragraph of <code>cliff.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Compute bandwidth in order and shuffled at the largest size <span class="min">7 min</span></h3>
+    <p>Write <code>bandwidth_gib_s</code>: bytes per element divided by seconds per element, in GiB per second. Write the second paragraph of <code>cliff.md</code>: why the in-order read hardly slows down.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price a million million reads of each kind <span class="min">5 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python analyse.py
+cd ..
+uv run lab.py check 1.2</code></pre>
+    <p>Finish <code>cliff.md</code> with one workload of the company that reads memory in a shuffled order.</p>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Sort the shuffled indices before the gather (<code>np.sort(idx)</code>) and measure the largest size again. What did sorting buy, and what did it cost?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>At which size did shuffled reads jump, and by how much?</li>
+    <li>How many times slower was a shuffled read than an in-order one at 256 MiB?</li>
+    <li>Why is the 32 KiB in-order time per element higher than the 256 KiB one?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (the build laptop; each machine differs): in order 0.46, 0.19, 0.19, 0.76, 0.78, 1.09 ns per element from 32 KiB to 256 MiB; shuffled 2.0, 1.6, 4.2, 17.0, 28.4, 33.3 ns. The cliff by the lab's rule is 16 MiB (16,384 KiB). At 256 MiB: about 6.9 GiB/s in order, 0.22 GiB/s shuffled, a ratio near 31. On the training price sheet a million million reads on an s2 cost about 0.06 SAR in order and 1.85 SAR shuffled.</p>
+    <p>The 32 KiB in-order time is high because a call into numpy has a fixed cost that a small array cannot spread. The cliff sits where the array outgrows the last-level cache; machines with larger caches move it right. Common errors: comparing each size with the one before it (no cliff found), or dividing by 1024 instead of 2 to the 30th for GiB. Reference: <code>labs/solutions/1.2/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D1_1.html" rel="prev">← Previous lab</a><a href="D1_3.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"1.2","title":"The cache cliff","summary":"Profile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads","minutes":35,"day":1,"unit":"Day 1","session":2,"deck":"../slides/day1.html#lab-1-2","prev":"D1_1.html","next":"D1_3.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

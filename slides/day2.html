@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="deck" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 2 · Models in memory, and waiting well · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="day2.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<div class="deck" data-course="Computer Systems and Cloud Essentials for AI Work" data-track="foundations" data-day="Day 2">
+<section class="slide title" id="title" data-auto="title" data-minutes="1" data-label="Welcome" data-n="1">
+  <div class="kicker">SDAIA Academy · Computer Systems and Cloud Essentials for AI Work</div>
+  <h1>Models in memory, and waiting well</h1>
+  <p class="lead mt">Day 2: Model weights, number formats, asynchronous waiting and the limit of a workload</p>
+  <div class="meta"><span class="track">Data &amp; AI Foundations Track</span><span>4 teaching days + capstone day</span><span>4 sessions · 4 labs</span><span>FND-PRG-105</span></div>
+  <aside class="notes"><p>Day 2 turns from the job to the model. Ask: "Who has had a program stop with an out-of-memory error?" The answer of the morning: you could have known before running it.</p><p>Same rhythm as Day 1: an estimate with the assistant off, a measurement, a cost.</p></aside>
+</section>
+
+<section class="slide" id="agenda" data-auto="agenda" data-minutes="1" data-label="Agenda" data-n="2">
+  <div class="kicker">Today</div>
+  <h2>Models in memory, and waiting well</h2>
+  <div class="agenda"><div class="item"><div><b>Session 1 · Model memory from parameter count and number format</b><small>Counting a model's parameters from its shapes and turning them into bytes</small></div></div><div class="item"><div><b>Session 2 · Loading weights: what the process really holds</b><small>File size, resident memory, memory mapping and the copy that doubles a model</small></div></div><div class="item"><div><b>Session 3 · Asynchronous input and output</b><small>Waiting for a network without blocking: the event loop and a limit on concurrency</small></div></div><div class="item"><div><b>Session 4 · What limits a workload</b><small>Reading a monitor to name the resource that runs out first</small></div></div></div>
+</section>
+
+<section class="slide" id="review-day1" data-lo="LO3" data-minutes="3" data-n="3">
+  <div class="kicker">Review of Day 1</div>
+  <h2>Which run would you put on the nightly schedule?</h2>
+  <div class="quiz" data-type="single" data-lo="LO3" data-id="review-day1-q1">
+    <p class="lead">A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet?</p>
+    <div class="opts">
+      <div class="opt" data-why="Chooses speed when no window asks for it: the faster run pays four times the rate" data-k="A">4 processes on the s4: 3 minutes against 8</div>
+      <div class="opt" data-why="Reaches for threads for computing work: the interpreter lock keeps them on one core" data-k="B">4 threads on the s4: four workers for the price of one machine</div>
+      <div class="opt" data-ok data-k="C">Serially on the s1: about 0.013 SAR against 0.020 SAR</div>
+      <div class="opt" data-why="Assumes the costs are equal: the speed-up of 2.7 is below the rate's factor of 4" data-k="D">Either: about 0.013 SAR each way</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 8 min x 0.10/h = 0.013 SAR; 3 min x 0.40/h = 0.020 SAR. Speed costs money when efficiency is below 1.</div>
+  </div>
+  <aside class="notes"><p>Answer: serially on the s1. Work the two numbers on the board. If anyone chose threads, return to the busy-cores column of their own lab 1.4 table.</p></aside>
+</section>
+
+<!-- Session 1 -->
+
+<section class="slide section" id="s1" data-auto="section" data-session="1" data-minutes="1" data-n="4">
+  <div class="kicker">Session 1</div>
+  <h1>Model memory from parameter count and number format</h1>
+  <ul class="bullets outcomes"><li>Count the parameters of a small transformer from its card</li><li>Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats</li><li>Say whether a model fits a machine's memory with room to run</li></ul>
+  <div class="sess-no">01</div>
+</section>
+
+<section class="slide" id="weights-are-numbers" data-lo="LO1" data-minutes="3" data-n="5" data-session="1">
+  <div class="kicker">The first estimate</div>
+  <h2>A model's weights are numbers: count them, then multiply by the bytes per number</h2>
+  <div class="flow">
+    <div class="step c-teal"><b>1 · Parameters</b>from the model's shapes</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>2 · Bytes each</b>from the number format</div>
+    <div class="arrow">→</div>
+    <div class="step c-purple"><b>3 · Weights</b>parameters x bytes</div>
+    <div class="arrow">→</div>
+    <div class="step c-coral"><b>4 · Machine</b>weights plus working memory</div>
+  </div>
+  <div class="callout tip mt"><b>Why first.</b> It takes a minute with a card and a calculator, and it tells you whether a machine can hold the model before you pay for one.</div>
+  <aside class="notes"><p>This is the estimate the defence asks for: the assessor names a model size and the participant answers aloud. Practise the four steps until they are automatic.</p></aside>
+</section>
+
+<section class="slide" id="number-formats" data-lo="LO1" data-minutes="3" data-n="6" data-session="1">
+  <div class="kicker">Number formats</div>
+  <h2>The format decides the bytes per number, and what is lost</h2>
+  <table class="t small">
+    <tr><th>Format</th><th class="num">Bytes</th><th>Used for</th></tr>
+    <tr><td>fp32, 32-bit floating point</td><td class="num">4</td><td>training, reference results</td></tr>
+    <tr><td>fp16 and bf16, 16-bit floating point</td><td class="num">2</td><td>most inference; bf16 keeps fp32's range</td></tr>
+    <tr><td>int8, 8-bit integers with a scale</td><td class="num">1</td><td>compressed inference</td></tr>
+    <tr><td>4-bit, with a scale per block</td><td class="num">about 0.5</td><td>small machines, some quality lost</td></tr>
+  </table>
+  <div class="callout note mt"><b>Not free.</b> Fewer bits per number means less precision; how much quality a model keeps at 4 bits is measured per model, not assumed. Depth in DEV-INF-201.</div>
+  <aside class="notes"><p>Keep to bytes and the direction of the trade. The course measures memory, time and cost, not quality; the capstone says so too.</p><p>"About 0.5" because 4-bit files store a scale for each block of numbers: lab 2.1's last paragraph asks why.</p></aside>
+</section>
+
+<section class="slide" id="count-model-p" data-lo="LO1" data-minutes="4" data-n="7" data-session="1">
+  <div class="kicker">A worked example</div>
+  <h2>Model P: 5,212,416 parameters, 9.94 MiB at fp16</h2>
+  <div class="cols cols-2">
+    <table class="t small">
+      <tr><th>Part of model P</th><th class="num">Parameters</th></tr>
+      <tr><td>embedding 4,000 x 256</td><td class="num">1,024,000</td></tr>
+      <tr><td>each layer: 4 x 256 x 256 + 3 x 256 x 688 + 2 x 256</td><td class="num">791,040</td></tr>
+      <tr><td>4 layers</td><td class="num">3,164,160</td></tr>
+      <tr><td>final norm</td><td class="num">256</td></tr>
+      <tr><td>output head 4,000 x 256</td><td class="num">1,024,000</td></tr>
+      <tr class="hl"><td>total</td><td class="num">5,212,416</td></tr>
+    </table>
+    <ul class="bullets">
+      <li>fp32: x 4 bytes = 19.88 MiB</li>
+      <li>fp16: x 2 bytes = 9.94 MiB</li>
+      <li>int8: 4.97 MiB</li>
+    </ul>
+  </div>
+  <p class="caption">Model P is a teaching shape, not one of the lab's cards; <code>labs/_tools/slide_examples.py day2</code>.</p>
+  <aside class="notes"><p>Walk each line. Attention has four square matrices (query, key, value, output); the feed-forward block in this family has three (two in, one out); each norm is a vector of dim. MiB means dividing by 1,048,576.</p><p>Do not count model S or M here: lab 2.1 starts with that hand count, with the assistant off.</p></aside>
+</section>
+
+<section class="slide" id="working-memory" data-lo="LO1" data-minutes="3" data-n="8" data-session="1">
+  <div class="kicker">More than the weights</div>
+  <h2>A running model needs working memory and a runtime beside its weights</h2>
+  <ul class="bullets">
+    <li>Intermediate results of each step, and for text generation a cache of what was already read</li>
+    <li>The runtime itself and the operating system</li>
+    <li>The course's rule of thumb: weights x 1.2, plus 1 GiB</li>
+  </ul>
+  <div class="callout warn mt"><b>A rule of thumb, not a law.</b> Long inputs and many requests at once grow the working memory far beyond 20%. Measure it before you rely on it; DEV-INF-201 sizes it properly.</div>
+  <aside class="notes"><p>The 1.2 and the 1 GiB are this course's own allowances, chosen to make sizing concrete for small models. Say plainly that they are not a standard. The capstone's sizing note may use them and must say so, then compare with the measured peak.</p></aside>
+</section>
+
+<section class="slide" id="accelerator-memory" data-lo="LO1" data-minutes="3" data-n="9" data-session="1">
+  <div class="kicker">On an accelerator</div>
+  <h2>On an accelerator, the model must fit in the accelerator's own memory</h2>
+  <div class="cols cols-2">
+    <div class="card c-coral"><h4>The rule</h4><p class="small mb0">Weights plus working memory must fit in the accelerator's memory, not the machine's. A model that does not fit is split, offloaded or not run.</p></div>
+    <div class="card c-teal"><h4>On the price sheet</h4><p class="small mb0">g1: one accelerator with 16 GiB, 32 GiB of machine memory, 4.00 SAR an hour, Region A only.</p></div>
+  </div>
+  <div class="callout note mt"><b>Ask first.</b> Does the job need an accelerator at all? A small model over 1,200 short notes may finish on processors before an accelerator machine has started.</div>
+  <aside class="notes"><p>The capstone's default model is tiny; an accelerator would cost far more than it saves. The defence may still ask: "Would a model of N billion parameters fit in g1 at fp16?" Practise: N x 2 GB against 16 GiB with the allowances.</p></aside>
+</section>
+
+<section class="slide" id="check-model-memory" data-lo="LO1" data-minutes="3" data-n="10" data-session="1">
+  <div class="kicker">Checkpoint</div>
+  <h2>How much memory do the weights need?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1" data-id="check-model-memory-q1">
+    <p class="lead">A model card says 1.5 billion parameters, stored at fp16. Roughly how much memory do the weights alone take?</p>
+    <div class="opts">
+      <div class="opt" data-ok data-k="A">About 2.8 GiB</div>
+      <div class="opt" data-why="Uses fp32's four bytes per number for an fp16 file" data-k="B">About 5.6 GiB</div>
+      <div class="opt" data-why="Counts one byte per number, the int8 size" data-k="C">About 1.4 GiB</div>
+      <div class="opt" data-why="Confuses parameters with bytes: 1.5 billion numbers of two bytes each is twice that" data-k="D">About 1.5 GB</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 1.5 x 10 to the 9th x 2 bytes = 3.0 x 10 to the 9th bytes, divided by 2 to the 30th: about 2.8 GiB, before working memory.</div>
+  </div>
+  <aside class="notes"><p>Answer: about 2.8 GiB. Then ask the follow-up aloud: with the course's allowances, which machine of the price sheet? (2.8 x 1.2 + 1 = 4.4 GiB: an s4.)</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-2-1" data-auto="lab" data-lab="2.1" data-label="Lab 2.1" data-n="11" data-session="1">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 2.1 · 35 min</div><h2>Estimate two models at two formats</h2><p class="lead small">Estimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count two synthetic models' parameters and size them at fp32 and fp16</p><a class="nb" href="../labs/D2_1.html">D2_1.html</a></div><ul class="checklist"><li>Count model S's parameters by hand, AI off <span class="min">10 min</span></li><li>Write the parameter counter and compare <span class="min">10 min</span></li><li>Convert to memory at four formats <span class="min">5 min</span></li><li>Check which machine holds each model <span class="min">5 min</span></li><li>Price the cheapest machine for each <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Count what tying the input and output embeddings saves</li></ul></div>
+  <aside class="notes"><p>AI off for the hand count. Walk the room after five minutes and look at the working, not the answer: forgetting the output head is the common slip.</p><p>When hand count and code differ, the check says only that they differ. Ask the participant to compare part by part with a neighbour.</p></aside>
+</section>
+
+<!-- Session 2 -->
+
+<section class="slide section" id="s2" data-auto="section" data-session="2" data-minutes="1" data-n="12">
+  <div class="kicker">Session 2</div>
+  <h1>Loading weights: what the process really holds</h1>
+  <ul class="bullets outcomes"><li>Measure the resident memory a load adds</li><li>Explain memory mapping and why untouched pages cost nothing yet</li><li>Find a hidden conversion that doubles memory</li></ul>
+  <div class="sess-no">02</div>
+</section>
+
+<section class="slide" id="file-size-first" data-lo="LO1 LO3" data-minutes="3" data-n="13" data-session="2">
+  <div class="kicker">From estimate to measurement</div>
+  <h2>The file's size is the first estimate of what the weights take in memory</h2>
+  <ul class="bullets">
+    <li>A weight file is a short header and then the numbers, in the format they are stored in</li>
+    <li>Loaded as stored, the weights take about the file's size in resident memory</li>
+    <li>Anything more is a copy, a conversion or working memory: each has a cause you can find</li>
+  </ul>
+  <div class="callout tip mt"><b>The measurement.</b> Resident memory just before and just after the load, in a fresh process, so that nothing else is mixed in.</div>
+  <aside class="notes"><p>This is why lab 2.2 does not need lab 2.1: the file sizes are the estimate. The parameter count and the file size must agree; when they do not, the file holds something else too.</p></aside>
+</section>
+
+<section class="slide" id="conversion-copies" data-lo="LO1 LO3" data-minutes="4" data-n="14" data-session="2">
+  <div class="kicker">A parallel example</div>
+  <h2>Converting on load builds a second array beside the first</h2>
+  <div class="bars">
+    <div class="row"><span>Price matrix file, float64</span><div class="bar c-purple" style="--w:100%"></div><span class="val">305 MiB</span></div>
+    <div class="row"><span>Added by loading it</span><div class="bar c-teal" style="--w:100%"></div><span class="val">305 MiB</span></div>
+    <div class="row"><span>Added by astype(float32)</span><div class="bar c-coral" style="--w:50%"></div><span class="val">153 MiB more</span></div>
+  </div>
+  <p class="mt">The parts team's 2,000 by 20,000 price matrix. After the conversion the process holds both arrays until the first is released.</p>
+  <p class="caption">The build laptop; <code>labs/_tools/slide_examples.py day2</code>.</p>
+  <aside class="notes"><p>Here the conversion goes down, from 8 bytes to 4, and still adds memory because the original stays until it is dropped. Ask: what if a conversion went up, from 2 bytes to 4? Leave the answer to lab 2.2.</p></aside>
+</section>
+
+<section class="slide" id="memory-map" data-lo="LO1 LO3" data-minutes="4" data-n="15" data-session="2">
+  <div class="kicker">Memory maps</div>
+  <h2>A memory map makes a file look like an array and reads pages only when touched</h2>
+  <div class="cols cols-2">
+    <pre class="code" data-file="python"><code class="language-python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np
+w = np.load(<span class="hljs-string">&quot;prices.npy&quot;</span>, mmap_mode=<span class="hljs-string">&quot;r&quot;</span>)
+<span class="hljs-comment"># resident memory: +0.1 MiB</span>
+total = <span class="hljs-built_in">float</span>(w.<span class="hljs-built_in">sum</span>())
+<span class="hljs-comment"># now every page has been read</span></code></pre>
+    <ul class="bullets">
+      <li>Mapping is almost free; touching reads the pages from disk or the page cache</li>
+      <li>Several processes mapping one file share the same pages</li>
+      <li>Runtimes for small models use this to start quickly</li>
+    </ul>
+  </div>
+  <aside class="notes"><p>The 0.1 MiB is from the parallel example above. The touched figure is in the lab. A memory map is not magic: once every number has been read, the pages count towards the process like any other memory.</p><p>Local runtimes for small models typically map their weight files; that is why a second start is faster than the first.</p></aside>
+</section>
+
+<section class="slide" id="peak-during-load" data-lo="LO1" data-minutes="3" data-n="16" data-session="2">
+  <div class="kicker">Peak, not end</div>
+  <h2>During a conversion both copies exist, so the peak is higher than the end</h2>
+  <div class="flow">
+    <div class="step c-teal"><b>1 · Read</b>the stored copy arrives</div>
+    <div class="arrow">→</div>
+    <div class="step c-coral"><b>2 · Convert</b>the new copy is built: both are held</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>3 · Release</b>the stored copy is freed</div>
+  </div>
+  <div class="callout warn mt"><b>What goes wrong.</b> A machine sized for the end state fails at step 2. Size for the peak.</div>
+  <aside class="notes"><p>Link back to Day 1: peak resident memory is what crashes a small machine. The stretch of lab 2.2 measures this peak with the monitor.</p></aside>
+</section>
+
+<section class="slide" id="loading-is-storage" data-lo="LO1" data-minutes="4" data-n="17" data-session="2">
+  <div class="kicker">Time to load</div>
+  <h2>Loading weights is a storage workload first, then a memory one</h2>
+  <table class="t small">
+    <tr><th>Where the file is read from</th><th>What limits the load</th></tr>
+    <tr><td>a fresh machine's disk</td><td>the disk's throughput</td></tr>
+    <tr><td>object storage</td><td>the network and the store, per request and per byte</td></tr>
+    <tr><td>the page cache, a second time</td><td>copying in memory: fast</td></tr>
+  </table>
+  <div class="callout note mt"><b>For your measurements.</b> A load right after writing the file comes from the page cache. Report it as such; a cold start on a cloud machine is slower.</div>
+  <aside class="notes"><p>This is the evidence lab 2.4 asks for on its workload W4. The capstone run log should record how long the model took to load, separately from the inference time.</p></aside>
+</section>
+
+<section class="slide" id="fresh-process" data-lo="LO3" data-minutes="3" data-n="18" data-session="2">
+  <div class="kicker">Method</div>
+  <h2>Measure each load in a fresh process</h2>
+  <ul class="bullets">
+    <li>A process rarely gives freed memory back to the system at once, so a second load in the same process is measured against a memory that already grew</li>
+    <li>A fresh process per measurement starts from the same baseline every time</li>
+    <li>Record the file, the way of loading, the format in memory and the memory added</li>
+  </ul>
+  <aside class="notes"><p>Show <code>measure.py</code> starting <code>load_one.py</code> once per row with <code>subprocess.run</code>. It is slower and cleaner. The same discipline applies to the capstone: one run, one log, one row.</p></aside>
+</section>
+
+<section class="slide" id="check-load" data-lo="LO1" data-minutes="3" data-n="19" data-session="2">
+  <div class="kicker">Checkpoint</div>
+  <h2>Why did loading this file add twice its size?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1" data-id="check-load-q1">
+    <p class="lead">A 600 MiB file of int8 weights adds 1,200 MiB of resident memory when the team's script loads it. The file has no padding. What is the likely cause?</p>
+    <div class="opts">
+      <div class="opt" data-why="Blames the page cache: cached file pages do not count as the process's own copy here" data-k="A">The page cache holds a second copy of the whole weight file</div>
+      <div class="opt" data-why="Treats memory maps as copies: an untouched map adds almost nothing" data-k="B">The script uses a memory map</div>
+      <div class="opt" data-why="Thinks working memory is fixed at twice the weights: the course's allowance is 20%, and nothing ran" data-k="C">Working memory is always as large as the weights</div>
+      <div class="opt" data-ok data-k="D">It converts the weights to a two-byte format on load</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 1 byte per number becoming 2 doubles the array: the memory now follows the converted format, not the file.</div>
+  </div>
+  <aside class="notes"><p>Answer: a conversion on load, here to a 16-bit format. Ask how they would prove it: print the array's dtype after loading.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-2-2" data-auto="lab" data-lab="2.2" data-label="Lab 2.2" data-n="20" data-session="2">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 2.2 · 35 min</div><h2>Measure the load</h2><p class="lead small">Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate</p><a class="nb" href="../labs/D2_2.html">D2_2.html</a></div><ul class="checklist"><li>Predict the memory of loading model S at fp16, AI off <span class="min">5 min</span></li><li>Write the weight files <span class="min">5 min</span></li><li>Measure four ways of loading <span class="min">10 min</span></li><li>Fix the loader's conversion and measure again <span class="min">8 min</span></li><li>Price the machine each loader needs <span class="min">7 min</span></li><li class="stretch">✱ Stretch: Measure peak memory during the load, not only after it</li></ul></div>
+  <aside class="notes"><p>Writing the weights takes a few seconds; measuring 16 rows about half a minute. Watch for participants who edit <code>load_one.py</code> instead of <code>loader.py</code>.</p><p>When the room is done, ask one pair for model X's two machines and their monthly gap: it opens the cost conversation of Day 4.</p></aside>
+</section>
+
+<!-- Session 3 -->
+
+<section class="slide section" id="s3" data-auto="section" data-session="3" data-minutes="1" data-n="21">
+  <div class="kicker">Session 3</div>
+  <h1>Asynchronous input and output</h1>
+  <ul class="bullets outcomes"><li>Explain why waiting on a network leaves the processor idle</li><li>Overlap many waits with an event loop and a semaphore</li><li>Pick a concurrency limit a server can bear</li></ul>
+  <div class="sess-no">03</div>
+</section>
+
+<section class="slide" id="waiting-is-idle" data-lo="LO3 LO4" data-minutes="4" data-n="22" data-session="3">
+  <div class="kicker">Input and output</div>
+  <h2>A program waiting for an answer leaves its processor idle</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <p>A call to another machine is mostly waiting: for the request to travel, for the other side to work, for the answer to return. The processor has nothing to do meanwhile.</p>
+      <p>The invoice export of Day 1's checkpoint: 300 seconds of wall time, 7.5 of processor.</p>
+    </div>
+    <div class="stat center"><div class="big">0.025</div><div class="lbl">busy cores while waiting on 3,000 calls</div></div>
+  </div>
+  <aside class="notes"><p>Recall the Day 1 checkpoint. The question of this session: what to do with the idle time without buying anything.</p></aside>
+</section>
+
+<section class="slide" id="blocking" data-lo="LO3" data-minutes="3" data-n="23" data-session="3">
+  <div class="kicker">Blocking calls</div>
+  <h2>A blocking call holds the program until its answer arrives</h2>
+  <div class="flow">
+    <div class="step c-teal"><b>Call 1</b>send, wait, receive</div>
+    <div class="arrow">→</div>
+    <div class="step c-teal"><b>Call 2</b>send, wait, receive</div>
+    <div class="arrow">→</div>
+    <div class="step c-teal"><b>Call 3</b>send, wait, receive</div>
+  </div>
+  <p class="mt">Total time is the sum of the waits. A hundred waits of 0.1 s took 10.06 s.</p>
+  <p class="caption">The build laptop; <code>labs/_tools/slide_examples.py day2</code>.</p>
+  <aside class="notes"><p>Most simple code is written like this, and for one call it is the right way. The cost appears with many calls.</p></aside>
+</section>
+
+<section class="slide" id="event-loop" data-lo="LO3 LO4" data-minutes="4" data-n="24" data-session="3">
+  <div class="kicker">The event loop</div>
+  <h2>An event loop runs other tasks while one waits: a hundred waits in 0.13 s</h2>
+  <pre class="code" data-file="python"><code class="language-python"><span class="hljs-keyword">import</span> asyncio
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">lookup</span>(<span class="hljs-params">i</span>):
+    <span class="hljs-keyword">await</span> asyncio.sleep(<span class="hljs-number">0.1</span>)     <span class="hljs-comment"># gives the loop back while waiting</span>
+    <span class="hljs-keyword">return</span> i
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">all_at_once</span>():
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> asyncio.gather(*(lookup(i) <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">100</span>)))
+
+asyncio.run(all_at_once())       <span class="hljs-comment"># 0.13 s, against 10.06 s one after another</span></code></pre>
+  <aside class="notes"><p><code>await</code> marks the places where a task can pause and let another run. One thread, one core, many waits in flight. The same program in threads would also work, with more memory per waiting task.</p><p>Sleeps stand in for calls here so that the example needs no server. Sources: Python documentation, asyncio (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="semaphore" data-lo="LO4" data-minutes="4" data-n="25" data-session="3">
+  <div class="kicker">A limit on calls in flight</div>
+  <h2>A semaphore caps how many calls are in flight at once</h2>
+  <pre class="code" data-file="python"><code class="language-python">gate = asyncio.Semaphore(<span class="hljs-number">10</span>)
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">careful_lookup</span>(<span class="hljs-params">i</span>):
+    <span class="hljs-keyword">async</span> <span class="hljs-keyword">with</span> gate:              <span class="hljs-comment"># at most 10 tasks inside at once</span>
+        <span class="hljs-keyword">await</span> asyncio.sleep(<span class="hljs-number">0.1</span>)
+    <span class="hljs-keyword">return</span> i</code></pre>
+  <ul class="bullets mt">
+    <li>Without a limit, a thousand tasks open a thousand connections at once</li>
+    <li>With a limit, the waits overlap and the server sees a steady load</li>
+  </ul>
+  <aside class="notes"><p>A hundred lookups through a gate of 10 take about ten rounds of 0.1 s: about one second. Ask the room to work that out before showing it.</p><p>Lab 2.3 writes the same pattern around real calls to the mock API.</p></aside>
+</section>
+
+<section class="slide" id="choose-concurrency" data-lo="LO3" data-minutes="4" data-n="26" data-session="3">
+  <div class="kicker">Choosing</div>
+  <h2>Choose the tool by what the program waits for</h2>
+  <table class="t small">
+    <tr><th>The program mostly</th><th>Use</th><th>Because</th></tr>
+    <tr><td>computes in Python</td><td>processes</td><td>each has its own interpreter lock</td></tr>
+    <tr><td>waits on many calls</td><td>asyncio, or threads</td><td>the waits overlap; a waiting thread releases the lock</td></tr>
+    <tr><td>calls a library that releases the lock</td><td>threads</td><td>shared memory, real parallelism</td></tr>
+    <tr><td>does one thing at a time, quickly</td><td>nothing</td><td>the overhead would cost more</td></tr>
+  </table>
+  <aside class="notes"><p>This table is the summary of Day 1 session 4 and this session. Ask the room to place the tagging job and the price refresh in it.</p></aside>
+</section>
+
+<section class="slide" id="limit-is-a-promise" data-lo="LO4" data-minutes="4" data-n="27" data-session="3">
+  <div class="kicker">Responsibility</div>
+  <h2>A concurrency limit is a promise to the people who run the server</h2>
+  <ul class="bullets">
+    <li>Every call in flight is work on someone else's machine</li>
+    <li>Agree the limit with the API's owner, and stay under it</li>
+    <li>Day 3 meets servers that enforce their limit with refusals</li>
+  </ul>
+  <div class="callout warn mt"><b>What goes wrong.</b> A client that opens hundreds of connections looks like an attack, and may be blocked for everyone in the company.</div>
+  <aside class="notes"><p>In the case, the parts price API belongs to the parts team. The operations lead asks the engineer to agree a number with them, not to find the fastest one.</p></aside>
+</section>
+
+<section class="slide" id="overlap-saves-time" data-lo="LO3 LO6" data-minutes="3" data-n="28" data-session="3">
+  <div class="kicker">The bill</div>
+  <h2>Overlapping waits saves machine time, not calls</h2>
+  <p>A priced API charges per call, whatever your concurrency. Overlap shortens the run, so the machine costs less; the calls cost the same.</p>
+  <div class="callout tip mt"><b>So.</b> To cut a per-call bill, make fewer calls: cache answers that do not change, and ask for many items in one call when the API allows it.</div>
+  <aside class="notes"><p>Lab 2.3's cost step shows which of the two parts of the bill is larger. Do not reveal it; ask for a guess.</p></aside>
+</section>
+
+<section class="slide" id="check-async" data-lo="LO3" data-minutes="3" data-n="29" data-session="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>What will make this refresh faster?</h2>
+  <div class="quiz" data-type="single" data-lo="LO3" data-id="check-async-q1">
+    <p class="lead">A script checks 1,000 building alarms through a status service. Each call waits about 0.2 s for its answer; the run takes 205 s with 0.04 busy cores. The service allows 25 calls in flight. What helps most?</p>
+    <div class="opts">
+      <div class="opt" data-why="Buys processor for a program that does not use it: busy cores is 0.04" data-k="A">A machine with more cores</div>
+      <div class="opt" data-ok data-k="B">Asynchronous calls with a limit of 25</div>
+      <div class="opt" data-why="Uses processes for waiting work: they would work but cost memory and start-up for nothing gained over asyncio" data-k="C">One process per call</div>
+      <div class="opt" data-why="Ignores the limit the owner set: unlimited calls risk refusals and harm the service" data-k="D">Asynchronous calls with no limit on how many are open</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> The time is waiting. With 25 in flight, 1,000 calls of 0.2 s take about 40 rounds of 0.2 s: near 8 s, within the owner's limit.</div>
+  </div>
+  <aside class="notes"><p>Answer: asynchronous calls with a limit of 25. The scenario is invented. If "no limit" is popular, return to the previous slide.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-2-3" data-auto="lab" data-lab="2.3" data-label="Lab 2.3" data-n="30" data-session="3">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 2.3 · 30 min</div><h2>Overlap the waiting</h2><p class="lead small">Addition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each</p><a class="nb" href="../labs/D2_3.html">D2_3.html</a></div><ul class="checklist"><li>Estimate both times, AI off <span class="min">4 min</span></li><li>Start the mock API in a second terminal <span class="min">3 min</span></li><li>Run the sequential fetch <span class="min">5 min</span></li><li>Write the asynchronous fetch with a limit <span class="min">10 min</span></li><li>Compare limits and price a night <span class="min">8 min</span></li><li class="stretch">✱ Stretch: Do the same with a pool of 20 threads and compare memory</li></ul></div>
+  <aside class="notes"><p>Participants need two terminals: the mock API in one, the lab in the other. Check that everyone copied <code>.env.example</code> to <code>.env</code>: without it every call answers 401.</p><p>If ports clash (another program on 8765), start the mock with <code>--port 8766</code> and pass <code>--port 8766</code> to <code>fetch.py</code>. Remind everyone to stop the mock with Ctrl+C at the end.</p></aside>
+</section>
+
+<!-- Session 4 -->
+
+<section class="slide section" id="s4" data-auto="section" data-session="4" data-minutes="1" data-n="31">
+  <div class="kicker">Session 4</div>
+  <h1>What limits a workload</h1>
+  <ul class="bullets outcomes"><li>Name the evidence that points to each limit</li><li>Treat loading model weights as storage, then memory</li><li>Defend a limit with numbers, not a feeling</li></ul>
+  <div class="sess-no">04</div>
+</section>
+
+<section class="slide" id="four-signatures" data-lo="LO1" data-minutes="4" data-n="32" data-session="4">
+  <div class="kicker">Reading a monitor</div>
+  <h2>Each limit leaves its own signature in the counters</h2>
+  <table class="t small">
+    <tr><th>Limit</th><th>Busy cores</th><th>Other evidence</th></tr>
+    <tr><td>processor</td><td>near the number of workers</td><td>time grows with the work, not with the data's size on disk</td></tr>
+    <tr><td>memory</td><td>near the workers, yet slow</td><td>large resident memory; time per item far above the in-order time</td></tr>
+    <tr><td>storage</td><td>well below one</td><td>many files or bytes read; time per file or per MiB</td></tr>
+    <tr><td>network</td><td>well below one</td><td>calls in the log; time per call near the other side's latency</td></tr>
+  </table>
+  <aside class="notes"><p>Note that storage and network look alike on busy cores: the log or the counters of files and calls tell them apart. Memory looks like processor on busy cores: the time per item tells them apart.</p></aside>
+</section>
+
+<section class="slide" id="busy-cores-separate" data-lo="LO1" data-minutes="3" data-n="33" data-session="4">
+  <div class="kicker">The first question</div>
+  <h2>Busy cores separate computing from waiting</h2>
+  <div class="cols cols-2">
+    <div class="card c-teal"><h4>Near one per worker</h4><p class="small mb0">The program computes or reaches memory. Look next at the time per item.</p></div>
+    <div class="card c-amber"><h4>Well below one</h4><p class="small mb0">The program waits: on files, on a disk, on another machine. Look next at what it waits for.</p></div>
+  </div>
+  <aside class="notes"><p>One number, one fork in the road. The finance analyst's version of the question: "Are we paying for a processor to sit idle?"</p></aside>
+</section>
+
+<section class="slide" id="time-per-item" data-lo="LO1" data-minutes="3" data-n="34" data-session="4">
+  <div class="kicker">The second question</div>
+  <h2>Time per item separates waiting on memory from arithmetic</h2>
+  <p>Day 1's rows-and-columns example: the same additions, 0.020 s by rows and 0.416 s by columns. Both kept a core busy; only the time per number showed the waiting on memory.</p>
+  <div class="callout tip mt"><b>Habit.</b> Compare the time per item with the same work in order. A large ratio is memory; a small one is arithmetic.</div>
+  <aside class="notes"><p>Busy cores cannot see a core that is stalled on memory: to the operating system it is busy. That is why memory-limited work is the easiest to misname as processor-limited.</p></aside>
+</section>
+
+<section class="slide" id="weights-two-limits" data-lo="LO1" data-minutes="3" data-n="35" data-session="4">
+  <div class="kicker">Model weights</div>
+  <h2>Loading weights meets storage first, and memory decides whether it fits at all</h2>
+  <ul class="bullets">
+    <li>Time to load follows the read speed of where the file is: disk, object storage or page cache</li>
+    <li>Whether the load succeeds follows the memory: weights in their format, plus any copy</li>
+    <li>Name the limit you are asked about: speed of loading, or ability to load</li>
+  </ul>
+  <aside class="notes"><p>The outcome's evidence includes a workload of loading model weights. Both answers can be defended with evidence; the sentence must say which question it answers. Lab 2.4's check accepts both for that reason.</p></aside>
+</section>
+
+<section class="slide" id="limit-with-number" data-lo="LO1" data-minutes="4" data-n="36" data-session="4">
+  <div class="kicker">Writing it down</div>
+  <h2>Write the limit with the number that shows it</h2>
+  <div class="cols cols-2">
+    <div class="card c-coral"><h4>Weak</h4><p class="small mb0">"The invoice export is slow because of the network."</p></div>
+    <div class="card c-teal"><h4>Strong</h4><p class="small mb0">"Network: 0.025 busy cores over 300 s, 3,000 calls in the log at about 0.1 s each; 4 MiB read."</p></div>
+  </div>
+  <div class="callout tip mt"><b>Why it matters.</b> A sentence with its number can be checked by someone else and compared after a change. That is the evidence the outcome asks for.</div>
+  <aside class="notes"><p>Ask each pair to rewrite one weak sentence about their own lab 1.3 or 1.4 result as a strong one before the lab starts.</p></aside>
+</section>
+
+<section class="slide" id="check-workload" data-lo="LO1" data-minutes="3" data-n="37" data-session="4">
+  <div class="kicker">Checkpoint</div>
+  <h2>What limits the route planner's nightly pass?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1" data-id="check-workload-q1">
+    <p class="lead">For 5 million planned visits, the route planner follows links from building to lift to part through a 9 GiB index loaded at the start. Busy cores 1.0; each hop takes about 110 ns, a pass in stored order 3 ns a record. No disk reads after the start. What limits it?</p>
+    <div class="opts">
+      <div class="opt" data-why="Reads busy cores alone: a core waiting on memory still counts as busy" data-k="A">The processor's arithmetic on each record</div>
+      <div class="opt" data-why="Names storage although nothing is read from disk after the start" data-k="B">Storage</div>
+      <div class="opt" data-ok data-k="C">Memory: each hop waits on main memory</div>
+      <div class="opt" data-why="Assumes a planner must talk to another machine: no calls are mentioned" data-k="D">The network</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Busy, yet more than thirty times slower per hop than in stored order, through an index far larger than any cache: the core waits on memory.</div>
+  </div>
+  <aside class="notes"><p>Answer: memory. The scenario is invented and differs from the lab's workloads on purpose. If the room says processor, return to the time-per-item slide.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-2-4" data-auto="lab" data-lab="2.4" data-label="Lab 2.4" data-n="38" data-session="4">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 2.4 · 35 min</div><h2>Name the limit of four workloads</h2><p class="lead small">Addition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost</p><a class="nb" href="../labs/D2_4.html">D2_4.html</a></div><ul class="checklist"><li>Name each limit from the cards, AI off <span class="min">8 min</span></li><li>Run the four small workloads under the monitor <span class="min">12 min</span></li><li>Write each limit with its evidence <span class="min">10 min</span></li><li>Price a night of each <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Make one workload change its limit, and show it</li></ul></div>
+  <aside class="notes"><p>This lab rehearses the supervised check; the check's workloads are different. AI off for the first names. W3 can take a minute or more on Windows because of per-file scanning: use the time to ask what each pair expects.</p><p>The check prints how many names agree with the reference, not which: do not tell a participant which one is wrong; ask for the evidence instead.</p></aside>
+</section>
+
+<section class="slide" id="wrap-up" data-minutes="2" data-n="39" data-session="4">
+  <div class="kicker">Day 2</div>
+  <h2>Three things to keep</h2>
+  <div class="cols cols-3">
+    <div class="card c-teal"><h4>Parameters x bytes</h4><p class="small mb0">Then working memory and a runtime: estimate before you load.</p></div>
+    <div class="card c-cyan"><h4>Peak, copies, maps</h4><p class="small mb0">What a process holds is a choice: keep the stored format.</p></div>
+    <div class="card c-coral"><h4>Name the limit with a number</h4><p class="small mb0">Busy cores first, then time per item, then what it waits for.</p></div>
+  </div>
+  <aside class="notes"><p>Ask for one model-X number from lab 2.2 and one limit sentence from lab 2.4. Tomorrow: the network, from a name to a status code.</p></aside>
+</section>
+
+<section class="slide dark" id="next" data-minutes="2" data-n="40" data-session="4">
+  <div class="kicker">Before Day 3</div>
+  <h2>Thirty minutes of guided study</h2>
+  <ul class="bullets">
+    <li>Finish any lab whose check does not say PASS</li>
+    <li>Run <code>uv run python -m liftlab.mockapi --profile flaky</code> and read its first lines: the failures tomorrow's client must survive</li>
+    <li>Read <code>data/trace_3_2.txt</code> once, without labelling it yet</li>
+  </ul>
+  <aside class="notes"><p>The trace is labelled in lab 3.2; a first reading at home makes the lab faster. The mock's docstring lists the failure schedule openly: the point of Day 3 is to handle it, not to discover it.</p></aside>
+</section>
+</div>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"deck":{"id":"day2","kind":"day","day":2,"label":"Day 2","title":"Models in memory, and waiting well","prev":"day1.html","next":"day3.html","md":"day2.md","alt":{}},"sessions":[{"n":1,"label":"Session 1","title":"Model memory from parameter count and number format","slide":"s1","outcomes":["Count the parameters of a small transformer from its card","Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats","Say whether a model fits a machine's memory with room to run"],"minutes":60,"lab":{"id":"2.1","title":"Estimate two models at two formats","minutes":35,"href":"../labs/D2_1.html"}},{"n":2,"label":"Session 2","title":"Loading weights: what the process really holds","slide":"s2","outcomes":["Measure the resident memory a load adds","Explain memory mapping and why untouched pages cost nothing yet","Find a hidden conversion that doubles memory"],"minutes":60,"lab":{"id":"2.2","title":"Measure the load","minutes":35,"href":"../labs/D2_2.html"}},{"n":3,"label":"Session 3","title":"Asynchronous input and output","slide":"s3","outcomes":["Explain why waiting on a network leaves the processor idle","Overlap many waits with an event loop and a semaphore","Pick a concurrency limit a server can bear"],"minutes":60,"lab":{"id":"2.3","title":"Overlap the waiting","minutes":30,"href":"../labs/D2_3.html"}},{"n":4,"label":"Session 4","title":"What limits a workload","slide":"s4","outcomes":["Name the evidence that points to each limit","Treat loading model weights as storage, then memory","Defend a limit with numbers, not a feeling"],"minutes":60,"lab":{"id":"2.4","title":"Name the limit of four workloads","minutes":35,"href":"../labs/D2_4.html"}}],"slides":[{"id":"title","n":1,"title":"Models in memory, and waiting well","kind":"title","session":0,"hash":"e5ca3490","md":"#### [day2#title] Models in memory, and waiting well\n\n*SDAIA Academy · Computer Systems and Cloud Essentials for AI Work*\n\nDay 2: Model weights, number formats, asynchronous waiting and the limit of a workload\n\nData & AI Foundations Track · 4 teaching days + capstone day · 4 sessions · 4 labs · FND-PRG-105","notes":"Day 2 turns from the job to the model. Ask: \"Who has had a program stop with an out-of-memory error?\" The answer of the morning: you could have known before running it.\n\nSame rhythm as Day 1: an estimate with the assistant off, a measurement, a cost.","minutes":1,"lo":[]},{"id":"agenda","n":2,"title":"Models in memory, and waiting well","kind":"content","session":0,"hash":"2b51aff5","md":"#### [day2#agenda] Models in memory, and waiting well\n\n*Today*\n\n- **Session 1 · Model memory from parameter count and number format**: Counting a model's parameters from its shapes and turning them into bytes\n- **Session 2 · Loading weights: what the process really holds**: File size, resident memory, memory mapping and the copy that doubles a model\n- **Session 3 · Asynchronous input and output**: Waiting for a network without blocking: the event loop and a limit on concurrency\n- **Session 4 · What limits a workload**: Reading a monitor to name the resource that runs out first","notes":"","minutes":1,"lo":[]},{"id":"review-day1","n":3,"title":"Which run would you put on the nightly schedule?","kind":"quiz","session":0,"hash":"d12c10fd","md":"#### [day2#review-day1] Which run would you put on the nightly schedule?\n\n*Review of Day 1*\n\n**Question:** A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet?\n\n- A. 4 processes on the s4: 3 minutes against 8\n- B. 4 threads on the s4: four workers for the price of one machine\n- C. Serially on the s1: about 0.013 SAR against 0.020 SAR\n- D. Either: about 0.013 SAR each way","notes":"Answer: serially on the s1. Work the two numbers on the board. If anyone chose threads, return to the busy-cores column of their own lab 1.4 table.","minutes":3,"lo":["LO3"]},{"id":"s1","n":4,"title":"Model memory from parameter count and number format","kind":"section","session":1,"hash":"c06a9c0c","md":"#### [day2#s1] Model memory from parameter count and number format\n\n*Session 1*\n\n- Count the parameters of a small transformer from its card\n- Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats\n- Say whether a model fits a machine's memory with room to run","notes":"","minutes":1,"lo":["LO1"]},{"id":"weights-are-numbers","n":5,"title":"A model's weights are numbers: count them, then multiply by the bytes per number","kind":"content","session":1,"hash":"229dcf22","md":"#### [day2#weights-are-numbers] A model's weights are numbers: count them, then multiply by the bytes per number\n\n*The first estimate*\n\n1. **1 · Parameters** from the model's shapes\n2. **2 · Bytes each** from the number format\n3. **3 · Weights** parameters x bytes\n4. **4 · Machine** weights plus working memory\n\n> **Why first.** It takes a minute with a card and a calculator, and it tells you whether a machine can hold the model before you pay for one.","notes":"This is the estimate the defence asks for: the assessor names a model size and the participant answers aloud. Practise the four steps until they are automatic.","minutes":3,"lo":["LO1"]},{"id":"number-formats","n":6,"title":"The format decides the bytes per number, and what is lost","kind":"content","session":1,"hash":"19c848c9","md":"#### [day2#number-formats] The format decides the bytes per number, and what is lost\n\n*Number formats*\n\n| Format | Bytes | Used for |\n| --- | --- | --- |\n| fp32, 32-bit floating point | 4 | training, reference results |\n| fp16 and bf16, 16-bit floating point | 2 | most inference; bf16 keeps fp32's range |\n| int8, 8-bit integers with a scale | 1 | compressed inference |\n| 4-bit, with a scale per block | about 0.5 | small machines, some quality lost |\n\n> **Not free.** Fewer bits per number means less precision; how much quality a model keeps at 4 bits is measured per model, not assumed. Depth in DEV-INF-201.","notes":"Keep to bytes and the direction of the trade. The course measures memory, time and cost, not quality; the capstone says so too.\n\n\"About 0.5\" because 4-bit files store a scale for each block of numbers: lab 2.1's last paragraph asks why.","minutes":3,"lo":["LO1"]},{"id":"count-model-p","n":7,"title":"Model P: 5,212,416 parameters, 9.94 MiB at fp16","kind":"content","session":1,"hash":"889bd991","md":"#### [day2#count-model-p] Model P: 5,212,416 parameters, 9.94 MiB at fp16\n\n*A worked example*\n\n| Part of model P | Parameters |\n| --- | --- |\n| embedding 4,000 x 256 | 1,024,000 |\n| each layer: 4 x 256 x 256 + 3 x 256 x 688 + 2 x 256 | 791,040 |\n| 4 layers | 3,164,160 |\n| final norm | 256 |\n| output head 4,000 x 256 | 1,024,000 |\n| total | 5,212,416 |\n\n- fp32: x 4 bytes = 19.88 MiB\n- fp16: x 2 bytes = 9.94 MiB\n- int8: 4.97 MiB\n\nModel P is a teaching shape, not one of the lab's cards; `labs/_tools/slide_examples.py day2`.","notes":"Walk each line. Attention has four square matrices (query, key, value, output); the feed-forward block in this family has three (two in, one out); each norm is a vector of dim. MiB means dividing by 1,048,576.\n\nDo not count model S or M here: lab 2.1 starts with that hand count, with the assistant off.","minutes":4,"lo":["LO1"]},{"id":"working-memory","n":8,"title":"A running model needs working memory and a runtime beside its weights","kind":"content","session":1,"hash":"1d1499ee","md":"#### [day2#working-memory] A running model needs working memory and a runtime beside its weights\n\n*More than the weights*\n\n- Intermediate results of each step, and for text generation a cache of what was already read\n- The runtime itself and the operating system\n- The course's rule of thumb: weights x 1.2, plus 1 GiB\n\n> **A rule of thumb, not a law.** Long inputs and many requests at once grow the working memory far beyond 20%. Measure it before you rely on it; DEV-INF-201 sizes it properly.","notes":"The 1.2 and the 1 GiB are this course's own allowances, chosen to make sizing concrete for small models. Say plainly that they are not a standard. The capstone's sizing note may use them and must say so, then compare with the measured peak.","minutes":3,"lo":["LO1"]},{"id":"accelerator-memory","n":9,"title":"On an accelerator, the model must fit in the accelerator's own memory","kind":"content","session":1,"hash":"cc85ed92","md":"#### [day2#accelerator-memory] On an accelerator, the model must fit in the accelerator's own memory\n\n*On an accelerator*\n\n- **The rule.** Weights plus working memory must fit in the accelerator's memory, not the machine's. A model that does not fit is split, offloaded or not run.\n- **On the price sheet.** g1: one accelerator with 16 GiB, 32 GiB of machine memory, 4.00 SAR an hour, Region A only.\n\n> **Ask first.** Does the job need an accelerator at all? A small model over 1,200 short notes may finish on processors before an accelerator machine has started.","notes":"The capstone's default model is tiny; an accelerator would cost far more than it saves. The defence may still ask: \"Would a model of N billion parameters fit in g1 at fp16?\" Practise: N x 2 GB against 16 GiB with the allowances.","minutes":3,"lo":["LO1"]},{"id":"check-model-memory","n":10,"title":"How much memory do the weights need?","kind":"quiz","session":1,"hash":"de603abf","md":"#### [day2#check-model-memory] How much memory do the weights need?\n\n*Checkpoint*\n\n**Question:** A model card says 1.5 billion parameters, stored at fp16. Roughly how much memory do the weights alone take?\n\n- A. About 2.8 GiB\n- B. About 5.6 GiB\n- C. About 1.4 GiB\n- D. About 1.5 GB","notes":"Answer: about 2.8 GiB. Then ask the follow-up aloud: with the course's allowances, which machine of the price sheet? (2.8 x 1.2 + 1 = 4.4 GiB: an s4.)","minutes":3,"lo":["LO1"]},{"id":"lab-2-1","n":11,"title":"Estimate two models at two formats","kind":"lab","session":1,"hash":"3d66c63b","md":"#### [day2#lab-2-1] Estimate two models at two formats\n\nLab 2.1 · 35 min\n\nEstimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count two synthetic models' parameters and size them at fp32 and fp16\n\n[D2_1.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D2_1.html)\n\n- [ ] Count model S's parameters by hand, AI off (10 min)\n- [ ] Write the parameter counter and compare (10 min)\n- [ ] Convert to memory at four formats (5 min)\n- [ ] Check which machine holds each model (5 min)\n- [ ] Price the cheapest machine for each (5 min)\n- [ ] ✱ Stretch: Count what tying the input and output embeddings saves","notes":"AI off for the hand count. Walk the room after five minutes and look at the working, not the answer: forgetting the output head is the common slip.\n\nWhen hand count and code differ, the check says only that they differ. Ask the participant to compare part by part with a neighbour.","minutes":null,"lo":[]},{"id":"s2","n":12,"title":"Loading weights: what the process really holds","kind":"section","session":2,"hash":"7f37cd16","md":"#### [day2#s2] Loading weights: what the process really holds\n\n*Session 2*\n\n- Measure the resident memory a load adds\n- Explain memory mapping and why untouched pages cost nothing yet\n- Find a hidden conversion that doubles memory","notes":"","minutes":1,"lo":["LO1","LO3"]},{"id":"file-size-first","n":13,"title":"The file's size is the first estimate of what the weights take in memory","kind":"content","session":2,"hash":"38a3a787","md":"#### [day2#file-size-first] The file's size is the first estimate of what the weights take in memory\n\n*From estimate to measurement*\n\n- A weight file is a short header and then the numbers, in the format they are stored in\n- Loaded as stored, the weights take about the file's size in resident memory\n- Anything more is a copy, a conversion or working memory: each has a cause you can find\n\n> **The measurement.** Resident memory just before and just after the load, in a fresh process, so that nothing else is mixed in.","notes":"This is why lab 2.2 does not need lab 2.1: the file sizes are the estimate. The parameter count and the file size must agree; when they do not, the file holds something else too.","minutes":3,"lo":["LO1","LO3"]},{"id":"conversion-copies","n":14,"title":"Converting on load builds a second array beside the first","kind":"content","session":2,"hash":"3e356227","md":"#### [day2#conversion-copies] Converting on load builds a second array beside the first\n\n*A parallel example*\n\n| Item | Value |\n| --- | --- |\n| Price matrix file, float64 | 305 MiB |\n| Added by loading it | 305 MiB |\n| Added by astype(float32) | 153 MiB more |\n\nThe parts team's 2,000 by 20,000 price matrix. After the conversion the process holds both arrays until the first is released.\n\nThe build laptop; `labs/_tools/slide_examples.py day2`.","notes":"Here the conversion goes down, from 8 bytes to 4, and still adds memory because the original stays until it is dropped. Ask: what if a conversion went up, from 2 bytes to 4? Leave the answer to lab 2.2.","minutes":4,"lo":["LO1","LO3"]},{"id":"memory-map","n":15,"title":"A memory map makes a file look like an array and reads pages only when touched","kind":"content","session":2,"hash":"c7b148c1","md":"#### [day2#memory-map] A memory map makes a file look like an array and reads pages only when touched\n\n*Memory maps*\n\n```python\n# file: python\nimport numpy as np\nw = np.load(\"prices.npy\", mmap_mode=\"r\")\n# resident memory: +0.1 MiB\ntotal = float(w.sum())\n# now every page has been read\n```\n\n- Mapping is almost free; touching reads the pages from disk or the page cache\n- Several processes mapping one file share the same pages\n- Runtimes for small models use this to start quickly","notes":"The 0.1 MiB is from the parallel example above. The touched figure is in the lab. A memory map is not magic: once every number has been read, the pages count towards the process like any other memory.\n\nLocal runtimes for small models typically map their weight files; that is why a second start is faster than the first.","minutes":4,"lo":["LO1","LO3"]},{"id":"peak-during-load","n":16,"title":"During a conversion both copies exist, so the peak is higher than the end","kind":"content","session":2,"hash":"d14ce9b2","md":"#### [day2#peak-during-load] During a conversion both copies exist, so the peak is higher than the end\n\n*Peak, not end*\n\n1. **1 · Read** the stored copy arrives\n2. **2 · Convert** the new copy is built: both are held\n3. **3 · Release** the stored copy is freed\n\n> **What goes wrong.** A machine sized for the end state fails at step 2. Size for the peak.","notes":"Link back to Day 1: peak resident memory is what crashes a small machine. The stretch of lab 2.2 measures this peak with the monitor.","minutes":3,"lo":["LO1"]},{"id":"loading-is-storage","n":17,"title":"Loading weights is a storage workload first, then a memory one","kind":"content","session":2,"hash":"3f34bb97","md":"#### [day2#loading-is-storage] Loading weights is a storage workload first, then a memory one\n\n*Time to load*\n\n| Where the file is read from | What limits the load |\n| --- | --- |\n| a fresh machine's disk | the disk's throughput |\n| object storage | the network and the store, per request and per byte |\n| the page cache, a second time | copying in memory: fast |\n\n> **For your measurements.** A load right after writing the file comes from the page cache. Report it as such; a cold start on a cloud machine is slower.","notes":"This is the evidence lab 2.4 asks for on its workload W4. The capstone run log should record how long the model took to load, separately from the inference time.","minutes":4,"lo":["LO1"]},{"id":"fresh-process","n":18,"title":"Measure each load in a fresh process","kind":"content","session":2,"hash":"c064f239","md":"#### [day2#fresh-process] Measure each load in a fresh process\n\n*Method*\n\n- A process rarely gives freed memory back to the system at once, so a second load in the same process is measured against a memory that already grew\n- A fresh process per measurement starts from the same baseline every time\n- Record the file, the way of loading, the format in memory and the memory added","notes":"Show `measure.py` starting `load_one.py` once per row with `subprocess.run`. It is slower and cleaner. The same discipline applies to the capstone: one run, one log, one row.","minutes":3,"lo":["LO3"]},{"id":"check-load","n":19,"title":"Why did loading this file add twice its size?","kind":"quiz","session":2,"hash":"722de8ad","md":"#### [day2#check-load] Why did loading this file add twice its size?\n\n*Checkpoint*\n\n**Question:** A 600 MiB file of int8 weights adds 1,200 MiB of resident memory when the team's script loads it. The file has no padding. What is the likely cause?\n\n- A. The page cache holds a second copy of the whole weight file\n- B. The script uses a memory map\n- C. Working memory is always as large as the weights\n- D. It converts the weights to a two-byte format on load","notes":"Answer: a conversion on load, here to a 16-bit format. Ask how they would prove it: print the array's dtype after loading.","minutes":3,"lo":["LO1"]},{"id":"lab-2-2","n":20,"title":"Measure the load","kind":"lab","session":2,"hash":"bcbc158e","md":"#### [day2#lab-2-2] Measure the load\n\nLab 2.2 · 35 min\n\nEstimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate\n\n[D2_2.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D2_2.html)\n\n- [ ] Predict the memory of loading model S at fp16, AI off (5 min)\n- [ ] Write the weight files (5 min)\n- [ ] Measure four ways of loading (10 min)\n- [ ] Fix the loader's conversion and measure again (8 min)\n- [ ] Price the machine each loader needs (7 min)\n- [ ] ✱ Stretch: Measure peak memory during the load, not only after it","notes":"Writing the weights takes a few seconds; measuring 16 rows about half a minute. Watch for participants who edit `load_one.py` instead of `loader.py`.\n\nWhen the room is done, ask one pair for model X's two machines and their monthly gap: it opens the cost conversation of Day 4.","minutes":null,"lo":[]},{"id":"s3","n":21,"title":"Asynchronous input and output","kind":"section","session":3,"hash":"781184db","md":"#### [day2#s3] Asynchronous input and output\n\n*Session 3*\n\n- Explain why waiting on a network leaves the processor idle\n- Overlap many waits with an event loop and a semaphore\n- Pick a concurrency limit a server can bear","notes":"","minutes":1,"lo":["LO3","LO4"]},{"id":"waiting-is-idle","n":22,"title":"A program waiting for an answer leaves its processor idle","kind":"content","session":3,"hash":"50b04b78","md":"#### [day2#waiting-is-idle] A program waiting for an answer leaves its processor idle\n\n*Input and output*\n\nA call to another machine is mostly waiting: for the request to travel, for the other side to work, for the answer to return. The processor has nothing to do meanwhile.\n\nThe invoice export of Day 1's checkpoint: 300 seconds of wall time, 7.5 of processor.\n\n**0.025** busy cores while waiting on 3,000 calls","notes":"Recall the Day 1 checkpoint. The question of this session: what to do with the idle time without buying anything.","minutes":4,"lo":["LO3","LO4"]},{"id":"blocking","n":23,"title":"A blocking call holds the program until its answer arrives","kind":"content","session":3,"hash":"69a0540e","md":"#### [day2#blocking] A blocking call holds the program until its answer arrives\n\n*Blocking calls*\n\n**Call 1** send, wait, receive → **Call 2** send, wait, receive → **Call 3** send, wait, receive\n\nTotal time is the sum of the waits. A hundred waits of 0.1 s took 10.06 s.\n\nThe build laptop; `labs/_tools/slide_examples.py day2`.","notes":"Most simple code is written like this, and for one call it is the right way. The cost appears with many calls.","minutes":3,"lo":["LO3"]},{"id":"event-loop","n":24,"title":"An event loop runs other tasks while one waits: a hundred waits in 0.13 s","kind":"content","session":3,"hash":"45b44694","md":"#### [day2#event-loop] An event loop runs other tasks while one waits: a hundred waits in 0.13 s\n\n*The event loop*\n\n```python\n# file: python\nimport asyncio\n\nasync def lookup(i):\n    await asyncio.sleep(0.1)     # gives the loop back while waiting\n    return i\n\nasync def all_at_once():\n    return await asyncio.gather(*(lookup(i) for i in range(100)))\n\nasyncio.run(all_at_once())       # 0.13 s, against 10.06 s one after another\n```","notes":"`await` marks the places where a task can pause and let another run. One thread, one core, many waits in flight. The same program in threads would also work, with more memory per waiting task.\n\nSleeps stand in for calls here so that the example needs no server. Sources: Python documentation, asyncio (in course sources).","minutes":4,"lo":["LO3","LO4"]},{"id":"semaphore","n":25,"title":"A semaphore caps how many calls are in flight at once","kind":"content","session":3,"hash":"d865e915","md":"#### [day2#semaphore] A semaphore caps how many calls are in flight at once\n\n*A limit on calls in flight*\n\n```python\n# file: python\ngate = asyncio.Semaphore(10)\n\nasync def careful_lookup(i):\n    async with gate:              # at most 10 tasks inside at once\n        await asyncio.sleep(0.1)\n    return i\n```\n\n- Without a limit, a thousand tasks open a thousand connections at once\n- With a limit, the waits overlap and the server sees a steady load","notes":"A hundred lookups through a gate of 10 take about ten rounds of 0.1 s: about one second. Ask the room to work that out before showing it.\n\nLab 2.3 writes the same pattern around real calls to the mock API.","minutes":4,"lo":["LO4"]},{"id":"choose-concurrency","n":26,"title":"Choose the tool by what the program waits for","kind":"content","session":3,"hash":"d81f7790","md":"#### [day2#choose-concurrency] Choose the tool by what the program waits for\n\n*Choosing*\n\n| The program mostly | Use | Because |\n| --- | --- | --- |\n| computes in Python | processes | each has its own interpreter lock |\n| waits on many calls | asyncio, or threads | the waits overlap; a waiting thread releases the lock |\n| calls a library that releases the lock | threads | shared memory, real parallelism |\n| does one thing at a time, quickly | nothing | the overhead would cost more |","notes":"This table is the summary of Day 1 session 4 and this session. Ask the room to place the tagging job and the price refresh in it.","minutes":4,"lo":["LO3"]},{"id":"limit-is-a-promise","n":27,"title":"A concurrency limit is a promise to the people who run the server","kind":"content","session":3,"hash":"2a0b8e07","md":"#### [day2#limit-is-a-promise] A concurrency limit is a promise to the people who run the server\n\n*Responsibility*\n\n- Every call in flight is work on someone else's machine\n- Agree the limit with the API's owner, and stay under it\n- Day 3 meets servers that enforce their limit with refusals\n\n> **What goes wrong.** A client that opens hundreds of connections looks like an attack, and may be blocked for everyone in the company.","notes":"In the case, the parts price API belongs to the parts team. The operations lead asks the engineer to agree a number with them, not to find the fastest one.","minutes":4,"lo":["LO4"]},{"id":"overlap-saves-time","n":28,"title":"Overlapping waits saves machine time, not calls","kind":"content","session":3,"hash":"95f22187","md":"#### [day2#overlap-saves-time] Overlapping waits saves machine time, not calls\n\n*The bill*\n\nA priced API charges per call, whatever your concurrency. Overlap shortens the run, so the machine costs less; the calls cost the same.\n\n> **So.** To cut a per-call bill, make fewer calls: cache answers that do not change, and ask for many items in one call when the API allows it.","notes":"Lab 2.3's cost step shows which of the two parts of the bill is larger. Do not reveal it; ask for a guess.","minutes":3,"lo":["LO3","LO6"]},{"id":"check-async","n":29,"title":"What will make this refresh faster?","kind":"quiz","session":3,"hash":"65a34ca0","md":"#### [day2#check-async] What will make this refresh faster?\n\n*Checkpoint*\n\n**Question:** A script checks 1,000 building alarms through a status service. Each call waits about 0.2 s for its answer; the run takes 205 s with 0.04 busy cores. The service allows 25 calls in flight. What helps most?\n\n- A. A machine with more cores\n- B. Asynchronous calls with a limit of 25\n- C. One process per call\n- D. Asynchronous calls with no limit on how many are open","notes":"Answer: asynchronous calls with a limit of 25. The scenario is invented. If \"no limit\" is popular, return to the previous slide.","minutes":3,"lo":["LO3"]},{"id":"lab-2-3","n":30,"title":"Overlap the waiting","kind":"lab","session":3,"hash":"390aaec8","md":"#### [day2#lab-2-3] Overlap the waiting\n\nLab 2.3 · 30 min\n\nAddition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each\n\n[D2_3.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D2_3.html)\n\n- [ ] Estimate both times, AI off (4 min)\n- [ ] Start the mock API in a second terminal (3 min)\n- [ ] Run the sequential fetch (5 min)\n- [ ] Write the asynchronous fetch with a limit (10 min)\n- [ ] Compare limits and price a night (8 min)\n- [ ] ✱ Stretch: Do the same with a pool of 20 threads and compare memory","notes":"Participants need two terminals: the mock API in one, the lab in the other. Check that everyone copied `.env.example` to `.env`: without it every call answers 401.\n\nIf ports clash (another program on 8765), start the mock with `--port 8766` and pass `--port 8766` to `fetch.py`. Remind everyone to stop the mock with Ctrl+C at the end.","minutes":null,"lo":[]},{"id":"s4","n":31,"title":"What limits a workload","kind":"section","session":4,"hash":"bc5e7796","md":"#### [day2#s4] What limits a workload\n\n*Session 4*\n\n- Name the evidence that points to each limit\n- Treat loading model weights as storage, then memory\n- Defend a limit with numbers, not a feeling","notes":"","minutes":1,"lo":["LO1"]},{"id":"four-signatures","n":32,"title":"Each limit leaves its own signature in the counters","kind":"content","session":4,"hash":"df427de4","md":"#### [day2#four-signatures] Each limit leaves its own signature in the counters\n\n*Reading a monitor*\n\n| Limit | Busy cores | Other evidence |\n| --- | --- | --- |\n| processor | near the number of workers | time grows with the work, not with the data's size on disk |\n| memory | near the workers, yet slow | large resident memory; time per item far above the in-order time |\n| storage | well below one | many files or bytes read; time per file or per MiB |\n| network | well below one | calls in the log; time per call near the other side's latency |","notes":"Note that storage and network look alike on busy cores: the log or the counters of files and calls tell them apart. Memory looks like processor on busy cores: the time per item tells them apart.","minutes":4,"lo":["LO1"]},{"id":"busy-cores-separate","n":33,"title":"Busy cores separate computing from waiting","kind":"content","session":4,"hash":"56867d1c","md":"#### [day2#busy-cores-separate] Busy cores separate computing from waiting\n\n*The first question*\n\n- **Near one per worker.** The program computes or reaches memory. Look next at the time per item.\n- **Well below one.** The program waits: on files, on a disk, on another machine. Look next at what it waits for.","notes":"One number, one fork in the road. The finance analyst's version of the question: \"Are we paying for a processor to sit idle?\"","minutes":3,"lo":["LO1"]},{"id":"time-per-item","n":34,"title":"Time per item separates waiting on memory from arithmetic","kind":"content","session":4,"hash":"41b4c4f6","md":"#### [day2#time-per-item] Time per item separates waiting on memory from arithmetic\n\n*The second question*\n\nDay 1's rows-and-columns example: the same additions, 0.020 s by rows and 0.416 s by columns. Both kept a core busy; only the time per number showed the waiting on memory.\n\n> **Habit.** Compare the time per item with the same work in order. A large ratio is memory; a small one is arithmetic.","notes":"Busy cores cannot see a core that is stalled on memory: to the operating system it is busy. That is why memory-limited work is the easiest to misname as processor-limited.","minutes":3,"lo":["LO1"]},{"id":"weights-two-limits","n":35,"title":"Loading weights meets storage first, and memory decides whether it fits at all","kind":"content","session":4,"hash":"cb47d30c","md":"#### [day2#weights-two-limits] Loading weights meets storage first, and memory decides whether it fits at all\n\n*Model weights*\n\n- Time to load follows the read speed of where the file is: disk, object storage or page cache\n- Whether the load succeeds follows the memory: weights in their format, plus any copy\n- Name the limit you are asked about: speed of loading, or ability to load","notes":"The outcome's evidence includes a workload of loading model weights. Both answers can be defended with evidence; the sentence must say which question it answers. Lab 2.4's check accepts both for that reason.","minutes":3,"lo":["LO1"]},{"id":"limit-with-number","n":36,"title":"Write the limit with the number that shows it","kind":"content","session":4,"hash":"bbfc0797","md":"#### [day2#limit-with-number] Write the limit with the number that shows it\n\n*Writing it down*\n\n- **Weak.** \"The invoice export is slow because of the network.\"\n- **Strong.** \"Network: 0.025 busy cores over 300 s, 3,000 calls in the log at about 0.1 s each; 4 MiB read.\"\n\n> **Why it matters.** A sentence with its number can be checked by someone else and compared after a change. That is the evidence the outcome asks for.","notes":"Ask each pair to rewrite one weak sentence about their own lab 1.3 or 1.4 result as a strong one before the lab starts.","minutes":4,"lo":["LO1"]},{"id":"check-workload","n":37,"title":"What limits the route planner's nightly pass?","kind":"quiz","session":4,"hash":"e6a8f1ab","md":"#### [day2#check-workload] What limits the route planner's nightly pass?\n\n*Checkpoint*\n\n**Question:** For 5 million planned visits, the route planner follows links from building to lift to part through a 9 GiB index loaded at the start. Busy cores 1.0; each hop takes about 110 ns, a pass in stored order 3 ns a record. No disk reads after the start. What limits it?\n\n- A. The processor's arithmetic on each record\n- B. Storage\n- C. Memory: each hop waits on main memory\n- D. The network","notes":"Answer: memory. The scenario is invented and differs from the lab's workloads on purpose. If the room says processor, return to the time-per-item slide.","minutes":3,"lo":["LO1"]},{"id":"lab-2-4","n":38,"title":"Name the limit of four workloads","kind":"lab","session":4,"hash":"69ec6030","md":"#### [day2#lab-2-4] Name the limit of four workloads\n\nLab 2.4 · 35 min\n\nAddition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost\n\n[D2_4.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D2_4.html)\n\n- [ ] Name each limit from the cards, AI off (8 min)\n- [ ] Run the four small workloads under the monitor (12 min)\n- [ ] Write each limit with its evidence (10 min)\n- [ ] Price a night of each (5 min)\n- [ ] ✱ Stretch: Make one workload change its limit, and show it","notes":"This lab rehearses the supervised check; the check's workloads are different. AI off for the first names. W3 can take a minute or more on Windows because of per-file scanning: use the time to ask what each pair expects.\n\nThe check prints how many names agree with the reference, not which: do not tell a participant which one is wrong; ask for the evidence instead.","minutes":null,"lo":[]},{"id":"wrap-up","n":39,"title":"Three things to keep","kind":"content","session":4,"hash":"0000747c","md":"#### [day2#wrap-up] Three things to keep\n\n*Day 2*\n\n- **Parameters x bytes.** Then working memory and a runtime: estimate before you load.\n- **Peak, copies, maps.** What a process holds is a choice: keep the stored format.\n- **Name the limit with a number.** Busy cores first, then time per item, then what it waits for.","notes":"Ask for one model-X number from lab 2.2 and one limit sentence from lab 2.4. Tomorrow: the network, from a name to a status code.","minutes":2,"lo":[]},{"id":"next","n":40,"title":"Thirty minutes of guided study","kind":"content","session":4,"hash":"fa4cd31b","md":"#### [day2#next] Thirty minutes of guided study\n\n*Before Day 3*\n\n- Finish any lab whose check does not say PASS\n- Run `uv run python -m liftlab.mockapi --profile flaky` and read its first lines: the failures tomorrow's client must survive\n- Read `data/trace_3_2.txt` once, without labelling it yet","notes":"The trace is labelled in lab 3.2; a first reading at home makes the lab faster. The mock's docstring lists the failure schedule openly: the point of Day 3 is to handle it, not to discover it.","minutes":2,"lo":[]}],"activities":[{"id":"review-day1-q1","slide":"review-day1","type":"single","prompt":"A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet?","options":[{"key":"A","text":"4 processes on the s4: 3 minutes against 8"},{"key":"B","text":"4 threads on the s4: four workers for the price of one machine"},{"key":"C","text":"Serially on the s1: about 0.013 SAR against 0.020 SAR"},{"key":"D","text":"Either: about 0.013 SAR each way"}],"correct":[2],"explanation":"8 min x 0.10/h = 0.013 SAR; 3 min x 0.40/h = 0.020 SAR. Speed costs money when efficiency is below 1.","misconceptions":["Chooses speed when no window asks for it: the faster run pays four times the rate","Reaches for threads for computing work: the interpreter lock keeps them on one core","","Assumes the costs are equal: the speed-up of 2.7 is below the rate's factor of 4"],"lo":["LO3"]},{"id":"check-model-memory-q1","slide":"check-model-memory","type":"single","prompt":"A model card says 1.5 billion parameters, stored at fp16. Roughly how much memory do the weights alone take?","options":[{"key":"A","text":"About 2.8 GiB"},{"key":"B","text":"About 5.6 GiB"},{"key":"C","text":"About 1.4 GiB"},{"key":"D","text":"About 1.5 GB"}],"correct":[0],"explanation":"1.5 x 10 to the 9th x 2 bytes = 3.0 x 10 to the 9th bytes, divided by 2 to the 30th: about 2.8 GiB, before working memory.","misconceptions":["","Uses fp32's four bytes per number for an fp16 file","Counts one byte per number, the int8 size","Confuses parameters with bytes: 1.5 billion numbers of two bytes each is twice that"],"lo":["LO1"]},{"id":"check-load-q1","slide":"check-load","type":"single","prompt":"A 600 MiB file of int8 weights adds 1,200 MiB of resident memory when the team's script loads it. The file has no padding. What is the likely cause?","options":[{"key":"A","text":"The page cache holds a second copy of the whole weight file"},{"key":"B","text":"The script uses a memory map"},{"key":"C","text":"Working memory is always as large as the weights"},{"key":"D","text":"It converts the weights to a two-byte format on load"}],"correct":[3],"explanation":"1 byte per number becoming 2 doubles the array: the memory now follows the converted format, not the file.","misconceptions":["Blames the page cache: cached file pages do not count as the process's own copy here","Treats memory maps as copies: an untouched map adds almost nothing","Thinks working memory is fixed at twice the weights: the course's allowance is 20%, and nothing ran",""],"lo":["LO1"]},{"id":"check-async-q1","slide":"check-async","type":"single","prompt":"A script checks 1,000 building alarms through a status service. Each call waits about 0.2 s for its answer; the run takes 205 s with 0.04 busy cores. The service allows 25 calls in flight. What helps most?","options":[{"key":"A","text":"A machine with more cores"},{"key":"B","text":"Asynchronous calls with a limit of 25"},{"key":"C","text":"One process per call"},{"key":"D","text":"Asynchronous calls with no limit on how many are open"}],"correct":[1],"explanation":"The time is waiting. With 25 in flight, 1,000 calls of 0.2 s take about 40 rounds of 0.2 s: near 8 s, within the owner's limit.","misconceptions":["Buys processor for a program that does not use it: busy cores is 0.04","","Uses processes for waiting work: they would work but cost memory and start-up for nothing gained over asyncio","Ignores the limit the owner set: unlimited calls risk refusals and harm the service"],"lo":["LO3"]},{"id":"check-workload-q1","slide":"check-workload","type":"single","prompt":"For 5 million planned visits, the route planner follows links from building to lift to part through a 9 GiB index loaded at the start. Busy cores 1.0; each hop takes about 110 ns, a pass in stored order 3 ns a record. No disk reads after the start. What limits it?","options":[{"key":"A","text":"The processor's arithmetic on each record"},{"key":"B","text":"Storage"},{"key":"C","text":"Memory: each hop waits on main memory"},{"key":"D","text":"The network"}],"correct":[2],"explanation":"Busy, yet more than thirty times slower per hop than in stored order, through an index far larger than any cache: the core waits on memory.","misconceptions":["Reads busy cores alone: a core waiting on memory still counts as busy","Names storage although nothing is read from disk after the start","","Assumes a planner must talk to another machine: no calls are mentioned"],"lo":["LO1"]}],"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":"day2.md","llms":"../llms.txt"},"tasks":[],"tools":[]},"bridge":{"allowedOrigins":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

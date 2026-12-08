@@ -1,0 +1,6 @@
+uv run python fetch.py --mode seq --self-serve
+uv run python fetch.py --mode async --limit 1 --self-serve
+uv run python fetch.py --mode async --limit 5 --self-serve
+uv run python fetch.py --mode async --limit 20 --self-serve
+uv run python fetch.py --mode async --limit 50 --self-serve
+uv run python cost.py

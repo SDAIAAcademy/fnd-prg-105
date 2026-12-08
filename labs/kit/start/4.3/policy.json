@@ -1,0 +1,4 @@
+{
+  "_note": "Your minimal policy: one statement per thing the job must do, each on the narrowest resource that works. Deny is the default.",
+  "statements": []
+}

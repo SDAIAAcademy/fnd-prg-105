@@ -1,0 +1,7 @@
+uv run python prepare.py
+uv run python place.py
+uv run python -c "import shutil; shutil.copy('plan_fixed.json', 'plan.json')"
+uv run python place.py
+uv run liftcloud inventory
+uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py

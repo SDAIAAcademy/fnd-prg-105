@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 1.3 · Three layouts, one dataset · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D1_3.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day1.html#lab-1-3">Back to the slides</a></nav></div>
+<span class="tag">Lab 1.3</span>
+<h1>Three layouts, one dataset</h1>
+<p>Profile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage</p>
+<div class="meta"><span>30 minutes</span><span>Day 1</span><span>Session 3: Storage throughput</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="1.3">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>Measure what a file layout costs: the same notes as 3,000 small files, as one file, and as one compressed file. Tell the cost of each operation from the cost of each byte, and choose the layout of the archive in object storage by its monthly bill.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>1.3</code>: <code>layouts.py</code>, <code>cost.py</code>, <code>explain.md</code> and <code>estimate.md</code></li>
+    <li>About 20 MiB of free disk</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain the page cache, not write <code>read_small_files</code></li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate which layout reads fastest, AI off <span class="min">4 min</span></h3>
+    <p>Fill <code>estimate.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Write the three layouts <span class="min">6 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 1.3
+uv run python layouts.py write</code></pre>
+    <p>Compare the sizes it prints: the plain archive, the compressed archive, 3,000 notes in one file and the same 3,000 notes in 3,000 files.</p>
+  </div>
+
+  <div class="step">
+    <h3>Read each layout back and time it <span class="min">10 min</span></h3>
+    <p>Write <code>read_small_files</code> in <code>layouts.py</code>: open each file in the folder, parse its one note, count. Then read every layout twice and keep the faster time.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python layouts.py read</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Explain the gaps: per-file work and compression <span class="min">5 min</span></h3>
+    <p>Write the first two paragraphs of <code>explain.md</code>. The same bytes read at very different speeds: what happens once per file that does not happen once per line?</p>
+  </div>
+
+  <div class="step">
+    <h3>Price each layout of the archive per month <span class="min">5 min</span></h3>
+    <p>Write <code>monthly_cost</code> in <code>cost.py</code>: storage per GiB-month plus the GET requests of 30 nightly reads, from the price sheet. Finish <code>explain.md</code> with your choice.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 1.3</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Put the 3,000 small files into one zip archive with <code>zipfile</code> and time reading the notes out of it. Is it closer to the small files or to the one file?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>How many notes per second did the small files give, and the one file?</li>
+    <li>What share of the plain size did gzip keep, and was it slower to read?</li>
+    <li>In the monthly bill of one object per note, what is the larger part: storage or requests?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (the build laptop, Windows file system; each machine differs, and the gap between small files and one file is larger on Windows than on Linux): 3,000 small files 0.24 s (about 12,500 notes per second), the same 3,000 in one file 0.008 s (about 396,000 per second), 60,000 plain 0.14 s, 60,000 gzip 0.15 s. Sizes: 13.62 MiB plain, 1.13 MiB gzip (8%), 0.68 MiB for 3,000 notes either way. Monthly cost of the 2.4-million-note archive on the training price sheet: one object per note about 288 SAR (almost all GET requests), one plain object per month about 0.05 SAR, one gzip object per month about 0.005 SAR.</p>
+    <p>Both reads come from the page cache because the files were just written: say so when someone calls it "disk speed". Common errors: counting files with <code>rglob</code> on the whole folder, or forgetting that <code>get_per_1000</code> is per thousand. Reference: <code>labs/solutions/1.3/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D1_2.html" rel="prev">← Previous lab</a><a href="D1_4.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"1.3","title":"Three layouts, one dataset","summary":"Profile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage","minutes":30,"day":1,"unit":"Day 1","session":3,"deck":"../slides/day1.html#lab-1-3","prev":"D1_2.html","next":"D1_4.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,1645 @@
+{
+  "format": "academy-bank",
+  "version": 1,
+  "course": {
+    "id": "fnd-prg-105",
+    "code": "FND-PRG-105",
+    "title": "Computer Systems and Cloud Essentials for AI Work",
+    "lang": "en",
+    "version": "2027.1.0"
+  },
+  "questions": [
+    {
+      "id": "check-limit-q1",
+      "type": "single",
+      "prompt": "The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it?",
+      "options": [
+        "The processor: the run takes 300 s of wall time",
+        "The network: it waits on 3,000 calls",
+        "Storage",
+        "Memory"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "Busy cores 0.025, little memory, little disk: the time goes to waiting for answers, about 0.1 s per call.",
+      "misconceptions": [
+        "Reads a long wall time as heavy computing: 7.5 processor seconds in 300 is a core busy 2.5% of the time",
+        "",
+        "Takes any data read as a storage limit: 4 MiB in 300 s is a trickle",
+        "Assumes a slow job must be short of memory: 90 MiB is small and the run never grows"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 1,
+      "session": 1,
+      "slide": "check-limit",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-locality-q1",
+      "type": "single",
+      "prompt": "The parts team looks up 2 million part records in a 400 MiB table in memory. In the order the orders arrived it takes 9 s; sorted by part code first it takes 1.5 s, sorting included. Why?",
+      "options": [
+        "Sorting removes duplicate lookups",
+        "The sorted run reads less from disk",
+        "Sorted keys make each comparison cheaper",
+        "Neighbouring lookups now share cache lines and the prefetcher can follow them"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "Same lookups, same work, different order: locality turns most waits on memory into cache hits.",
+      "misconceptions": [
+        "Thinks sorting removes lookups: both runs make the same 2 million lookups",
+        "Confuses reading memory with reading disk: the table is already in memory",
+        "Credits the processor with doing less arithmetic: the work per lookup is the same",
+        ""
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 1,
+      "session": 2,
+      "slide": "check-locality",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-layout-q1",
+      "type": "single",
+      "prompt": "The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most?",
+      "options": [
+        "Pack the captions into a few large files",
+        "A disk with twice the throughput of the current one",
+        "Compress each caption file",
+        "A machine with more cores"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "400,000 opens and closes cost far more than 120 MB of bytes. Fewer files remove the per-operation cost.",
+      "misconceptions": [
+        "",
+        "Blames throughput: the disk is nowhere near its bytes-per-second limit",
+        "Treats size as the problem: compressing 300-byte files adds work per file and keeps the file count",
+        "Assumes the processor is short: the time goes to the operating system's per-file work, which more cores do not remove"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 1,
+      "session": 3,
+      "slide": "check-layout",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-parallel-q1",
+      "type": "single",
+      "prompt": "A pure Python job that scores parts against suppliers: serial 20 s. 4 threads: 21 s, busy cores 1.0. 4 processes: 7 s, busy cores 3.6, peak memory three times the serial run. What explains it?",
+      "options": [
+        "The machine has only one working core",
+        "The processes leaked memory",
+        "The lock serialises the threads; the processes run in parallel with copying and start-up overhead",
+        "The job waits on input and output"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Threads stay at one busy core because only one holds the lock; processes reach 3.6 busy cores and a speed-up near 2.9, below 4 because of start-up, copying and memory per process.",
+      "misconceptions": [
+        "Takes the threads' result as a fault of the machine: busy cores 1.0 is the lock, not a broken core",
+        "Thinks processes share memory like threads: each has its own interpreter and copy of the data, hence three times the memory",
+        "",
+        "Inverts the cause: the job computes, so waiting is not where its time goes"
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": 1,
+      "session": 4,
+      "slide": "check-parallel",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "review-day1-q1",
+      "type": "single",
+      "prompt": "A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet?",
+      "options": [
+        "4 processes on the s4: 3 minutes against 8",
+        "4 threads on the s4: four workers for the price of one machine",
+        "Serially on the s1: about 0.013 SAR against 0.020 SAR",
+        "Either: about 0.013 SAR each way"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "8 min x 0.10/h = 0.013 SAR; 3 min x 0.40/h = 0.020 SAR. Speed costs money when efficiency is below 1.",
+      "misconceptions": [
+        "Chooses speed when no window asks for it: the faster run pays four times the rate",
+        "Reaches for threads for computing work: the interpreter lock keeps them on one core",
+        "",
+        "Assumes the costs are equal: the speed-up of 2.7 is below the rate's factor of 4"
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": 2,
+      "slide": "review-day1",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-model-memory-q1",
+      "type": "single",
+      "prompt": "A model card says 1.5 billion parameters, stored at fp16. Roughly how much memory do the weights alone take?",
+      "options": [
+        "About 2.8 GiB",
+        "About 5.6 GiB",
+        "About 1.4 GiB",
+        "About 1.5 GB"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "1.5 x 10 to the 9th x 2 bytes = 3.0 x 10 to the 9th bytes, divided by 2 to the 30th: about 2.8 GiB, before working memory.",
+      "misconceptions": [
+        "",
+        "Uses fp32's four bytes per number for an fp16 file",
+        "Counts one byte per number, the int8 size",
+        "Confuses parameters with bytes: 1.5 billion numbers of two bytes each is twice that"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 2,
+      "session": 1,
+      "slide": "check-model-memory",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-load-q1",
+      "type": "single",
+      "prompt": "A 600 MiB file of int8 weights adds 1,200 MiB of resident memory when the team's script loads it. The file has no padding. What is the likely cause?",
+      "options": [
+        "The page cache holds a second copy of the whole weight file",
+        "The script uses a memory map",
+        "Working memory is always as large as the weights",
+        "It converts the weights to a two-byte format on load"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "1 byte per number becoming 2 doubles the array: the memory now follows the converted format, not the file.",
+      "misconceptions": [
+        "Blames the page cache: cached file pages do not count as the process's own copy here",
+        "Treats memory maps as copies: an untouched map adds almost nothing",
+        "Thinks working memory is fixed at twice the weights: the course's allowance is 20%, and nothing ran",
+        ""
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 2,
+      "session": 2,
+      "slide": "check-load",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-async-q1",
+      "type": "single",
+      "prompt": "A script checks 1,000 building alarms through a status service. Each call waits about 0.2 s for its answer; the run takes 205 s with 0.04 busy cores. The service allows 25 calls in flight. What helps most?",
+      "options": [
+        "A machine with more cores",
+        "Asynchronous calls with a limit of 25",
+        "One process per call",
+        "Asynchronous calls with no limit on how many are open"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The time is waiting. With 25 in flight, 1,000 calls of 0.2 s take about 40 rounds of 0.2 s: near 8 s, within the owner's limit.",
+      "misconceptions": [
+        "Buys processor for a program that does not use it: busy cores is 0.04",
+        "",
+        "Uses processes for waiting work: they would work but cost memory and start-up for nothing gained over asyncio",
+        "Ignores the limit the owner set: unlimited calls risk refusals and harm the service"
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": 2,
+      "session": 3,
+      "slide": "check-async",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-workload-q1",
+      "type": "single",
+      "prompt": "For 5 million planned visits, the route planner follows links from building to lift to part through a 9 GiB index loaded at the start. Busy cores 1.0; each hop takes about 110 ns, a pass in stored order 3 ns a record. No disk reads after the start. What limits it?",
+      "options": [
+        "The processor's arithmetic on each record",
+        "Storage",
+        "Memory: each hop waits on main memory",
+        "The network"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Busy, yet more than thirty times slower per hop than in stored order, through an index far larger than any cache: the core waits on memory.",
+      "misconceptions": [
+        "Reads busy cores alone: a core waiting on memory still counts as busy",
+        "Names storage although nothing is read from disk after the start",
+        "",
+        "Assumes a planner must talk to another machine: no calls are mentioned"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 2,
+      "session": 4,
+      "slide": "check-workload",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "review-day2-q1",
+      "type": "single",
+      "prompt": "A summarising model has 1.8 billion parameters, stored and kept at fp16. Using the course's allowances (weights x 1.2, plus 1 GiB), what is the smallest memory that holds it?",
+      "options": [
+        "About 3.4 GiB",
+        "About 5.0 GiB",
+        "About 9.0 GiB",
+        "About 1.8 GB"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "1.8 x 10 to the 9th x 2 bytes = 3.35 GiB; x 1.2 = 4.02; plus 1 = about 5.0 GiB.",
+      "misconceptions": [
+        "Counts the weights alone, with no working memory or runtime",
+        "",
+        "Converts to fp32 on load, the copy Day 2 removed",
+        "Reads parameters as bytes and doubles nothing"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 3,
+      "slide": "review-day2",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-phases-q1",
+      "type": "single",
+      "prompt": "A building's access-log service, in the same data centre as the client, answers in 140 ms. The trace shows lookup 2 ms, connect 1 ms, first byte 135 ms, rest 2 ms. What would shorten the call most?",
+      "options": [
+        "Caching the name lookup",
+        "Moving the client to a machine nearer the service's region",
+        "Compressing the answer",
+        "Faster work at the service, or fewer calls to it"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "135 of 140 ms are the wait for the first byte: the service's own work. Only less work or fewer calls change that.",
+      "misconceptions": [
+        "Saves at most 2 ms of a 140 ms call",
+        "The connection is already 1 ms: the network is not the cost",
+        "Reading the rest takes 2 ms: the body is small",
+        ""
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": 3,
+      "session": 1,
+      "slide": "check-phases",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-trace-q1",
+      "type": "single",
+      "prompt": "A client asks the alarm service for a building's status and gets HTTP/1.1 401 Unauthorized. What should it do?",
+      "options": [
+        "Stop and report it: the key is missing, wrong or expired",
+        "Retry three times with back-off",
+        "Switch off certificate verification and send the call again",
+        "Wait for the server to recover"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "4xx says the request is the problem. A 401 needs a person to fix the key, not a retry.",
+      "misconceptions": [
+        "",
+        "Treats a client error as a passing failure: the same key gets the same answer",
+        "Confuses authentication with the certificate check, which happens before any status",
+        "A 401 is about the client's credentials, not the server's health"
+      ],
+      "lo": [
+        "LO2",
+        "LO4"
+      ],
+      "day": 3,
+      "session": 2,
+      "slide": "check-trace",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-retry-q1",
+      "type": "single",
+      "prompt": "A nightly job reads 5,000 building statuses. Overnight it met: 12 timeouts, 30 answers of 503, 4 answers of 404 for demolished buildings, and 1 answer of 401 when a key expired during the night. Which should it retry?",
+      "options": [
+        "All 47",
+        "Only the 30 answers of 503",
+        "The 12 timeouts and the 30 answers of 503",
+        "The 503s and the 404s"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Timeouts and 5xx may succeed later. 404 will not; 401 needs a person to renew the key.",
+      "misconceptions": [
+        "Retries client errors that will answer the same each time",
+        "Forgets that a timeout is often a passing stall",
+        "",
+        "Retries the 404s, which will never change, and drops the timeouts"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": 3,
+      "session": 3,
+      "slide": "check-retry",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-limit-q1",
+      "type": "single",
+      "prompt": "The access-log service allows 10 calls a second. A client with 16 threads gets 40% of its calls refused with 429 and Retry-After: 1. What should change first?",
+      "options": [
+        "32 threads, to finish the retries sooner",
+        "One shared token bucket a little under 10 a second, and wait as Retry-After asks",
+        "A bucket of 10 a second in each thread",
+        "Retry the 429s at once"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The rate is the server's; one shared bucket keeps the whole client under it, and Retry-After handles the rare refusal.",
+      "misconceptions": [
+        "Raises the demand on a server that already refuses it",
+        "",
+        "Paces each thread on its own: 16 buckets allow 16 times the rate",
+        "Ignores the server's answer and keeps the refusals coming"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": 3,
+      "session": 4,
+      "slide": "check-limit",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "review-day3-q1",
+      "type": "single",
+      "prompt": "The client of the inspection-booking service gets HTTP/1.1 429 Too Many Requests with Retry-After: 4 on its third attempt. Its own back-off would wait 0.8 s. What should it do?",
+      "options": [
+        "Wait 0.8 s, as its own back-off says",
+        "Wait 4 s, then retry",
+        "Stop and report it as a client error",
+        "Open a second connection and retry there at once"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "Retry-After is the server's own number: for this response it replaces the client's back-off rule.",
+      "misconceptions": [
+        "The server knows its window; the client's guess comes back too early and is refused again",
+        "",
+        "Treats a rate limit like a wrong key: a 429 is worth a retry after the wait",
+        "More parallel calls add to the refusals the server is already sending"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": 4,
+      "slide": "review-day3",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-image-q1",
+      "type": "single",
+      "prompt": "The quote job ran last Tuesday from quotes:1. Since then the team pushed quotes:1 twice more. An auditor asks which code produced Tuesday's letters. What answers it?",
+      "options": [
+        "The image tagged quotes:1 in the registry today",
+        "The job's folder on the developer's laptop",
+        "The newest image built before Tuesday",
+        "The digest written in Tuesday's run log"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "Only the digest names the exact bytes that ran, and only the run log recorded it at the time.",
+      "misconceptions": [
+        "The tag has moved twice since Tuesday: it names today's image",
+        "The folder has changed too, and the machine never ran the folder",
+        "A build date says when, not which bytes; two builds on one day share it",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 1,
+      "slide": "check-image",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-place-q1",
+      "type": "single",
+      "prompt": "Under the lift company's rule, a file of 9,000 inspection results names one building per row; 300 rows also hold an access code. Region B is 15% cheaper. Where may it be stored?",
+      "options": [
+        "Region A, private bucket: it is restricted as a whole",
+        "Region B for the 8,700 rows without a code",
+        "Region B, since the saving is 15%",
+        "Region A, in the public bucket that is shared with clients"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "Rows naming buildings are restricted, codes or not, and restricted data stays in Region A in a private bucket.",
+      "misconceptions": [
+        "",
+        "Splits by row: a dataset that mixes levels takes the highest",
+        "Lets price decide what the class decides",
+        "A public bucket is ruled out for restricted data, whatever the region"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 2,
+      "slide": "check-place",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-role-q1",
+      "type": "single",
+      "prompt": "The quote job, under the role on the policy slide, ends with \"denied: object:delete on quotes-a/open/Q-000102.json\" after writing every letter. What is the right next step?",
+      "options": [
+        "Add object:delete on quotes-a/* to the role",
+        "Run the job with the wide first-draft role",
+        "Remove the delete from the job; old quotes go by a retention rule run under another role",
+        "Delete the deny statement so the allow applies"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "The denial shows the job doing something it should not: fix the job, and leave deletion to the data owner's rule and role.",
+      "misconceptions": [
+        "Widens the role to hide a step the job should not take",
+        "Removes the role's protection and the evidence of what the job tried",
+        "",
+        "The explicit deny exists on purpose; removing it is widening by another name"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 3,
+      "slide": "check-role",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "check-cost-q1",
+      "type": "single",
+      "prompt": "The quote job runs 40 s a night on an s2 (one-minute minimum, 0.20 SAR an hour). Beside it, an s4 in Region A (0.40 SAR an hour) has been idle for a month. Which is the larger monthly cost?",
+      "options": [
+        "The quote job, because it runs every night",
+        "The idle s4, by more than two thousand times",
+        "Neither: an idle machine is not billed",
+        "They are about the same once the minimum is counted"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The job: 30 x 60 s at 0.20 an hour = 0.10 SAR. The idle s4: 730 h x 0.40 = 292 SAR, about 2,900 times more.",
+      "misconceptions": [
+        "30 minimums of 60 s on an s2 is 0.10 SAR a month",
+        "",
+        "Both are compute billed by the hour; idle time is billed like busy time",
+        "The minimum raises the job's cost to 0.10 SAR, still tiny beside 292 SAR"
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": 4,
+      "session": 4,
+      "slide": "check-cost",
+      "pool": "checkpoint",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-busy-cores",
+      "type": "single",
+      "prompt": "A report generator ran for 120 s on an 8-core machine and used 118 processor seconds, with 60 MiB of memory and almost no disk. What does the monitor say?",
+      "options": [
+        "It waited on storage most of the time",
+        "One core busy: processor-limited, serial",
+        "It used all eight cores evenly, a little each",
+        "It is limited by memory bandwidth"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "118 processor seconds in 120 wall seconds is about one busy core: serial computing.",
+      "misconceptions": [
+        "Reads a long run as a slow disk: almost nothing was read",
+        "",
+        "Divides wrongly: eight busy cores would show about 960 processor seconds",
+        "Names memory bandwidth without evidence: 60 MiB and no sign of waiting on memory"
+      ],
+      "lo": [
+        "LO1",
+        "LO3"
+      ],
+      "day": 1,
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-peak",
+      "type": "single",
+      "prompt": "The monitor of a nightly export shows memory at 300 MiB at the start, 2.9 GiB at its peak while it builds a list, and 400 MiB at the end. Which machine is the smallest that will run it?",
+      "options": [
+        "One with 512 MiB, since it ends at 400 MiB",
+        "One with 1 GiB, about the average of the whole run",
+        "One with 4 GiB, the peak plus room for the system",
+        "One with 2 GiB, twice the start"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "A machine must hold the peak resident memory, plus what the operating system needs.",
+      "misconceptions": [
+        "Sizes from the end state: the peak is what fails on a small machine",
+        "Averages memory over time: memory is not shared out over time like processor work",
+        "",
+        "Scales the start: the start says nothing about the peak"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 1,
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-cache-line",
+      "type": "tf",
+      "prompt": "Reading an array of 8-byte numbers in order uses every number of each cache line it fetches, which is one reason it is faster than reading the same array in a shuffled order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "A line holds several neighbouring numbers, and the in-order read uses them all; the prefetcher also fetches the next lines ahead.",
+      "misconceptions": [
+        "",
+        "Thinks memory is fetched one number at a time: it arrives a line at a time"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 1,
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-ops",
+      "type": "single",
+      "prompt": "Copying 50,000 inspection photos of about 2 MB each to object storage takes 40 minutes; copying 500,000 caption files of 200 bytes each takes 70 minutes. What explains the second copy?",
+      "options": [
+        "The captions are larger in total than the photos",
+        "Each file is a request: operations, not bytes, set the time",
+        "Object storage compresses small files on arrival, which takes time",
+        "The network is slower for text than for images"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "100 MB of captions against 100 GB of photos: the captions' time goes to half a million requests, each with a fixed cost.",
+      "misconceptions": [
+        "Miscounts the bytes: 500,000 x 200 bytes is about 100 MB, far less than the photos",
+        "",
+        "Invents a storage behaviour: nothing is compressed by the store",
+        "Treats the network as content-aware: bytes are bytes"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 1,
+      "session": 3,
+      "level": "analyze",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-threads",
+      "type": "tf",
+      "prompt": "In the standard build of Python, four threads running a pure Python loop finish about four times faster than one thread on a machine with four free cores.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The global interpreter lock lets only one thread run Python bytecode at a time; the threads take turns.",
+      "misconceptions": [
+        "Assumes threads always run in parallel: in CPython they share one interpreter lock",
+        ""
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": 1,
+      "session": 4,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-efficiency",
+      "type": "single",
+      "prompt": "A pure Python scoring job takes 40 s serially and 12.5 s with 4 processes. What are its speed-up and efficiency?",
+      "options": [
+        "Speed-up 3.2, efficiency 0.8",
+        "Speed-up 0.31, efficiency 0.08",
+        "Speed-up 4, efficiency 1.0",
+        "Speed-up 3.2, efficiency 3.2"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "40 / 12.5 = 3.2; 3.2 / 4 workers = 0.8.",
+      "misconceptions": [
+        "",
+        "Divides the wrong way round: speed-up is serial time over parallel time",
+        "Assumes the ideal: overheads keep real runs below it",
+        "Forgets to divide by the number of workers"
+      ],
+      "lo": [
+        "LO3"
+      ],
+      "day": 1,
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d1-bill",
+      "type": "single",
+      "prompt": "A job takes 60 minutes on a 2-core machine at 0.20 SAR an hour and 20 minutes on an 8-core machine at 0.80 SAR an hour. Nobody needs it before tomorrow. Which should run it?",
+      "options": [
+        "The 8-core machine: 20 minutes against 60",
+        "Either: both come to about 0.20 SAR",
+        "The 8-core machine: a third of the time, so a third of the bill",
+        "The 2-core: 0.20 SAR against 0.27 SAR"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "60 min x 0.20/h = 0.20 SAR; 20 min x 0.80/h = 0.27 SAR. Without a deadline, the cheaper run wins.",
+      "misconceptions": [
+        "Chooses speed when no window asks for it",
+        "Skips the arithmetic: the rates differ by four, the times by three",
+        "Thinks the bill follows the time alone: it is time multiplied by the rate",
+        ""
+      ],
+      "lo": [
+        "LO3",
+        "LO6"
+      ],
+      "day": 1,
+      "session": 4,
+      "level": "evaluate",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-count",
+      "type": "single",
+      "prompt": "A model card gives: vocabulary 2,000, dim 128, 2 layers, feed-forward hidden size 344, untied embeddings. Using the course's counting rules, how many parameters does it have?",
+      "options": [
+        "907,904",
+        "395,776: the two layers",
+        "512,000: the embedding and the head",
+        "1,163,904: the embedding counted twice more"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "Embedding 256,000; each layer 4 x 128 x 128 + 3 x 128 x 344 + 2 x 128 = 197,888, times 2 = 395,776; final norm 128; head 256,000; total 907,904.",
+      "misconceptions": [
+        "",
+        "Counts the layers and forgets the embedding, the norm and the head",
+        "Counts the vocabulary matrices and forgets the layers",
+        "Adds the vocabulary matrices more than once"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 2,
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-fit",
+      "type": "single",
+      "prompt": "A 7-billion-parameter model is to run on the training price sheet's g1 machine, whose accelerator has 16 GiB. Using the course's allowances (weights x 1.2, plus 1 GiB), which is the widest number format that fits in the accelerator's memory?",
+      "options": [
+        "fp32",
+        "fp16",
+        "int8",
+        "None: it never fits"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Weights: fp32 26.1 GiB; fp16 13.0 GiB, 16.6 GiB with the allowances, just over 16; int8 6.5 GiB, 8.8 GiB with the allowances: int8 fits.",
+      "misconceptions": [
+        "Forgets that fp32 is 4 bytes a number: 28 GB of weights",
+        "Counts the weights alone: 13 GiB fits, but not with the working allowance and the runtime",
+        "",
+        "Gives up before converting: smaller formats exist to make it fit"
+      ],
+      "lo": [
+        "LO1",
+        "LO6"
+      ],
+      "day": 2,
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-mmap",
+      "type": "tf",
+      "prompt": "Opening a 2 GiB weight file as a memory map, without reading any of its numbers, adds about 2 GiB to the process's resident memory.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "A memory map reserves addresses; pages become resident only when they are touched.",
+      "misconceptions": [
+        "Thinks mapping a file reads it",
+        ""
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 2,
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-convert",
+      "type": "single",
+      "prompt": "Loading a 900 MiB fp16 weight file adds 1.8 GiB of resident memory, and the peak during the load was 2.6 GiB. Which change brings both numbers down to about 900 MiB?",
+      "options": [
+        "Load it on a machine with more memory",
+        "Load it twice, so that the second load comes from the cache",
+        "Compress the file on disk",
+        "Keep the weights in fp16 on load"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "The conversion doubles the array and holds both copies for a moment: keeping the stored format removes both effects.",
+      "misconceptions": [
+        "Pays for memory instead of removing the copy",
+        "Confuses the page cache with the process's own memory",
+        "Changes the bytes on disk, not the bytes in memory",
+        ""
+      ],
+      "lo": [
+        "LO1",
+        "LO3"
+      ],
+      "day": 2,
+      "session": 2,
+      "level": "analyze",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-async",
+      "type": "single",
+      "prompt": "A script makes 600 calls to the parts API; each waits 0.15 s. The owner allows 30 calls in flight. About how long does an asynchronous version with a limit of 30 take, ignoring overheads?",
+      "options": [
+        "90 s",
+        "3 s",
+        "0.15 s",
+        "18 s"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "600 calls in rounds of 30 is 20 rounds of 0.15 s: about 3 s.",
+      "misconceptions": [
+        "Keeps the calls one after another: 600 x 0.15 s",
+        "",
+        "Assumes all 600 run at once, past the owner's limit",
+        "Multiplies the limit instead of dividing by it"
+      ],
+      "lo": [
+        "LO3",
+        "LO4"
+      ],
+      "day": 2,
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-async-bill",
+      "type": "tf",
+      "prompt": "Making a priced API's calls asynchronously lowers the API's bill, because the calls finish sooner.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The API charges per call; overlap shortens the run and the machine's bill, not the number of calls.",
+      "misconceptions": [
+        "Assumes a per-call price follows the run's duration",
+        ""
+      ],
+      "lo": [
+        "LO4",
+        "LO6"
+      ],
+      "day": 2,
+      "session": 3,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d2-limit",
+      "type": "single",
+      "prompt": "A nightly backup copies 80,000 small files to object storage. It runs 50 minutes with 0.05 busy cores; the log shows one PUT request per file and few bytes per request. What limits it, and what is the evidence?",
+      "options": [
+        "Storage operations: idle cores, a request per file",
+        "The processor: 50 minutes of work",
+        "Memory: the files must be held before they are sent",
+        "The network's bandwidth: 80,000 files is a lot of data"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "Busy cores near zero means waiting; one request per small file with few bytes means the per-operation cost dominates, not the bytes.",
+      "misconceptions": [
+        "",
+        "Reads wall time as processor time",
+        "Names memory without any memory evidence",
+        "Blames bandwidth when the bytes are few: the requests, not the bytes, take the time"
+      ],
+      "lo": [
+        "LO1"
+      ],
+      "day": 2,
+      "session": 4,
+      "level": "analyze",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-refused",
+      "type": "single",
+      "prompt": "A script that reads lift sensor summaries reports 'connection refused' for 127.0.0.1 port 9200. What does that tell you?",
+      "options": [
+        "Nothing replied: a firewall dropped the packets",
+        "The name could not be looked up",
+        "The machine is there; no program listens on that port",
+        "The server answered with a 5xx status"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "A refusal is the machine's own answer that nothing listens there; silence would be a timeout, and no lookup happens for an address.",
+      "misconceptions": [
+        "Confuses a refusal with no answer at all",
+        "Looks for a name where an address was given",
+        "",
+        "Confuses a refused connection with an HTTP answer"
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": 3,
+      "session": 1,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-cert",
+      "type": "single",
+      "prompt": "A client calling the maintenance-schedule service fails with 'certificate verify failed: certificate has expired'. A colleague proposes setting verify=False to finish tonight's run. What is the right response?",
+      "options": [
+        "Accept it for one night only: the data never leaves the company",
+        "Accept it if the run is retried twice first",
+        "Decline, and retry the call later with a longer timeout instead",
+        "Decline: renew the certificate instead"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "The check is what authenticates the server; switching it off sends the key to whoever answers. The fix is on the certificate.",
+      "misconceptions": [
+        "Treats authentication as optional for internal data",
+        "Treats a certificate failure as a passing fault",
+        "Confuses a failed check with a slow answer",
+        ""
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": 3,
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-class",
+      "type": "single",
+      "prompt": "A call to the parts API returns 503 with 'Retry-After: 20'. What does the answer say?",
+      "options": [
+        "The server is down for now: wait 20 s, then retry",
+        "The request was malformed and must be corrected before any retry",
+        "The key is wrong or has expired",
+        "The part does not exist in the price list"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "5xx is a server failure; Retry-After tells the client how long to wait, in seconds or as a date.",
+      "misconceptions": [
+        "",
+        "Reads a 5xx as a client error",
+        "Confuses 503 with 401",
+        "Confuses 503 with 404"
+      ],
+      "lo": [
+        "LO2",
+        "LO4"
+      ],
+      "day": 3,
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-postretry",
+      "type": "tf",
+      "prompt": "A POST that books a technician's visit timed out with no answer. Retrying it blindly can book the visit twice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "POST is not idempotent: the first request may have succeeded before the answer was lost. Use an idempotency key or check first.",
+      "misconceptions": [
+        "",
+        "Assumes a timeout means nothing happened on the server"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": 3,
+      "session": 3,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-backoff",
+      "type": "single",
+      "prompt": "A client uses full jitter with base 0.25 s and cap 3 s. After its fourth failed attempt, what is the longest it may wait?",
+      "options": [
+        "3 s",
+        "2 s",
+        "1 s",
+        "0.25 s"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "min(3, 0.25 x 2 to the power 3) = min(3, 2) = 2 s; full jitter draws a wait between 0 and 2 s.",
+      "misconceptions": [
+        "Applies the cap before it is reached",
+        "",
+        "Doubles one time too few",
+        "Forgets to double at all"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": 3,
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-share",
+      "type": "tf",
+      "prompt": "Two scripts of the same team call one API that allows 6 calls a second. To stay under the limit together, they need one rate shared between them, not 6 a second each.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "The owner counts the team's calls, not each script's: two buckets of 6 allow 12.",
+      "misconceptions": [
+        "",
+        "Paces each client alone and adds up past the limit"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": 3,
+      "session": 4,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-deadline",
+      "type": "single",
+      "prompt": "A nightly job must make 2,700 calls to an API limited to 3 calls a second, and finish within 10 minutes. What follows?",
+      "options": [
+        "It fits: 2,700 calls at 3 a second take 9 minutes",
+        "It fits with a token bucket of capacity 3",
+        "It cannot fit: 900 s at best",
+        "It fits if the 429 answers are retried at once"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "The rate sets the shortest run: 2,700 / 3 = 900 s, which is 15 minutes. Neither a burst nor quick retries raise the owner's rate.",
+      "misconceptions": [
+        "Reads 900 seconds as 9 minutes: 900 s is 15 minutes",
+        "Expects a burst allowance to last",
+        "",
+        "Turns refusals into more calls"
+      ],
+      "lo": [
+        "LO4",
+        "LO6"
+      ],
+      "day": 3,
+      "session": 4,
+      "level": "analyze",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-ignore",
+      "type": "single",
+      "prompt": "The inspection-report job's folder holds its code, a .env file and a 300 MiB folder of sample photos. The team pushes it with no ignore file. What is in the image?",
+      "options": [
+        "Only the code: the engine skips large files by itself",
+        "Nothing until the container file names each file",
+        "The code and the photos; the engine always leaves .env out",
+        "The code, the .env file and the photos"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "Without an ignore file, everything in the build folder goes into the image, the key and the photos included.",
+      "misconceptions": [
+        "Assumes a size rule that engines do not have",
+        "Confuses COPY . with a list of named files: COPY . takes the whole folder",
+        "Assumes a default that the engines do not apply",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-tag",
+      "type": "single",
+      "prompt": "A team pushed reports:2 on Monday and again on Wednesday with a fix. A machine started on Thursday from reports:2. Which image did it run?",
+      "options": [
+        "Monday's, because the first push owns the tag",
+        "Either one, chosen at random by the registry",
+        "Wednesday's, because the tag moved to the newest push",
+        "Neither: pushing the same tag twice fails"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "A tag is a name that moves to the latest push; the digest in the run log says exactly which bytes ran.",
+      "misconceptions": [
+        "Treats a tag as fixed to its first image",
+        "Registries are deterministic about tags",
+        "",
+        "Most registries accept a repeated tag and move it"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 1,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-old-image",
+      "type": "tf",
+      "prompt": "An image with a key inside was pushed, then pushed again under the same tag without the key. The key is now gone from the registry.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "False. The first image stays in the registry, untagged, until someone deletes it; the key must be rotated as well.",
+      "misconceptions": [
+        "Assumes a new push replaces the old bytes",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-class-mix",
+      "type": "single",
+      "prompt": "Under the lift company's rule, a monthly report holds counts by fault category and an appendix listing five buildings with their repeat faults. What class is the report?",
+      "options": [
+        "Restricted: it takes the highest class of what it holds",
+        "Public: most of it is counts",
+        "Public once the appendix is ignored by readers",
+        "Secret: any list of buildings is secret"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "A dataset that mixes levels takes the highest of them; rows naming buildings make the report restricted.",
+      "misconceptions": [
+        "",
+        "Classifies by the majority of the content",
+        "Readers ignoring a part does not change what the file holds",
+        "Over-classifies: the rule makes building records restricted, not secret"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-region-price",
+      "type": "single",
+      "prompt": "A 100 GiB archive of public counts may go to Region B, 15% cheaper for storage, but a copy must come back to Region A each month for a report. On the training price sheet (0.09 SAR per GiB-month, transfer out 0.35 SAR per GiB), which is cheaper?",
+      "options": [
+        "Region B: 7.65 SAR a month in all",
+        "Region B: the transfer is free between the company's own regions",
+        "Region A: 9.00 SAR against 7.65 + 35.00 in Region B",
+        "They cost the same once rounded"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Region A: 100 x 0.09 = 9.00 SAR. Region B: 7.65 for storage plus 100 x 0.35 = 35.00 for the monthly copy out, 42.65 SAR.",
+      "misconceptions": [
+        "Forgets the transfer out of the region",
+        "Assumes transfer between regions is free",
+        "",
+        "Rounds away a difference of more than 30 SAR"
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": 4,
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-shared",
+      "type": "single",
+      "prompt": "A bucket of restricted notes was set to public read by a team member. Under shared responsibility, whose failure is it?",
+      "options": [
+        "The provider's, because it allowed the setting",
+        "The provider's and the company's equally",
+        "Nobody's, since the data is synthetic",
+        "The company's: who may read its data is the customer's part"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "The provider secures the service; the company decides who can read its data, and a public bucket is its setting.",
+      "misconceptions": [
+        "Expects the provider to choose the customer's access settings",
+        "The split is clear for access settings: they are the customer's",
+        "The habit is the point even on synthetic data",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-deny",
+      "type": "single",
+      "prompt": "A policy allows object:* on reports-a/* and denies object:delete on reports-a/final/*. Can the role delete reports-a/final/R-0042.pdf?",
+      "options": [
+        "Yes: the allow is wider",
+        "Yes: the statement listed first wins",
+        "No: an explicit deny wins over any allow",
+        "No: nothing was ever allowed"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Deny by default, and an explicit deny beats any allow, whatever the order.",
+      "misconceptions": [
+        "Thinks the widest statement wins",
+        "Thinks order decides",
+        "",
+        "Misses that object:* on reports-a/* allows the other actions"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-least",
+      "type": "single",
+      "prompt": "A job reads invoices/in/* and writes invoices/out/* in one bucket. Which grant is least privilege?",
+      "options": [
+        "object:get and object:list on invoices/in/*, and object:put on invoices/out/*",
+        "object:get and object:put on invoices/*",
+        "object:* on the bucket's whole content",
+        "object:put on everything, so that retries never fail"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "One statement per need on the narrowest prefix: read the input, write the output, nothing else.",
+      "misconceptions": [
+        "",
+        "Lets the job overwrite its own input",
+        "Grants delete and every other action the job never takes",
+        "Grants writes to every bucket"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-sod",
+      "type": "single",
+      "prompt": "The nightly job's role can also edit its own policy \"to save the platform engineer time\". What principle does this break?",
+      "options": [
+        "Segregation of duties",
+        "Open by default",
+        "Highest level of protection",
+        "Timely classification"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "The job that uses a role must not be able to change it; writing roles belongs to another person.",
+      "misconceptions": [
+        "",
+        "Is a classification principle about access to data, not about who changes roles",
+        "Is about mixed datasets",
+        "Is about when data is classified"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": 4,
+      "session": 3,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-minimum",
+      "type": "single",
+      "prompt": "A 15 s job runs 30 nights a month on an s1 (0.10 SAR an hour, billed by the second, one-minute minimum). What does a month cost?",
+      "options": [
+        "0.0125 SAR",
+        "3.00 SAR",
+        "0.10 SAR",
+        "0.05 SAR"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "30 x 60 s (the minimum, not 15 s) = 0.5 h; 0.5 x 0.10 = 0.05 SAR.",
+      "misconceptions": [
+        "Bills 15 s, ignoring the one-minute minimum",
+        "Bills a whole hour per night",
+        "Doubles the rate",
+        ""
+      ],
+      "lo": [
+        "LO6"
+      ],
+      "day": 4,
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-idle",
+      "type": "single",
+      "prompt": "A g1 machine (4.00 SAR an hour) finished its job at the start of a 48-hour weekend and was not deleted. What did the weekend cost?",
+      "options": [
+        "Nothing, because no job ran",
+        "4.00 SAR, the first hour only",
+        "96.00 SAR",
+        "192.00 SAR"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "48 h x 4.00 = 192.00 SAR: a machine bills for every hour it exists, busy or not.",
+      "misconceptions": [
+        "Thinks idle machines are free",
+        "Thinks billing stops after the first hour",
+        "Halves the hours",
+        ""
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": 4,
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-spent",
+      "type": "single",
+      "prompt": "After the leftovers are deleted, the meter still shows 3.05 SAR spent of a 5.00 SAR cap. A run estimated at 1.20 SAR asks a guard set at 80% of the cap. May it start?",
+      "options": [
+        "Yes: deleted resources no longer count",
+        "No: 3.05 + 1.20 = 4.25 is past 4.00",
+        "Yes: 1.20 is under 80% of 5.00",
+        "No: the cap is already reached"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "Money spent stays spent; the guard adds the estimate to it and compares with 0.8 x 5.00 = 4.00.",
+      "misconceptions": [
+        "Forgets that deleting stops future cost only",
+        "",
+        "Compares the estimate alone with the threshold",
+        "3.05 is under the cap of 5.00"
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": 4,
+      "session": 4,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d4-tokens",
+      "type": "single",
+      "prompt": "A hosted model bills 0.002 SAR per 1,000 tokens in and 0.006 per 1,000 out. A batch sends 2,000 requests of 400 tokens in and 10 out. What does it cost?",
+      "options": [
+        "0.12 SAR",
+        "1.60 SAR",
+        "1.72 SAR",
+        "4.92 SAR"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "In: 800,000 tokens = 1.60 SAR. Out: 20,000 = 0.12 SAR. Total 1.72 SAR.",
+      "misconceptions": [
+        "Counts only the output tokens",
+        "Counts only the input tokens",
+        "",
+        "Prices every token at the output rate"
+      ],
+      "lo": [
+        "LO6"
+      ],
+      "day": 4,
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-trace-order",
+      "type": "single",
+      "prompt": "In a verbose trace of an encrypted call, which comes first?",
+      "options": [
+        "The request line, GET /v1/...",
+        "The certificate check",
+        "The status line, HTTP/1.1 200",
+        "The response headers"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The certificate is checked during the handshake; no request is sent until the handshake ends.",
+      "misconceptions": [
+        "Thinks the request goes before the connection is secured",
+        "",
+        "The status line answers a request that has not been sent",
+        "Headers come after the status line"
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": 3,
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    },
+    {
+      "id": "d3-lookup-fail",
+      "type": "single",
+      "prompt": "A call fails with \"name or service not known\" before any connection is tried. Which phase failed?",
+      "options": [
+        "Name lookup",
+        "The handshake",
+        "The status code",
+        "The rate limit"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "The client could not turn the name into an address, so nothing was connected or sent.",
+      "misconceptions": [
+        "",
+        "The handshake needs a connection first",
+        "There is no response yet",
+        "A rate limit needs a server answer"
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": 3,
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1,
+      "timer": 30
+    }
+  ]
+}

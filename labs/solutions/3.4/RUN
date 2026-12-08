@@ -1,0 +1,4 @@
+uv run python burst.py --self-serve
+uv run python paced.py --self-serve --no-pace
+uv run python paced.py --self-serve
+uv run python cost.py

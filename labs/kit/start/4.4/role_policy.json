@@ -1,0 +1,7 @@
+{
+  "_note": "Minimal: read the night's notes, write only the job's two outputs. No delete, no other bucket, no role actions.",
+  "statements": [
+    {"effect": "allow", "actions": ["object:list", "object:get"], "resources": ["lift-notes-a/notes/*"]},
+    {"effect": "allow", "actions": ["object:put"], "resources": ["lift-notes-a/tagged/*", "lift-notes-a/summary/*"]}
+  ]
+}

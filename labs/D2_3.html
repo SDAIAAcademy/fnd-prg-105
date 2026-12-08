@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2.3 · Overlap the waiting · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D2_3.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day2.html#lab-2-3">Back to the slides</a></nav></div>
+<span class="tag">Lab 2.3</span>
+<h1>Overlap the waiting</h1>
+<p>Addition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each</p>
+<div class="meta"><span>30 minutes</span><span>Day 2</span><span>Session 3: Asynchronous input and output</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="2.3">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>An addition to the catalog's lab list, for the topic of asynchronous input and output: refresh 200 part prices from the mock parts API one after another, then with asyncio and a limit on calls in flight, and see what overlapping the waits changes in time, in processor use and in the monthly bill.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>2.3</code>: <code>fetch.py</code>, <code>cost.py</code>, <code>findings.md</code> and <code>estimate.md</code></li>
+    <li>The workspace's <code>.env</code> (copied from <code>.env.example</code>): it holds the course's demonstration key, which opens nothing outside the workspace</li>
+    <li>A second terminal for the mock API</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain the event loop, not write <code>fetch_all_async</code></li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate both times, AI off <span class="min">4 min</span></h3>
+    <p>Fill <code>estimate.md</code>. Each call waits 50 ms for its answer.</p>
+  </div>
+
+  <div class="step">
+    <h3>Start the mock API in a second terminal <span class="min">3 min</span></h3>
+    <pre class="code" data-file="second terminal, in the workspace"><code class="language-bash">uv run python -m liftlab.mockapi --profile steady</code></pre>
+    <p>It prints one line per call. Leave it running; stop it with Ctrl+C at the end of the lab.</p>
+  </div>
+
+  <div class="step">
+    <h3>Run the sequential fetch <span class="min">5 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 2.3
+uv run python fetch.py --mode seq</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Write the asynchronous fetch with a limit <span class="min">10 min</span></h3>
+    <p>Write <code>fetch_all_async</code>: one task per part, an <code>asyncio.Semaphore(limit)</code> around each call, and <code>asyncio.gather</code> to collect them in order.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python fetch.py --mode async --limit 20</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Compare limits and price a night <span class="min">8 min</span></h3>
+    <p>Run limits 1, 5 and 50 too. Write <code>monthly</code> in <code>cost.py</code> and run it, then <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 2.3</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Do the same with a <code>ThreadPoolExecutor</code> of 20 threads calling <code>get_json</code>, under the monitor. Compare time and peak memory with the asynchronous run.</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>What did a limit of 1 give, and why?</li>
+    <li>Where did raising the limit stop helping on your machine?</li>
+    <li>In the monthly cost, which is larger: the machine or the API calls?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (the build laptop while busy, with the mock in the same process): sequential 13.4 s for 200 calls; asynchronous 14.3 s at a limit of 1, 2.8 s at 5, 1.6 s at 20, 2.2 s at 50; busy cores 0.3 to 0.9, inflated because the mock's own work ran in the same process. Monthly cost on s1 for 6,000 calls a night: machine 0.05 to 0.36 SAR, API calls 9.00 SAR in every case.</p>
+    <p>Errors to expect: 401 answers (no <code>.env</code>), "connection refused" (the mock is not running or runs on another port), a semaphore created outside the running loop in old Python versions (fine in 3.12). Ask why the API bill does not move: overlapping saves time, not calls. Reference: <code>labs/solutions/2.3/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D2_2.html" rel="prev">← Previous lab</a><a href="D2_4.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"2.3","title":"Overlap the waiting","summary":"Addition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each","minutes":30,"day":2,"unit":"Day 2","session":3,"deck":"../slides/day2.html#lab-2-3","prev":"D2_2.html","next":"D2_4.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

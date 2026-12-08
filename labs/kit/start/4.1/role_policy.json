@@ -1,0 +1,6 @@
+{
+  "_note": "The role the platform engineer gave the job for today: every object action in the notes bucket. Lab 4.3 asks whether that is what the job needs.",
+  "statements": [
+    {"effect": "allow", "actions": ["object:*"], "resources": ["lift-notes-a/*"]}
+  ]
+}

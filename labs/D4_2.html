@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4.2 · Place the data · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D4_2.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day4.html#lab-4-2">Back to the slides</a></nav></div>
+<span class="tag">Lab 4.2</span>
+<h1>Place the data</h1>
+<p>A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down</p>
+<div class="meta"><span>35 minutes</span><span>Day 4</span><span>Session 2: Compute, object storage and managed services; regions and residency</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="4.2">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Classify the three datasets the night produces under the company's placement rule, run the platform engineer's first plan and read what is refused and what is wrongly accepted, place a synthetic restricted dataset in a permitted region, record each placement and why, then price the placements and tear down with a record.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>4.2</code>: <code>prepare.py</code>, <code>RULE.md</code>, <code>plan.json</code>, <code>place.py</code>, <code>placement.md</code>, <code>estimate.md</code> and <code>cost.py</code></li>
+    <li>The stand-in tenancy, or the training tenancy with your trainer's sheet</li>
+    <li>AI policy: <b>off</b> for the classification; a tutor may explain a word of the rule, not classify the datasets. Never paste a dataset into an assistant: two of them are restricted</li>
+  </ul>
+
+  <div class="step">
+    <h3>Classify three datasets and pick regions, AI off <span class="min">5 min</span></h3>
+    <p>Write the datasets, open each one, read <code>RULE.md</code> and fill <code>estimate.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 4.2
+uv run python prepare.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Read the placement rule and the starting plan <span class="min">5 min</span></h3>
+    <p><code>plan.json</code> is the platform engineer's first plan: the cheapest region for everything and one public bucket. Mark each line of it that breaks a numbered rule of <code>RULE.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Run the plan, read the refusals and fix it <span class="min">10 min</span></h3>
+    <p>Run the plan as it is and read what the tenancy refuses, and what it accepts that the rule does not allow. Change <code>plan.json</code> and run it again until every dataset is placed where the rule allows.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python place.py
+uv run liftcloud inventory</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Record each placement and why <span class="min">8 min</span></h3>
+    <p>In <code>placement.md</code>, one section per dataset: the class, the region, the bucket, the reason with the rule's number, and the role that approves it.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price the placements, tear down and record <span class="min">7 min</span></h3>
+    <p>Write <code>month_sar</code> in <code>cost.py</code>. Tear down first: the cost script reads the record.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py
+cd ..
+uv run lab.py check 4.2</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Price a monthly copy of the public counts to Region B, transfer included (<code>transfer_out_of_region_per_gib</code> on the price sheet). At what size would the transfer cost more than a month of storage?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>Which placement did the tenancy refuse, and which wrong placement did it accept? Why could it not refuse that one?</li>
+    <li>What would have to be true, and who would check it, before any dataset with technician codes went to Region B?</li>
+    <li>What do the three placements cost a month, and what does that say about where the real risk of this lab is?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>The first plan: the restricted extract in Region B is refused by the stand-in; the tagged sample, labelled public, goes into the public bucket and is accepted, because a tool enforces the class it is given and cannot judge it. The check catches it from the data (a public dataset that names buildings breaks rule 2). The reference places the extract and the tagged sample in a private bucket in Region A as restricted, and the counts, public, in Region B, kept private until approved. All three cost well under 0.001 SAR a month on the price sheet: the lesson is placement, not price.</p>
+    <p>The rule is the company's own, written for the course; its class names follow the four levels of the national Data Classification Policy, which the policy sets for public entities. Accept any reasoned region for the counts. Do not accept "Region B because it is cheaper" for anything with building codes. Segregation of duties: the platform engineer creates buckets, the data protection officer approves placements. Reference: <code>labs/solutions/4.2/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D4_1.html" rel="prev">← Previous lab</a><a href="D4_3.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"4.2","title":"Place the data","summary":"A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down","minutes":35,"day":4,"unit":"Day 4","session":2,"deck":"../slides/day4.html#lab-4-2","prev":"D4_1.html","next":"D4_3.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

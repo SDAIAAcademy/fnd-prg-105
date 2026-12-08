@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="deck" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 4 · Containers and the cloud · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="day4.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<div class="deck" data-course="Computer Systems and Cloud Essentials for AI Work" data-track="foundations" data-day="Day 4">
+<section class="slide title" id="title" data-auto="title" data-minutes="1" data-label="Welcome" data-n="1">
+  <div class="kicker">SDAIA Academy · Computer Systems and Cloud Essentials for AI Work</div>
+  <h1>Containers and the cloud</h1>
+  <p class="lead mt">Day 4: An image, a region, a role and a bill: the batch job in a capped tenancy</p>
+  <div class="meta"><span class="track">Data &amp; AI Foundations Track</span><span>4 teaching days + capstone day</span><span>4 sessions · 4 labs</span><span>FND-PRG-105</span></div>
+  <aside class="notes"><p>Day 4 moves the tagging job into the capped training tenancy: an image, a region, a role and a bill. Ask: "Who has found a machine or a bucket that nobody remembered creating?"</p><p>Same rhythm: an estimate with the assistant off, the work, a cost, and today every lab ends with a teardown record.</p></aside>
+</section>
+
+<section class="slide" id="agenda" data-auto="agenda" data-minutes="1" data-label="Agenda" data-n="2">
+  <div class="kicker">Today</div>
+  <h2>Containers and the cloud</h2>
+  <div class="agenda"><div class="item"><div><b>Session 1 · Pushing an image to a registry and running it remotely</b><small>An image is the job and its environment; a registry is where the machine fetches it</small></div></div><div class="item"><div><b>Session 2 · Compute, object storage and managed services; regions and residency</b><small>Where the job runs and where its data may live</small></div></div><div class="item"><div><b>Session 3 · Identity, roles and least privilege</b><small>A role that can do exactly what the job needs, and nothing it does not</small></div></div><div class="item"><div><b>Session 4 · Cost basics, idle resources and teardown</b><small>Pricing units, what idle things cost, budgets and the record that nothing is left</small></div></div></div>
+</section>
+
+<section class="slide" id="review-day3" data-lo="LO4" data-minutes="3" data-n="3">
+  <div class="kicker">Review of Day 3</div>
+  <h2>What should the client do next?</h2>
+  <div class="quiz" data-type="single" data-lo="LO4" data-id="review-day3-q1">
+    <p class="lead">The client of the inspection-booking service gets <code>HTTP/1.1 429 Too Many Requests</code> with <code>Retry-After: 4</code> on its third attempt. Its own back-off would wait 0.8 s. What should it do?</p>
+    <div class="opts">
+      <div class="opt" data-why="The server knows its window; the client's guess comes back too early and is refused again" data-k="A">Wait 0.8 s, as its own back-off says</div>
+      <div class="opt" data-ok data-k="B">Wait 4 s, then retry</div>
+      <div class="opt" data-why="Treats a rate limit like a wrong key: a 429 is worth a retry after the wait" data-k="C">Stop and report it as a client error</div>
+      <div class="opt" data-why="More parallel calls add to the refusals the server is already sending" data-k="D">Open a second connection and retry there at once</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Retry-After is the server's own number: for this response it replaces the client's back-off rule.</div>
+  </div>
+  <aside class="notes"><p>Answer: wait 4 s. The scenario is invented. If anyone chose "stop and report", return to the status-class slide of Day 3: 429 is a 4xx that is worth a retry after waiting.</p></aside>
+</section>
+
+<!-- Session 1 -->
+
+<section class="slide section" id="s1" data-auto="section" data-session="1" data-minutes="1" data-n="4">
+  <div class="kicker">Session 1</div>
+  <h1>Pushing an image to a registry and running it remotely</h1>
+  <ul class="bullets outcomes"><li>Complete a container file and keep secrets and data out of the image</li><li>Tell a tag, which can move, from a digest, which cannot</li><li>Push an image and run it on a remote machine under a role</li></ul>
+  <div class="sess-no">01</div>
+</section>
+
+<section class="slide" id="image-what" data-lo="LO5" data-minutes="4" data-n="5" data-session="1">
+  <div class="kicker">What an image is</div>
+  <h2>An image is the job and everything it needs to run, frozen into layers</h2>
+  <div class="flow">
+    <div class="step c-teal"><b>Base</b>an operating system and Python, from a version tag</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>Dependencies</b>what the job imports</div>
+    <div class="arrow">→</div>
+    <div class="step c-purple"><b>Code</b>the job's own files</div>
+  </div>
+  <ul class="bullets mt">
+    <li>A <b>container</b> is an image running: the same files on any machine with an engine</li>
+    <li>The <b>container file</b> lists the steps; FND-PRG-102 wrote one, today we ship it</li>
+  </ul>
+  <aside class="notes"><p>This is a recap: writing a container file from scratch belongs to FND-PRG-102. Today's question is what goes into the image, how it travels and where it runs. Ask: "What in your project folder should never travel with the code?"</p></aside>
+</section>
+
+<section class="slide" id="tag-digest" data-lo="LO5" data-minutes="4" data-n="6" data-session="1">
+  <div class="kicker">Tag and digest</div>
+  <h2>A tag is a name that can move; a digest is a fingerprint of the bytes</h2>
+  <table class="t small">
+    <tr><th>Context of the quote job</th><th>Digest, first 12 characters</th></tr>
+    <tr><td><code>quote job, build 1</code></td><td><code>9a170f4d495c</code></td></tr>
+    <tr><td><code>quote job, build 1 </code> (one more space)</td><td><code>c0cf7e780ed6</code></td></tr>
+  </table>
+  <ul class="bullets mt">
+    <li>Push again under <code>quotes:1</code> and the tag points to the new bytes</li>
+    <li>The digest names exactly what ran: log it, and pin by it when it matters</li>
+  </ul>
+  <p class="caption">SHA-256 of two strings; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>One byte changes the whole digest. A tag such as "latest" or "1" is a convenience; an audit needs the digest. Lab 4.1 pushes the same tag twice and reads the digest from the run log; do not say what happens to the first image.</p></aside>
+</section>
+
+<section class="slide" id="ignore" data-lo="LO5" data-minutes="3" data-n="7" data-session="1">
+  <div class="kicker">What stays out</div>
+  <h2>Everything in the build folder goes into the image unless an ignore file keeps it out</h2>
+  <div class="cols cols-2">
+    <div class="card c-coral"><h4>Never in an image</h4><p class="small mb0">Secrets (<code>.env</code>, keys), data of any class above public, caches, test copies.</p></div>
+    <div class="card c-teal"><h4>How</h4><p class="small mb0">A <code>.containerignore</code> (Docker reads <code>.dockerignore</code>) beside the container file, one pattern per line.</p></div>
+  </div>
+  <div class="callout warn mt"><b>A pushed image is a copy.</b> Anyone who can pull it can read every file in it, and the registry keeps it until someone deletes it.</div>
+  <aside class="notes"><p>Link to Day 3: the key lives in the environment, never in a file that travels. Removing a secret from the folder later does not remove it from an image already pushed: that image must be deleted and the key rotated.</p></aside>
+</section>
+
+<section class="slide" id="run-remote" data-lo="LO5" data-minutes="3" data-n="8" data-session="1">
+  <div class="kicker">Running it remotely</div>
+  <h2>The machine pulls the image from the registry and runs it under a role</h2>
+  <div class="flow">
+    <div class="step c-teal"><b>1 · Build</b>the container file into an image</div>
+    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · Push</b>to the tenancy's registry</div>
+    <div class="arrow frag" data-frag="c">→</div><div class="step c-purple frag" data-frag="c"><b>3 · Run</b>a machine pulls it and starts it with its role</div>
+    <div class="arrow frag" data-frag="d">→</div><div class="step c-coral frag" data-frag="d"><b>4 · Log</b>the digest, the exit code, the seconds</div>
+  </div>
+  <div class="callout tip mt frag" data-frag="d"><b>Takeaway.</b> The machine runs what was pushed, not what is in your folder now.</div>
+  <aside class="notes"><p>Press once per step. In the labs the stand-in tenancy plays the registry and the machine on your laptop; the training tenancy does the same with real ones, and your trainer's sheet gives its names. No container engine is needed for any assessed step.</p></aside>
+</section>
+
+<section class="slide" id="registry-cost" data-lo="LO5 LO6" data-minutes="2" data-n="9" data-session="1">
+  <div class="kicker">What an image costs</div>
+  <h2>A registry bills by the GiB-month, for every image it keeps</h2>
+  <table class="t small">
+    <tr><th>Image</th><th class="num">A month in the registry, SAR</th></tr>
+    <tr><td>50 MiB</td><td class="num">0.0195</td></tr>
+    <tr><td>500 MiB</td><td class="num">0.1953</td></tr>
+    <tr><td>2 GiB</td><td class="num">0.80</td></tr>
+  </table>
+  <p class="caption">The course's training price sheet, 0.40 SAR per GiB-month; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>Small per image, but registries keep every build unless someone cleans up: a nightly build of a 2 GiB image is 30 images a month. The price sheet is illustrative, not any provider's.</p></aside>
+</section>
+
+<section class="slide" id="check-image" data-lo="LO5" data-minutes="3" data-n="10" data-session="1">
+  <div class="kicker">Checkpoint</div>
+  <h2>What do you tell the auditor?</h2>
+  <div class="quiz" data-type="single" data-lo="LO5" data-id="check-image-q1">
+    <p class="lead">The quote job ran last Tuesday from <code>quotes:1</code>. Since then the team pushed <code>quotes:1</code> twice more. An auditor asks which code produced Tuesday's letters. What answers it?</p>
+    <div class="opts">
+      <div class="opt" data-why="The tag has moved twice since Tuesday: it names today's image" data-k="A">The image tagged <code>quotes:1</code> in the registry today</div>
+      <div class="opt" data-why="The folder has changed too, and the machine never ran the folder" data-k="B">The job's folder on the developer's laptop</div>
+      <div class="opt" data-why="A build date says when, not which bytes; two builds on one day share it" data-k="C">The newest image built before Tuesday</div>
+      <div class="opt" data-ok data-k="D">The digest written in Tuesday's run log</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Only the digest names the exact bytes that ran, and only the run log recorded it at the time.</div>
+  </div>
+  <aside class="notes"><p>Answer: the digest in the run log. The scenario is invented. Follow-up: what if the old images were deleted? Then the digest says what ran but the bytes are gone: keep images as long as their outputs may be questioned.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-4-1" data-auto="lab" data-lab="4.1" data-label="Lab 4.1" data-n="11" data-session="1">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 4.1 · 35 min</div><h2>Package the job</h2><p class="lead small">A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record</p><a class="nb" href="../labs/D4_1.html">D4_1.html</a></div><ul class="checklist"><li>Estimate the image's size and its monthly cost, AI off <span class="min">5 min</span></li><li>Complete the container file and push the job as it is <span class="min">8 min</span></li><li>Write the ignore file, push again and watch the tag move <span class="min">8 min</span></li><li>Run the image on a machine; read the digest <span class="min">7 min</span></li><li>Tear down, record and price <span class="min">7 min</span></li><li class="stretch">✱ Stretch: Build the same container file with Podman or Docker and run tag_job.py --self-test inside it</li></ul></div>
+  <aside class="notes"><p>Everyone starts with <code>uv run python prepare.py</code>, which empties the stand-in tenancy: no one depends on another lab. Let them push the folder as it is before they write the ignore file; the inspection is the lesson.</p><p>On the training tenancy, use the sheet's registry and machine names; the teardown record is the tenancy's own list of deletions.</p></aside>
+</section>
+
+<!-- Session 2 -->
+
+<section class="slide section" id="s2" data-auto="section" data-session="2" data-minutes="1" data-n="12">
+  <div class="kicker">Session 2</div>
+  <h1>Compute, object storage and managed services; regions and residency</h1>
+  <ul class="bullets outcomes"><li>Contrast a virtual machine, object storage and a managed service</li><li>Treat classification and residency as inputs to placement</li><li>Split the duties of provider and customer</li></ul>
+  <div class="sess-no">02</div>
+</section>
+
+<section class="slide" id="three-primitives" data-lo="LO5" data-minutes="4" data-n="13" data-session="2">
+  <div class="kicker">Cloud primitives</div>
+  <h2>Compute, storage and managed services differ in what you look after</h2>
+  <table class="t small">
+    <tr><th>Primitive</th><th>You get</th><th>You still look after</th></tr>
+    <tr><td>Virtual machine</td><td>processors, memory, a disk, by the second</td><td>the system, its updates, turning it off</td></tr>
+    <tr><td>Object storage</td><td>buckets of objects, by the GiB-month</td><td>who may read, where it is, how long it stays</td></tr>
+    <tr><td>Managed service</td><td>a database, a queue, a model endpoint</td><td>your data in it, access, the bill</td></tr>
+  </table>
+  <aside class="notes"><p>The further down the table, the less you operate and the more you trust the provider. Every row still bills, and every row still needs a decision about who may reach the data.</p></aside>
+</section>
+
+<section class="slide" id="object-storage" data-lo="LO5" data-minutes="3" data-n="14" data-session="2">
+  <div class="kicker">Object storage</div>
+  <h2>A bucket holds objects by key; a prefix is only the start of a key</h2>
+  <pre class="code" data-file="keys"><code class="language-text">quotes-a/open/Q-000102.json
+quotes-a/open/Q-000103.json
+quotes-a/letters/Q-000102.txt</code></pre>
+  <ul class="bullets mt">
+    <li>No folders: <code>open/</code> is a prefix that roles and lists can target</li>
+    <li>Billed by the bytes kept per month and by the number of requests</li>
+  </ul>
+  <aside class="notes"><p>Prefixes matter in session 3: a role can be allowed one prefix and nothing else. Object storage is not a disk: a job reads and writes whole objects.</p></aside>
+</section>
+
+<section class="slide" id="regions" data-lo="LO5" data-minutes="4" data-n="15" data-session="2">
+  <div class="kicker">Regions</div>
+  <h2>A region is where the data physically sits, and the price differs by region</h2>
+  <table class="t small">
+    <tr><th>The inspection-photo archive, 40 GiB</th><th class="num">SAR</th></tr>
+    <tr><td>a month in Region A (in the Kingdom)</td><td class="num">3.60</td></tr>
+    <tr><td>a month in Region B (outside the Kingdom)</td><td class="num">3.06</td></tr>
+    <tr><td>copying it out of its region once</td><td class="num">14.00</td></tr>
+  </table>
+  <p class="caption">The course's training price sheet; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>The cheaper region is cheaper by 15% here, and a copy out costs nearly four months of storage in Region A. Region is chosen from the data's class first and the price second: the next slide.</p></aside>
+</section>
+
+<section class="slide" id="classification" data-lo="LO5" data-minutes="4" data-n="16" data-session="2">
+  <div class="kicker">Classification as an input</div>
+  <h2>The data's class decides where a job may run, before the price does</h2>
+  <div class="cols cols-2">
+    <ul class="bullets">
+      <li>The national Data Classification Policy has four levels: <b>Top Secret, Secret, Restricted, Public</b></li>
+      <li>Data that mixes levels takes the highest of them (its Principle 4)</li>
+      <li>It is written for public entities</li>
+    </ul>
+    <div class="card c-teal"><h4>In the case</h4><p class="small mb0">The company, a private contractor, adopted the four names by its own rule: notes with building access codes are restricted and stay in Region A.</p></div>
+  </div>
+  <p class="caption">National Data Management Office: Data Classification Policy (in course sources). The company's rule is the course's own.</p>
+  <aside class="notes"><p>Keep the two apart: the national policy and its levels are real and apply to public entities; the placement rule of the lift company is written for this course. Ask: a file of 60,000 notes where 12% hold an access code: which class? The highest: restricted.</p></aside>
+</section>
+
+<section class="slide" id="residency" data-lo="LO5" data-minutes="3" data-n="17" data-session="2">
+  <div class="kicker">Residency</div>
+  <h2>Personal data outside the Kingdom is a question for the data protection officer first</h2>
+  <ul class="bullets">
+    <li>The Personal Data Protection Law and its Regulation on Personal Data Transfer Outside the Kingdom govern such transfers</li>
+    <li>A pseudonym the company can link to a person, such as a technician code, may still be personal data</li>
+    <li>Ask before the placement, not after the bill</li>
+  </ul>
+  <p class="caption">Both texts are in the course sources; read them there, not in a summary.</p>
+  <aside class="notes"><p>Do not give legal conclusions on this slide. The participant's job is to recognise the question and route it to the data protection officer, with the dataset and the region. In lab 4.2 the rule keeps restricted data in Region A, so the question does not arise for it.</p></aside>
+</section>
+
+<section class="slide" id="shared-responsibility" data-lo="LO5" data-minutes="3" data-n="18" data-session="2">
+  <div class="kicker">Shared responsibility</div>
+  <h2>The provider secures the cloud; the customer secures what it puts in it</h2>
+  <div class="cols cols-2">
+    <div class="card c-cyan"><h4>The provider</h4><p class="small mb0">Buildings, hardware, the network between regions, the service software it runs.</p></div>
+    <div class="card c-coral"><h4>The company</h4><p class="small mb0">Its data and its class, who may reach it, its keys, the region it chose, what it leaves running.</p></div>
+  </div>
+  <aside class="notes"><p>The split moves with the primitive: on a virtual machine the company also patches the system; on a managed service it does not. A public bucket is never the provider's fault.</p></aside>
+</section>
+
+<section class="slide" id="check-place" data-lo="LO5" data-minutes="3" data-n="19" data-session="2">
+  <div class="kicker">Checkpoint</div>
+  <h2>Where may this dataset go?</h2>
+  <div class="quiz" data-type="single" data-lo="LO5" data-id="check-place-q1">
+    <p class="lead">Under the lift company's rule, a file of 9,000 inspection results names one building per row; 300 rows also hold an access code. Region B is 15% cheaper. Where may it be stored?</p>
+    <div class="opts">
+      <div class="opt" data-ok data-k="A">Region A, private bucket: it is restricted as a whole</div>
+      <div class="opt" data-why="Splits by row: a dataset that mixes levels takes the highest" data-k="B">Region B for the 8,700 rows without a code</div>
+      <div class="opt" data-why="Lets price decide what the class decides" data-k="C">Region B, since the saving is 15%</div>
+      <div class="opt" data-why="A public bucket is ruled out for restricted data, whatever the region" data-k="D">Region A, in the public bucket that is shared with clients</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Rows naming buildings are restricted, codes or not, and restricted data stays in Region A in a private bucket.</div>
+  </div>
+  <aside class="notes"><p>Answer: Region A, private. The scenario is invented and parallel to lab 4.2, not one of its datasets. Splitting the file is a real option only if the split files are classified, approved and placed one by one.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-4-2" data-auto="lab" data-lab="4.2" data-label="Lab 4.2" data-n="20" data-session="2">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 4.2 · 35 min</div><h2>Place the data</h2><p class="lead small">A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down</p><a class="nb" href="../labs/D4_2.html">D4_2.html</a></div><ul class="checklist"><li>Classify three datasets and pick regions, AI off <span class="min">5 min</span></li><li>Read the placement rule and the starting plan <span class="min">5 min</span></li><li>Run the plan, read the refusals and fix it <span class="min">10 min</span></li><li>Record each placement and why <span class="min">8 min</span></li><li>Price the placements, tear down and record <span class="min">7 min</span></li><li class="stretch">✱ Stretch: Price a monthly copy of the public counts to Region B, transfer included</li></ul></div>
+  <aside class="notes"><p>AI off for the classification, and no dataset is pasted into an assistant. The first plan has one refusal and one wrong acceptance: let them find the second themselves ("did the tool check the class, or only apply it?").</p><p>Every placement names the data protection officer as approver; the platform engineer creates buckets.</p></aside>
+</section>
+
+<!-- Session 3 -->
+
+<section class="slide section" id="s3" data-auto="section" data-session="3" data-minutes="1" data-n="21">
+  <div class="kicker">Session 3</div>
+  <h1>Identity, roles and least privilege</h1>
+  <ul class="bullets outcomes"><li>Read a policy: principal, action, resource, effect</li><li>Write a minimal policy and test it in simulation</li><li>Protect keys and split duties between people and roles</li></ul>
+  <div class="sess-no">03</div>
+</section>
+
+<section class="slide" id="principals" data-lo="LO5" data-minutes="4" data-n="22" data-session="3">
+  <div class="kicker">Identity</div>
+  <h2>Every call is made by a principal, and a role says what that principal may do</h2>
+  <div class="flow">
+    <div class="step c-teal"><b>Principal</b>a person or a machine</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>Role</b>given to the principal</div>
+    <div class="arrow">→</div>
+    <div class="step c-purple"><b>Policy</b>statements of effect, action, resource</div>
+  </div>
+  <p class="mt">A machine running the job takes the job's role: the job itself holds no key.</p>
+  <aside class="notes"><p>In lab 4.1 the machine already had a role, written by the platform engineer. Today's question is whether that role was right.</p></aside>
+</section>
+
+<section class="slide" id="policy-anatomy" data-lo="LO5" data-minutes="4" data-n="23" data-session="3">
+  <div class="kicker">A policy</div>
+  <h2>A statement allows or denies actions on resources</h2>
+  <pre class="code" data-file="quote-role.json"><code class="language-json"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;statements&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;effect&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;allow&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;actions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;object:get&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;object:list&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;resources&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;quotes-a/open/*&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;effect&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;allow&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;actions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;object:put&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;resources&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;quotes-a/letters/*&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;effect&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;deny&quot;</span><span class="hljs-punctuation">,</span>  <span class="hljs-attr">&quot;actions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;object:delete&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;resources&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;quotes-a/*&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre>
+  <aside class="notes"><p>The quote job's role, a parallel example: it reads open quotes and writes letters. The syntax is the stand-in tenancy's; every real tenancy has its own, with the same three parts.</p></aside>
+</section>
+
+<section class="slide" id="evaluation" data-lo="LO5" data-minutes="4" data-n="24" data-session="3">
+  <div class="kicker">How it is decided</div>
+  <h2>Deny by default; an explicit deny beats any allow</h2>
+  <table class="t small">
+    <tr><th>Action</th><th>Resource</th><th>Decision</th></tr>
+    <tr><td>object:get</td><td>quotes-a/open/Q-000102.json</td><td>allow</td></tr>
+    <tr><td>object:put</td><td>quotes-a/open/Q-000102.json</td><td>deny</td></tr>
+    <tr><td>object:put</td><td>quotes-a/letters/Q-000102.txt</td><td>allow</td></tr>
+    <tr><td>object:delete</td><td>quotes-a/letters/Q-000102.txt</td><td>deny</td></tr>
+    <tr><td>object:get</td><td>lift-notes-a/notes/part-000.jsonl</td><td>deny</td></tr>
+  </table>
+  <p class="caption">The quote job's role evaluated by the stand-in's rule; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>Walk each row: which statement matched? The second row matches no allow (the put is on open/, not letters/). The last row is another team's bucket: nothing allows it, so it is denied without any deny statement.</p></aside>
+</section>
+
+<section class="slide" id="least-privilege" data-lo="LO5" data-minutes="4" data-n="25" data-session="3">
+  <div class="kicker">Least privilege</div>
+  <h2>Grant the narrowest action on the narrowest resource that lets the job finish</h2>
+  <div class="cols cols-2">
+    <div class="card c-coral"><h4>Too wide</h4><p class="small mb0"><code>"actions": ["*"], "resources": ["*"]</code>: one bug or one stolen role reaches every bucket and every action.</p></div>
+    <div class="card c-teal"><h4>Narrow</h4><p class="small mb0">One statement per need, on a prefix: what the job reads, what it writes, and nothing it never does.</p></div>
+  </div>
+  <div class="callout warn mt"><b>The usual path.</b> A wide role "to get it working", never narrowed afterwards.</div>
+  <aside class="notes"><p>Ask: what is the worst a wide role allows the quote job to do? Read every bucket, delete the open quotes, change its own role. Least privilege limits the damage of mistakes, not only of attacks.</p></aside>
+</section>
+
+<section class="slide" id="simulate" data-lo="LO5" data-minutes="3" data-n="26" data-session="3">
+  <div class="kicker">Test before attaching</div>
+  <h2>Simulate a policy against what must be allowed and what must be denied</h2>
+  <ul class="bullets">
+    <li>Must allow: each need of the job, one test each</li>
+    <li>Must deny: deleting input, other teams' buckets, changing roles</li>
+    <li>Then run the job: a denial in the log names what is missing, or what the job should not do</li>
+  </ul>
+  <aside class="notes"><p>Most tenancies offer a policy simulator; the stand-in's is <code>liftcloud simulate</code>. A denial is information: decide whether the policy or the job is wrong before you widen anything.</p></aside>
+</section>
+
+<section class="slide" id="keys-roles" data-lo="LO5" data-minutes="3" data-n="27" data-session="3">
+  <div class="kicker">Keys</div>
+  <h2>Machines get roles; people's keys live in a secret store and are rotated</h2>
+  <ul class="bullets">
+    <li>No key in an image, a log or a chat</li>
+    <li>A leaked key is rotated first, then the history cleaned (FND-PRG-102)</li>
+    <li>The company's rule for assistants: only Public data goes into a generative AI tool</li>
+  </ul>
+  <aside class="notes"><p>The role on the machine replaces a stored key for the job. Keys remain for people and for systems outside the tenancy: they belong in the tenancy's secret store with an owner and an expiry.</p></aside>
+</section>
+
+<section class="slide" id="segregation" data-lo="LO5" data-minutes="4" data-n="28" data-session="3">
+  <div class="kicker">Segregation of duties</div>
+  <h2>The one who writes a role is not the one who approves the data, and the job changes neither</h2>
+  <table class="t small">
+    <tr><th>Role</th><th>Does</th><th>Never does</th></tr>
+    <tr><td>Platform engineer</td><td>writes roles, creates buckets, runs retention</td><td>approves placements</td></tr>
+    <tr><td>Data protection officer</td><td>classifies, approves placements</td><td>writes roles</td></tr>
+    <tr><td>The job's role</td><td>reads input, writes output</td><td>deletes data, changes any role</td></tr>
+    <tr><td>Finance analyst</td><td>reads the meter, sets budgets</td><td>creates resources</td></tr>
+  </table>
+  <aside class="notes"><p>Principle 5 of the national Data Classification Policy is segregation of duties for classification work; the split in this table is the company's own. Ask who should delete last month's input: the platform engineer under a retention rule, never the job.</p></aside>
+</section>
+
+<section class="slide" id="check-role" data-lo="LO5" data-minutes="3" data-n="29" data-session="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>The job was denied. What now?</h2>
+  <div class="quiz" data-type="single" data-lo="LO5" data-id="check-role-q1">
+    <p class="lead">The quote job, under the role on the policy slide, ends with "denied: object:delete on quotes-a/open/Q-000102.json" after writing every letter. What is the right next step?</p>
+    <div class="opts">
+      <div class="opt" data-why="Widens the role to hide a step the job should not take" data-k="A">Add object:delete on <code>quotes-a/*</code> to the role</div>
+      <div class="opt" data-why="Removes the role's protection and the evidence of what the job tried" data-k="B">Run the job with the wide first-draft role</div>
+      <div class="opt" data-ok data-k="C">Remove the delete from the job; old quotes go by a retention rule run under another role</div>
+      <div class="opt" data-why="The explicit deny exists on purpose; removing it is widening by another name" data-k="D">Delete the deny statement so the allow applies</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> The denial shows the job doing something it should not: fix the job, and leave deletion to the data owner's rule and role.</div>
+  </div>
+  <aside class="notes"><p>Answer: fix the job. The scenario is the parallel quote job, not lab 4.3. A denial is the policy working. Only when a denied action is a real need does the policy change, and then by one narrow statement.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-4-3" data-auto="lab" data-lab="4.3" data-label="Lab 4.3" data-n="30" data-session="3">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 4.3 · 30 min</div><h2>A role with only what the job needs</h2><p class="lead small">A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record</p><a class="nb" href="../labs/D4_3.html">D4_3.html</a></div><ul class="checklist"><li>List the actions the job needs, AI off <span class="min">4 min</span></li><li>Simulate the wide policy against the tests <span class="min">4 min</span></li><li>Write the minimal policy and add the tests it must pass <span class="min">10 min</span></li><li>Run the job with the role and read the denial <span class="min">7 min</span></li><li>Tear down, record and price the runs <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Add an explicit deny that would survive a later wide allow</li></ul></div>
+  <aside class="notes"><p>The list of needs is AI off and comes before anyone opens a policy. When the job is denied, ask "policy or job?" before anyone edits a file. The check refuses wildcard actions and whole-bucket resources.</p><p>Anyone stuck on the JSON can simulate one statement at a time.</p></aside>
+</section>
+
+<!-- Session 4 -->
+
+<section class="slide section" id="s4" data-auto="section" data-session="4" data-minutes="1" data-n="31">
+  <div class="kicker">Session 4</div>
+  <h1>Cost basics, idle resources and teardown</h1>
+  <ul class="bullets outcomes"><li>Price compute, storage, transfer and tokens in their units</li><li>Find and price idle resources</li><li>Write a teardown record and a budget guard</li></ul>
+  <div class="sess-no">04</div>
+</section>
+
+<section class="slide" id="pricing-units" data-lo="LO5 LO6" data-minutes="3" data-n="32" data-session="4">
+  <div class="kicker">Pricing units</div>
+  <h2>Each resource is billed in its own unit</h2>
+  <table class="t small">
+    <tr><th>Resource</th><th>Unit on the training price sheet</th></tr>
+    <tr><td>Compute</td><td>per hour, billed by the second, one-minute minimum</td></tr>
+    <tr><td>Disks and object storage</td><td>per GiB-month</td></tr>
+    <tr><td>Requests</td><td>per 1,000 puts or gets</td></tr>
+    <tr><td>Transfer out of a region</td><td>per GiB</td></tr>
+    <tr><td>A hosted model</td><td>per 1,000 tokens in, and per 1,000 out</td></tr>
+  </table>
+  <aside class="notes"><p>Every real price list has its own numbers and terms; the units are the durable part. The capstone's sizing note prices each of these that it uses.</p></aside>
+</section>
+
+<section class="slide" id="minimum" data-lo="LO6" data-minutes="3" data-n="33" data-session="4">
+  <div class="kicker">Small jobs</div>
+  <h2>Under the minimum, a faster job costs the same</h2>
+  <table class="t small">
+    <tr><th>An s2 run of</th><th class="num">SAR</th></tr>
+    <tr><td>90 s</td><td class="num">0.0050</td></tr>
+    <tr><td>20 s</td><td class="num">0.0033</td></tr>
+  </table>
+  <p class="caption">The course's training price sheet, 0.20 SAR an hour and a 60 s minimum; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>A 20 s run pays for 60. Speeding up a short job saves nothing; batching several short jobs into one machine's minute does. The capstone's gap analysis often finds this.</p></aside>
+</section>
+
+<section class="slide" id="idle" data-lo="LO5 LO6" data-minutes="3" data-n="34" data-session="4">
+  <div class="kicker">Idle resources</div>
+  <h2>What is left running costs more than what runs</h2>
+  <div class="cols cols-2">
+    <div class="card c-coral"><h4>An accelerator machine forgotten</h4><p class="small mb0">A g1 left from a Thursday evening run to Sunday morning, 60 hours: <b>240.00 SAR</b>. A month: 2,920.00 SAR.</p></div>
+    <div class="card c-teal"><h4>The usual leftovers</h4><p class="small mb0">Stopped jobs with machines still on, unattached disks, old images, buckets of exports nobody owns.</p></div>
+  </div>
+  <p class="caption">The course's training price sheet, g1 at 4.00 SAR an hour; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>An inventory sorted by "per month if left" is the quickest audit. Lab 4.4 starts from an inventory with leftovers in it; do not name them.</p></aside>
+</section>
+
+<section class="slide" id="budgets" data-lo="LO5 LO6" data-minutes="3" data-n="35" data-session="4">
+  <div class="kicker">Budgets</div>
+  <h2>An alert tells you, a cap stops the tenancy, a guard stops a run before it starts</h2>
+  <div class="cols cols-3">
+    <div class="card c-cyan"><h4>Alert</h4><p class="small mb0">A message at a share of the budget; nothing stops.</p></div>
+    <div class="card c-coral"><h4>Cap</h4><p class="small mb0">The tenancy refuses new resources past it.</p></div>
+    <div class="card c-teal"><h4>Guard</h4><p class="small mb0">Your job checks spent plus its estimate first.</p></div>
+  </div>
+  <div class="callout note mt"><b>Spent stays spent.</b> Deleting a resource stops its cost; it does not refund what it already cost.</div>
+  <aside class="notes"><p>The finance analyst sets the budget; the job's guard reads the meter. Ask: why should the guard count resources that are already deleted?</p></aside>
+</section>
+
+<section class="slide" id="teardown" data-lo="LO5" data-minutes="3" data-n="36" data-session="4">
+  <div class="kicker">Teardown</div>
+  <h2>A teardown record shows what was deleted, what it cost and that nothing remains</h2>
+  <pre class="code" data-file="teardown.json"><code class="language-json"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;deleted&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;quote-vm&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;vm&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;hours&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.031</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;cost_sar&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.0062</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> ...<span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;remaining&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;total_cost_sar&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.0071</span><span class="hljs-punctuation">}</span></code></pre>
+  <ul class="bullets mt">
+    <li>Then look again: an empty inventory is the proof, not the command</li>
+    <li>The course's pass rule asks for one for every cloud lab</li>
+  </ul>
+  <aside class="notes"><p>The record shown is an illustration in the stand-in's format, not a lab's output. On the training tenancy the record is its own deletion list plus a screenshot or export of the empty inventory.</p></aside>
+</section>
+
+<section class="slide" id="tokens" data-lo="LO6" data-minutes="2" data-n="37" data-session="4">
+  <div class="kicker">Towards the capstone</div>
+  <h2>A hosted model bills tokens; a model you run bills machine time</h2>
+  <p class="lead">3,000 quotes summarised by a hosted model, 250 tokens in and 20 out each: <b>1.86 SAR</b> on the training price sheet.</p>
+  <p class="caption">The course's training price sheet; <code>labs/_tools/slide_examples.py day4</code>.</p>
+  <aside class="notes"><p>The capstone runs a small open-weight model on a machine of the tenancy and compares its measured cost with this kind of figure. Do not estimate the capstone here.</p></aside>
+</section>
+
+<section class="slide" id="check-cost" data-lo="LO6" data-minutes="3" data-n="38" data-session="4">
+  <div class="kicker">Checkpoint</div>
+  <h2>Where does the money go?</h2>
+  <div class="quiz" data-type="single" data-lo="LO5 LO6" data-id="check-cost-q1">
+    <p class="lead">The quote job runs 40 s a night on an s2 (one-minute minimum, 0.20 SAR an hour). Beside it, an s4 in Region A (0.40 SAR an hour) has been idle for a month. Which is the larger monthly cost?</p>
+    <div class="opts">
+      <div class="opt" data-why="30 minimums of 60 s on an s2 is 0.10 SAR a month" data-k="A">The quote job, because it runs every night</div>
+      <div class="opt" data-ok data-k="B">The idle s4, by more than two thousand times</div>
+      <div class="opt" data-why="Both are compute billed by the hour; idle time is billed like busy time" data-k="C">Neither: an idle machine is not billed</div>
+      <div class="opt" data-why="The minimum raises the job's cost to 0.10 SAR, still tiny beside 292 SAR" data-k="D">They are about the same once the minimum is counted</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> The job: 30 x 60 s at 0.20 an hour = 0.10 SAR. The idle s4: 730 h x 0.40 = 292 SAR, about 2,900 times more.</div>
+  </div>
+  <aside class="notes"><p>Answer: the idle s4. The scenario is invented and differs from lab 4.4's leftovers. The arithmetic is the estimation check's kind: practise it aloud.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-4-4" data-auto="lab" data-lab="4.4" data-label="Lab 4.4" data-n="39" data-session="4">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 4.4 · 35 min</div><h2>Run, price and tear down</h2><p class="lead small">A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing</p><a class="nb" href="../labs/D4_4.html">D4_4.html</a></div><ul class="checklist"><li>Estimate the night's cost and the leftovers' monthly cost, AI off <span class="min">5 min</span></li><li>Find and price the idle leftovers <span class="min">8 min</span></li><li>Run the night end to end under the budget guard <span class="min">10 min</span></li><li>Tear down everything and record <span class="min">7 min</span></li><li>Price the night from the meter and open your capstone sizing note <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Set the guard from the tenancy's cap and show it stopping a run</li></ul></div>
+  <aside class="notes"><p>The estimate comes before anyone opens the inventory. Deleting another project's machine needs its owner's confirmation: accept "confirm, then delete" with named roles in <code>leftovers.json</code>.</p><p>The last step opens the capstone sizing note: insist that it is written before any capstone run.</p></aside>
+</section>
+
+<section class="slide" id="wrap-up" data-minutes="2" data-n="40" data-session="4">
+  <div class="kicker">Day 4</div>
+  <h2>Three things to keep</h2>
+  <div class="cols cols-3">
+    <div class="card c-teal"><h4>By digest</h4><p class="small mb0">An image holds only what the job needs; the run log names the digest that ran.</p></div>
+    <div class="card c-cyan"><h4>Class first</h4><p class="small mb0">The data's class decides the region and the bucket; the role allows only what the job does.</p></div>
+    <div class="card c-coral"><h4>Nothing left</h4><p class="small mb0">Price what runs, find what idles, and end with an empty inventory and a record.</p></div>
+  </div>
+  <aside class="notes"><p>Ask for the leftovers' monthly cost from lab 4.4 and the night's cost. The ratio is the day's lesson.</p></aside>
+</section>
+
+<section class="slide dark" id="next" data-minutes="2" data-n="41" data-session="4">
+  <div class="kicker">Before the capstone day</div>
+  <h2>Two hours of guided preparation</h2>
+  <ul class="bullets">
+    <li>Finish any Day 4 lab whose check does not say PASS, with its teardown record</li>
+    <li>Read <code>capstone/BRIEF.md</code>; measure a sample with <code>run_batch.py --limit 50</code> and draft <code>sizing_note.md</code></li>
+    <li>Commit the sizing note before any full run: the timestamps are inspected</li>
+  </ul>
+  <aside class="notes"><p>The capstone day opens with the supervised estimation check, AI off: no notes, a calculator allowed. Participants without a runtime can rehearse with the stand-in, and say so in the note. The model file is about 1.2 MB.</p></aside>
+</section>
+</div>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"deck":{"id":"day4","kind":"day","day":4,"label":"Day 4","title":"Containers and the cloud","prev":"day3.html","next":"capstone.html","md":"day4.md","alt":{}},"sessions":[{"n":1,"label":"Session 1","title":"Pushing an image to a registry and running it remotely","slide":"s1","outcomes":["Complete a container file and keep secrets and data out of the image","Tell a tag, which can move, from a digest, which cannot","Push an image and run it on a remote machine under a role"],"minutes":60,"lab":{"id":"4.1","title":"Package the job","minutes":35,"href":"../labs/D4_1.html"}},{"n":2,"label":"Session 2","title":"Compute, object storage and managed services; regions and residency","slide":"s2","outcomes":["Contrast a virtual machine, object storage and a managed service","Treat classification and residency as inputs to placement","Split the duties of provider and customer"],"minutes":60,"lab":{"id":"4.2","title":"Place the data","minutes":35,"href":"../labs/D4_2.html"}},{"n":3,"label":"Session 3","title":"Identity, roles and least privilege","slide":"s3","outcomes":["Read a policy: principal, action, resource, effect","Write a minimal policy and test it in simulation","Protect keys and split duties between people and roles"],"minutes":60,"lab":{"id":"4.3","title":"A role with only what the job needs","minutes":30,"href":"../labs/D4_3.html"}},{"n":4,"label":"Session 4","title":"Cost basics, idle resources and teardown","slide":"s4","outcomes":["Price compute, storage, transfer and tokens in their units","Find and price idle resources","Write a teardown record and a budget guard"],"minutes":60,"lab":{"id":"4.4","title":"Run, price and tear down","minutes":35,"href":"../labs/D4_4.html"}}],"slides":[{"id":"title","n":1,"title":"Containers and the cloud","kind":"title","session":0,"hash":"0101538f","md":"#### [day4#title] Containers and the cloud\n\n*SDAIA Academy · Computer Systems and Cloud Essentials for AI Work*\n\nDay 4: An image, a region, a role and a bill: the batch job in a capped tenancy\n\nData & AI Foundations Track · 4 teaching days + capstone day · 4 sessions · 4 labs · FND-PRG-105","notes":"Day 4 moves the tagging job into the capped training tenancy: an image, a region, a role and a bill. Ask: \"Who has found a machine or a bucket that nobody remembered creating?\"\n\nSame rhythm: an estimate with the assistant off, the work, a cost, and today every lab ends with a teardown record.","minutes":1,"lo":[]},{"id":"agenda","n":2,"title":"Containers and the cloud","kind":"content","session":0,"hash":"81785453","md":"#### [day4#agenda] Containers and the cloud\n\n*Today*\n\n- **Session 1 · Pushing an image to a registry and running it remotely**: An image is the job and its environment; a registry is where the machine fetches it\n- **Session 2 · Compute, object storage and managed services; regions and residency**: Where the job runs and where its data may live\n- **Session 3 · Identity, roles and least privilege**: A role that can do exactly what the job needs, and nothing it does not\n- **Session 4 · Cost basics, idle resources and teardown**: Pricing units, what idle things cost, budgets and the record that nothing is left","notes":"","minutes":1,"lo":[]},{"id":"review-day3","n":3,"title":"What should the client do next?","kind":"quiz","session":0,"hash":"d73f4a01","md":"#### [day4#review-day3] What should the client do next?\n\n*Review of Day 3*\n\n**Question:** The client of the inspection-booking service gets `HTTP/1.1 429 Too Many Requests` with `Retry-After: 4` on its third attempt. Its own back-off would wait 0.8 s. What should it do?\n\n- A. Wait 0.8 s, as its own back-off says\n- B. Wait 4 s, then retry\n- C. Stop and report it as a client error\n- D. Open a second connection and retry there at once","notes":"Answer: wait 4 s. The scenario is invented. If anyone chose \"stop and report\", return to the status-class slide of Day 3: 429 is a 4xx that is worth a retry after waiting.","minutes":3,"lo":["LO4"]},{"id":"s1","n":4,"title":"Pushing an image to a registry and running it remotely","kind":"section","session":1,"hash":"8eec71e8","md":"#### [day4#s1] Pushing an image to a registry and running it remotely\n\n*Session 1*\n\n- Complete a container file and keep secrets and data out of the image\n- Tell a tag, which can move, from a digest, which cannot\n- Push an image and run it on a remote machine under a role","notes":"","minutes":1,"lo":["LO5"]},{"id":"image-what","n":5,"title":"An image is the job and everything it needs to run, frozen into layers","kind":"content","session":1,"hash":"b33fca75","md":"#### [day4#image-what] An image is the job and everything it needs to run, frozen into layers\n\n*What an image is*\n\n1. **Base** an operating system and Python, from a version tag\n2. **Dependencies** what the job imports\n3. **Code** the job's own files\n\n- A **container** is an image running: the same files on any machine with an engine\n- The **container file** lists the steps; FND-PRG-102 wrote one, today we ship it","notes":"This is a recap: writing a container file from scratch belongs to FND-PRG-102. Today's question is what goes into the image, how it travels and where it runs. Ask: \"What in your project folder should never travel with the code?\"","minutes":4,"lo":["LO5"]},{"id":"tag-digest","n":6,"title":"A tag is a name that can move; a digest is a fingerprint of the bytes","kind":"content","session":1,"hash":"3d040407","md":"#### [day4#tag-digest] A tag is a name that can move; a digest is a fingerprint of the bytes\n\n*Tag and digest*\n\n| Context of the quote job | Digest, first 12 characters |\n| --- | --- |\n| `quote job, build 1` | `9a170f4d495c` |\n| `quote job, build 1 ` (one more space) | `c0cf7e780ed6` |\n\n- Push again under `quotes:1` and the tag points to the new bytes\n- The digest names exactly what ran: log it, and pin by it when it matters\n\nSHA-256 of two strings; `labs/_tools/slide_examples.py day4`.","notes":"One byte changes the whole digest. A tag such as \"latest\" or \"1\" is a convenience; an audit needs the digest. Lab 4.1 pushes the same tag twice and reads the digest from the run log; do not say what happens to the first image.","minutes":4,"lo":["LO5"]},{"id":"ignore","n":7,"title":"Everything in the build folder goes into the image unless an ignore file keeps it out","kind":"content","session":1,"hash":"4ef9b5f9","md":"#### [day4#ignore] Everything in the build folder goes into the image unless an ignore file keeps it out\n\n*What stays out*\n\n- **Never in an image.** Secrets (`.env`, keys), data of any class above public, caches, test copies.\n- **How.** A `.containerignore` (Docker reads `.dockerignore`) beside the container file, one pattern per line.\n\n> **A pushed image is a copy.** Anyone who can pull it can read every file in it, and the registry keeps it until someone deletes it.","notes":"Link to Day 3: the key lives in the environment, never in a file that travels. Removing a secret from the folder later does not remove it from an image already pushed: that image must be deleted and the key rotated.","minutes":3,"lo":["LO5"]},{"id":"run-remote","n":8,"title":"The machine pulls the image from the registry and runs it under a role","kind":"content","session":1,"hash":"90512a84","md":"#### [day4#run-remote] The machine pulls the image from the registry and runs it under a role\n\n*Running it remotely*\n\n1. **1 · Build** the container file into an image\n2. **2 · Push** to the tenancy's registry\n3. **3 · Run** a machine pulls it and starts it with its role\n4. **4 · Log** the digest, the exit code, the seconds\n\n> **Takeaway.** The machine runs what was pushed, not what is in your folder now.","notes":"Press once per step. In the labs the stand-in tenancy plays the registry and the machine on your laptop; the training tenancy does the same with real ones, and your trainer's sheet gives its names. No container engine is needed for any assessed step.","minutes":3,"lo":["LO5"]},{"id":"registry-cost","n":9,"title":"A registry bills by the GiB-month, for every image it keeps","kind":"content","session":1,"hash":"b68c26e1","md":"#### [day4#registry-cost] A registry bills by the GiB-month, for every image it keeps\n\n*What an image costs*\n\n| Image | A month in the registry, SAR |\n| --- | --- |\n| 50 MiB | 0.0195 |\n| 500 MiB | 0.1953 |\n| 2 GiB | 0.80 |\n\nThe course's training price sheet, 0.40 SAR per GiB-month; `labs/_tools/slide_examples.py day4`.","notes":"Small per image, but registries keep every build unless someone cleans up: a nightly build of a 2 GiB image is 30 images a month. The price sheet is illustrative, not any provider's.","minutes":2,"lo":["LO5","LO6"]},{"id":"check-image","n":10,"title":"What do you tell the auditor?","kind":"quiz","session":1,"hash":"8b7a91c9","md":"#### [day4#check-image] What do you tell the auditor?\n\n*Checkpoint*\n\n**Question:** The quote job ran last Tuesday from `quotes:1`. Since then the team pushed `quotes:1` twice more. An auditor asks which code produced Tuesday's letters. What answers it?\n\n- A. The image tagged `quotes:1` in the registry today\n- B. The job's folder on the developer's laptop\n- C. The newest image built before Tuesday\n- D. The digest written in Tuesday's run log","notes":"Answer: the digest in the run log. The scenario is invented. Follow-up: what if the old images were deleted? Then the digest says what ran but the bytes are gone: keep images as long as their outputs may be questioned.","minutes":3,"lo":["LO5"]},{"id":"lab-4-1","n":11,"title":"Package the job","kind":"lab","session":1,"hash":"f20bc4b5","md":"#### [day4#lab-4-1] Package the job\n\nLab 4.1 · 35 min\n\nA containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record\n\n[D4_1.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D4_1.html)\n\n- [ ] Estimate the image's size and its monthly cost, AI off (5 min)\n- [ ] Complete the container file and push the job as it is (8 min)\n- [ ] Write the ignore file, push again and watch the tag move (8 min)\n- [ ] Run the image on a machine; read the digest (7 min)\n- [ ] Tear down, record and price (7 min)\n- [ ] ✱ Stretch: Build the same container file with Podman or Docker and run tag_job.py --self-test inside it","notes":"Everyone starts with `uv run python prepare.py`, which empties the stand-in tenancy: no one depends on another lab. Let them push the folder as it is before they write the ignore file; the inspection is the lesson.\n\nOn the training tenancy, use the sheet's registry and machine names; the teardown record is the tenancy's own list of deletions.","minutes":null,"lo":[]},{"id":"s2","n":12,"title":"Compute, object storage and managed services; regions and residency","kind":"section","session":2,"hash":"f2a97026","md":"#### [day4#s2] Compute, object storage and managed services; regions and residency\n\n*Session 2*\n\n- Contrast a virtual machine, object storage and a managed service\n- Treat classification and residency as inputs to placement\n- Split the duties of provider and customer","notes":"","minutes":1,"lo":["LO5"]},{"id":"three-primitives","n":13,"title":"Compute, storage and managed services differ in what you look after","kind":"content","session":2,"hash":"788f8465","md":"#### [day4#three-primitives] Compute, storage and managed services differ in what you look after\n\n*Cloud primitives*\n\n| Primitive | You get | You still look after |\n| --- | --- | --- |\n| Virtual machine | processors, memory, a disk, by the second | the system, its updates, turning it off |\n| Object storage | buckets of objects, by the GiB-month | who may read, where it is, how long it stays |\n| Managed service | a database, a queue, a model endpoint | your data in it, access, the bill |","notes":"The further down the table, the less you operate and the more you trust the provider. Every row still bills, and every row still needs a decision about who may reach the data.","minutes":4,"lo":["LO5"]},{"id":"object-storage","n":14,"title":"A bucket holds objects by key; a prefix is only the start of a key","kind":"content","session":2,"hash":"2e1f6564","md":"#### [day4#object-storage] A bucket holds objects by key; a prefix is only the start of a key\n\n*Object storage*\n\n```text\n# file: keys\nquotes-a/open/Q-000102.json\nquotes-a/open/Q-000103.json\nquotes-a/letters/Q-000102.txt\n```\n\n- No folders: `open/` is a prefix that roles and lists can target\n- Billed by the bytes kept per month and by the number of requests","notes":"Prefixes matter in session 3: a role can be allowed one prefix and nothing else. Object storage is not a disk: a job reads and writes whole objects.","minutes":3,"lo":["LO5"]},{"id":"regions","n":15,"title":"A region is where the data physically sits, and the price differs by region","kind":"content","session":2,"hash":"86bb019e","md":"#### [day4#regions] A region is where the data physically sits, and the price differs by region\n\n*Regions*\n\n| The inspection-photo archive, 40 GiB | SAR |\n| --- | --- |\n| a month in Region A (in the Kingdom) | 3.60 |\n| a month in Region B (outside the Kingdom) | 3.06 |\n| copying it out of its region once | 14.00 |\n\nThe course's training price sheet; `labs/_tools/slide_examples.py day4`.","notes":"The cheaper region is cheaper by 15% here, and a copy out costs nearly four months of storage in Region A. Region is chosen from the data's class first and the price second: the next slide.","minutes":4,"lo":["LO5"]},{"id":"classification","n":16,"title":"The data's class decides where a job may run, before the price does","kind":"content","session":2,"hash":"4676d370","md":"#### [day4#classification] The data's class decides where a job may run, before the price does\n\n*Classification as an input*\n\n- The national Data Classification Policy has four levels: **Top Secret, Secret, Restricted, Public**\n- Data that mixes levels takes the highest of them (its Principle 4)\n- It is written for public entities\n\n- **In the case.** The company, a private contractor, adopted the four names by its own rule: notes with building access codes are restricted and stay in Region A.\n\nNational Data Management Office: Data Classification Policy (in course sources). The company's rule is the course's own.","notes":"Keep the two apart: the national policy and its levels are real and apply to public entities; the placement rule of the lift company is written for this course. Ask: a file of 60,000 notes where 12% hold an access code: which class? The highest: restricted.","minutes":4,"lo":["LO5"]},{"id":"residency","n":17,"title":"Personal data outside the Kingdom is a question for the data protection officer first","kind":"content","session":2,"hash":"694c5c06","md":"#### [day4#residency] Personal data outside the Kingdom is a question for the data protection officer first\n\n*Residency*\n\n- The Personal Data Protection Law and its Regulation on Personal Data Transfer Outside the Kingdom govern such transfers\n- A pseudonym the company can link to a person, such as a technician code, may still be personal data\n- Ask before the placement, not after the bill\n\nBoth texts are in the course sources; read them there, not in a summary.","notes":"Do not give legal conclusions on this slide. The participant's job is to recognise the question and route it to the data protection officer, with the dataset and the region. In lab 4.2 the rule keeps restricted data in Region A, so the question does not arise for it.","minutes":3,"lo":["LO5"]},{"id":"shared-responsibility","n":18,"title":"The provider secures the cloud; the customer secures what it puts in it","kind":"content","session":2,"hash":"de396fea","md":"#### [day4#shared-responsibility] The provider secures the cloud; the customer secures what it puts in it\n\n*Shared responsibility*\n\n- **The provider.** Buildings, hardware, the network between regions, the service software it runs.\n- **The company.** Its data and its class, who may reach it, its keys, the region it chose, what it leaves running.","notes":"The split moves with the primitive: on a virtual machine the company also patches the system; on a managed service it does not. A public bucket is never the provider's fault.","minutes":3,"lo":["LO5"]},{"id":"check-place","n":19,"title":"Where may this dataset go?","kind":"quiz","session":2,"hash":"7ca9e7b7","md":"#### [day4#check-place] Where may this dataset go?\n\n*Checkpoint*\n\n**Question:** Under the lift company's rule, a file of 9,000 inspection results names one building per row; 300 rows also hold an access code. Region B is 15% cheaper. Where may it be stored?\n\n- A. Region A, private bucket: it is restricted as a whole\n- B. Region B for the 8,700 rows without a code\n- C. Region B, since the saving is 15%\n- D. Region A, in the public bucket that is shared with clients","notes":"Answer: Region A, private. The scenario is invented and parallel to lab 4.2, not one of its datasets. Splitting the file is a real option only if the split files are classified, approved and placed one by one.","minutes":3,"lo":["LO5"]},{"id":"lab-4-2","n":20,"title":"Place the data","kind":"lab","session":2,"hash":"4fc6be28","md":"#### [day4#lab-4-2] Place the data\n\nLab 4.2 · 35 min\n\nA containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down\n\n[D4_2.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D4_2.html)\n\n- [ ] Classify three datasets and pick regions, AI off (5 min)\n- [ ] Read the placement rule and the starting plan (5 min)\n- [ ] Run the plan, read the refusals and fix it (10 min)\n- [ ] Record each placement and why (8 min)\n- [ ] Price the placements, tear down and record (7 min)\n- [ ] ✱ Stretch: Price a monthly copy of the public counts to Region B, transfer included","notes":"AI off for the classification, and no dataset is pasted into an assistant. The first plan has one refusal and one wrong acceptance: let them find the second themselves (\"did the tool check the class, or only apply it?\").\n\nEvery placement names the data protection officer as approver; the platform engineer creates buckets.","minutes":null,"lo":[]},{"id":"s3","n":21,"title":"Identity, roles and least privilege","kind":"section","session":3,"hash":"daa24509","md":"#### [day4#s3] Identity, roles and least privilege\n\n*Session 3*\n\n- Read a policy: principal, action, resource, effect\n- Write a minimal policy and test it in simulation\n- Protect keys and split duties between people and roles","notes":"","minutes":1,"lo":["LO5"]},{"id":"principals","n":22,"title":"Every call is made by a principal, and a role says what that principal may do","kind":"content","session":3,"hash":"37990426","md":"#### [day4#principals] Every call is made by a principal, and a role says what that principal may do\n\n*Identity*\n\n1. **Principal** a person or a machine\n2. **Role** given to the principal\n3. **Policy** statements of effect, action, resource\n\nA machine running the job takes the job's role: the job itself holds no key.","notes":"In lab 4.1 the machine already had a role, written by the platform engineer. Today's question is whether that role was right.","minutes":4,"lo":["LO5"]},{"id":"policy-anatomy","n":23,"title":"A statement allows or denies actions on resources","kind":"content","session":3,"hash":"ef4a9c36","md":"#### [day4#policy-anatomy] A statement allows or denies actions on resources\n\n*A policy*\n\n```json\n// file: quote-role.json\n{\"statements\": [\n  {\"effect\": \"allow\", \"actions\": [\"object:get\", \"object:list\"], \"resources\": [\"quotes-a/open/*\"]},\n  {\"effect\": \"allow\", \"actions\": [\"object:put\"], \"resources\": [\"quotes-a/letters/*\"]},\n  {\"effect\": \"deny\",  \"actions\": [\"object:delete\"], \"resources\": [\"quotes-a/*\"]}\n]}\n```","notes":"The quote job's role, a parallel example: it reads open quotes and writes letters. The syntax is the stand-in tenancy's; every real tenancy has its own, with the same three parts.","minutes":4,"lo":["LO5"]},{"id":"evaluation","n":24,"title":"Deny by default; an explicit deny beats any allow","kind":"content","session":3,"hash":"b5576c9c","md":"#### [day4#evaluation] Deny by default; an explicit deny beats any allow\n\n*How it is decided*\n\n| Action | Resource | Decision |\n| --- | --- | --- |\n| object:get | quotes-a/open/Q-000102.json | allow |\n| object:put | quotes-a/open/Q-000102.json | deny |\n| object:put | quotes-a/letters/Q-000102.txt | allow |\n| object:delete | quotes-a/letters/Q-000102.txt | deny |\n| object:get | lift-notes-a/notes/part-000.jsonl | deny |\n\nThe quote job's role evaluated by the stand-in's rule; `labs/_tools/slide_examples.py day4`.","notes":"Walk each row: which statement matched? The second row matches no allow (the put is on open/, not letters/). The last row is another team's bucket: nothing allows it, so it is denied without any deny statement.","minutes":4,"lo":["LO5"]},{"id":"least-privilege","n":25,"title":"Grant the narrowest action on the narrowest resource that lets the job finish","kind":"content","session":3,"hash":"33f86866","md":"#### [day4#least-privilege] Grant the narrowest action on the narrowest resource that lets the job finish\n\n*Least privilege*\n\n- **Too wide.** `\"actions\": [\"*\"], \"resources\": [\"*\"]`: one bug or one stolen role reaches every bucket and every action.\n- **Narrow.** One statement per need, on a prefix: what the job reads, what it writes, and nothing it never does.\n\n> **The usual path.** A wide role \"to get it working\", never narrowed afterwards.","notes":"Ask: what is the worst a wide role allows the quote job to do? Read every bucket, delete the open quotes, change its own role. Least privilege limits the damage of mistakes, not only of attacks.","minutes":4,"lo":["LO5"]},{"id":"simulate","n":26,"title":"Simulate a policy against what must be allowed and what must be denied","kind":"content","session":3,"hash":"64776537","md":"#### [day4#simulate] Simulate a policy against what must be allowed and what must be denied\n\n*Test before attaching*\n\n- Must allow: each need of the job, one test each\n- Must deny: deleting input, other teams' buckets, changing roles\n- Then run the job: a denial in the log names what is missing, or what the job should not do","notes":"Most tenancies offer a policy simulator; the stand-in's is `liftcloud simulate`. A denial is information: decide whether the policy or the job is wrong before you widen anything.","minutes":3,"lo":["LO5"]},{"id":"keys-roles","n":27,"title":"Machines get roles; people's keys live in a secret store and are rotated","kind":"content","session":3,"hash":"76b625b1","md":"#### [day4#keys-roles] Machines get roles; people's keys live in a secret store and are rotated\n\n*Keys*\n\n- No key in an image, a log or a chat\n- A leaked key is rotated first, then the history cleaned (FND-PRG-102)\n- The company's rule for assistants: only Public data goes into a generative AI tool","notes":"The role on the machine replaces a stored key for the job. Keys remain for people and for systems outside the tenancy: they belong in the tenancy's secret store with an owner and an expiry.","minutes":3,"lo":["LO5"]},{"id":"segregation","n":28,"title":"The one who writes a role is not the one who approves the data, and the job changes neither","kind":"content","session":3,"hash":"966dc1a8","md":"#### [day4#segregation] The one who writes a role is not the one who approves the data, and the job changes neither\n\n*Segregation of duties*\n\n| Role | Does | Never does |\n| --- | --- | --- |\n| Platform engineer | writes roles, creates buckets, runs retention | approves placements |\n| Data protection officer | classifies, approves placements | writes roles |\n| The job's role | reads input, writes output | deletes data, changes any role |\n| Finance analyst | reads the meter, sets budgets | creates resources |","notes":"Principle 5 of the national Data Classification Policy is segregation of duties for classification work; the split in this table is the company's own. Ask who should delete last month's input: the platform engineer under a retention rule, never the job.","minutes":4,"lo":["LO5"]},{"id":"check-role","n":29,"title":"The job was denied. What now?","kind":"quiz","session":3,"hash":"1220046e","md":"#### [day4#check-role] The job was denied. What now?\n\n*Checkpoint*\n\n**Question:** The quote job, under the role on the policy slide, ends with \"denied: object:delete on quotes-a/open/Q-000102.json\" after writing every letter. What is the right next step?\n\n- A. Add object:delete on `quotes-a/*` to the role\n- B. Run the job with the wide first-draft role\n- C. Remove the delete from the job; old quotes go by a retention rule run under another role\n- D. Delete the deny statement so the allow applies","notes":"Answer: fix the job. The scenario is the parallel quote job, not lab 4.3. A denial is the policy working. Only when a denied action is a real need does the policy change, and then by one narrow statement.","minutes":3,"lo":["LO5"]},{"id":"lab-4-3","n":30,"title":"A role with only what the job needs","kind":"lab","session":3,"hash":"9cb10890","md":"#### [day4#lab-4-3] A role with only what the job needs\n\nLab 4.3 · 30 min\n\nA containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record\n\n[D4_3.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D4_3.html)\n\n- [ ] List the actions the job needs, AI off (4 min)\n- [ ] Simulate the wide policy against the tests (4 min)\n- [ ] Write the minimal policy and add the tests it must pass (10 min)\n- [ ] Run the job with the role and read the denial (7 min)\n- [ ] Tear down, record and price the runs (5 min)\n- [ ] ✱ Stretch: Add an explicit deny that would survive a later wide allow","notes":"The list of needs is AI off and comes before anyone opens a policy. When the job is denied, ask \"policy or job?\" before anyone edits a file. The check refuses wildcard actions and whole-bucket resources.\n\nAnyone stuck on the JSON can simulate one statement at a time.","minutes":null,"lo":[]},{"id":"s4","n":31,"title":"Cost basics, idle resources and teardown","kind":"section","session":4,"hash":"414ae921","md":"#### [day4#s4] Cost basics, idle resources and teardown\n\n*Session 4*\n\n- Price compute, storage, transfer and tokens in their units\n- Find and price idle resources\n- Write a teardown record and a budget guard","notes":"","minutes":1,"lo":["LO5","LO6"]},{"id":"pricing-units","n":32,"title":"Each resource is billed in its own unit","kind":"content","session":4,"hash":"b7d1f18b","md":"#### [day4#pricing-units] Each resource is billed in its own unit\n\n*Pricing units*\n\n| Resource | Unit on the training price sheet |\n| --- | --- |\n| Compute | per hour, billed by the second, one-minute minimum |\n| Disks and object storage | per GiB-month |\n| Requests | per 1,000 puts or gets |\n| Transfer out of a region | per GiB |\n| A hosted model | per 1,000 tokens in, and per 1,000 out |","notes":"Every real price list has its own numbers and terms; the units are the durable part. The capstone's sizing note prices each of these that it uses.","minutes":3,"lo":["LO5","LO6"]},{"id":"minimum","n":33,"title":"Under the minimum, a faster job costs the same","kind":"content","session":4,"hash":"bddd5ffa","md":"#### [day4#minimum] Under the minimum, a faster job costs the same\n\n*Small jobs*\n\n| An s2 run of | SAR |\n| --- | --- |\n| 90 s | 0.0050 |\n| 20 s | 0.0033 |\n\nThe course's training price sheet, 0.20 SAR an hour and a 60 s minimum; `labs/_tools/slide_examples.py day4`.","notes":"A 20 s run pays for 60. Speeding up a short job saves nothing; batching several short jobs into one machine's minute does. The capstone's gap analysis often finds this.","minutes":3,"lo":["LO6"]},{"id":"idle","n":34,"title":"What is left running costs more than what runs","kind":"content","session":4,"hash":"28520b68","md":"#### [day4#idle] What is left running costs more than what runs\n\n*Idle resources*\n\n- **An accelerator machine forgotten.** A g1 left from a Thursday evening run to Sunday morning, 60 hours: **240.00 SAR**. A month: 2,920.00 SAR.\n- **The usual leftovers.** Stopped jobs with machines still on, unattached disks, old images, buckets of exports nobody owns.\n\nThe course's training price sheet, g1 at 4.00 SAR an hour; `labs/_tools/slide_examples.py day4`.","notes":"An inventory sorted by \"per month if left\" is the quickest audit. Lab 4.4 starts from an inventory with leftovers in it; do not name them.","minutes":3,"lo":["LO5","LO6"]},{"id":"budgets","n":35,"title":"An alert tells you, a cap stops the tenancy, a guard stops a run before it starts","kind":"content","session":4,"hash":"2fb378fa","md":"#### [day4#budgets] An alert tells you, a cap stops the tenancy, a guard stops a run before it starts\n\n*Budgets*\n\n- **Alert.** A message at a share of the budget; nothing stops.\n- **Cap.** The tenancy refuses new resources past it.\n- **Guard.** Your job checks spent plus its estimate first.\n\n> **Spent stays spent.** Deleting a resource stops its cost; it does not refund what it already cost.","notes":"The finance analyst sets the budget; the job's guard reads the meter. Ask: why should the guard count resources that are already deleted?","minutes":3,"lo":["LO5","LO6"]},{"id":"teardown","n":36,"title":"A teardown record shows what was deleted, what it cost and that nothing remains","kind":"content","session":4,"hash":"5596c1ca","md":"#### [day4#teardown] A teardown record shows what was deleted, what it cost and that nothing remains\n\n*Teardown*\n\n```json\n// file: teardown.json\n{\"deleted\": [{\"name\": \"quote-vm\", \"kind\": \"vm\", \"hours\": 0.031, \"cost_sar\": 0.0062}, ...],\n \"remaining\": [],\n \"total_cost_sar\": 0.0071}\n```\n\n- Then look again: an empty inventory is the proof, not the command\n- The course's pass rule asks for one for every cloud lab","notes":"The record shown is an illustration in the stand-in's format, not a lab's output. On the training tenancy the record is its own deletion list plus a screenshot or export of the empty inventory.","minutes":3,"lo":["LO5"]},{"id":"tokens","n":37,"title":"A hosted model bills tokens; a model you run bills machine time","kind":"content","session":4,"hash":"46e47901","md":"#### [day4#tokens] A hosted model bills tokens; a model you run bills machine time\n\n*Towards the capstone*\n\n3,000 quotes summarised by a hosted model, 250 tokens in and 20 out each: **1.86 SAR** on the training price sheet.\n\nThe course's training price sheet; `labs/_tools/slide_examples.py day4`.","notes":"The capstone runs a small open-weight model on a machine of the tenancy and compares its measured cost with this kind of figure. Do not estimate the capstone here.","minutes":2,"lo":["LO6"]},{"id":"check-cost","n":38,"title":"Where does the money go?","kind":"quiz","session":4,"hash":"36084664","md":"#### [day4#check-cost] Where does the money go?\n\n*Checkpoint*\n\n**Question:** The quote job runs 40 s a night on an s2 (one-minute minimum, 0.20 SAR an hour). Beside it, an s4 in Region A (0.40 SAR an hour) has been idle for a month. Which is the larger monthly cost?\n\n- A. The quote job, because it runs every night\n- B. The idle s4, by more than two thousand times\n- C. Neither: an idle machine is not billed\n- D. They are about the same once the minimum is counted","notes":"Answer: the idle s4. The scenario is invented and differs from lab 4.4's leftovers. The arithmetic is the estimation check's kind: practise it aloud.","minutes":3,"lo":["LO6"]},{"id":"lab-4-4","n":39,"title":"Run, price and tear down","kind":"lab","session":4,"hash":"991c4b7d","md":"#### [day4#lab-4-4] Run, price and tear down\n\nLab 4.4 · 35 min\n\nA containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing\n\n[D4_4.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D4_4.html)\n\n- [ ] Estimate the night's cost and the leftovers' monthly cost, AI off (5 min)\n- [ ] Find and price the idle leftovers (8 min)\n- [ ] Run the night end to end under the budget guard (10 min)\n- [ ] Tear down everything and record (7 min)\n- [ ] Price the night from the meter and open your capstone sizing note (5 min)\n- [ ] ✱ Stretch: Set the guard from the tenancy's cap and show it stopping a run","notes":"The estimate comes before anyone opens the inventory. Deleting another project's machine needs its owner's confirmation: accept \"confirm, then delete\" with named roles in `leftovers.json`.\n\nThe last step opens the capstone sizing note: insist that it is written before any capstone run.","minutes":null,"lo":[]},{"id":"wrap-up","n":40,"title":"Three things to keep","kind":"content","session":4,"hash":"6a4371e6","md":"#### [day4#wrap-up] Three things to keep\n\n*Day 4*\n\n- **By digest.** An image holds only what the job needs; the run log names the digest that ran.\n- **Class first.** The data's class decides the region and the bucket; the role allows only what the job does.\n- **Nothing left.** Price what runs, find what idles, and end with an empty inventory and a record.","notes":"Ask for the leftovers' monthly cost from lab 4.4 and the night's cost. The ratio is the day's lesson.","minutes":2,"lo":[]},{"id":"next","n":41,"title":"Two hours of guided preparation","kind":"content","session":4,"hash":"fe5f40ec","md":"#### [day4#next] Two hours of guided preparation\n\n*Before the capstone day*\n\n- Finish any Day 4 lab whose check does not say PASS, with its teardown record\n- Read `capstone/BRIEF.md`; measure a sample with `run_batch.py --limit 50` and draft `sizing_note.md`\n- Commit the sizing note before any full run: the timestamps are inspected","notes":"The capstone day opens with the supervised estimation check, AI off: no notes, a calculator allowed. Participants without a runtime can rehearse with the stand-in, and say so in the note. The model file is about 1.2 MB.","minutes":2,"lo":[]}],"activities":[{"id":"review-day3-q1","slide":"review-day3","type":"single","prompt":"The client of the inspection-booking service gets HTTP/1.1 429 Too Many Requests with Retry-After: 4 on its third attempt. Its own back-off would wait 0.8 s. What should it do?","options":[{"key":"A","text":"Wait 0.8 s, as its own back-off says"},{"key":"B","text":"Wait 4 s, then retry"},{"key":"C","text":"Stop and report it as a client error"},{"key":"D","text":"Open a second connection and retry there at once"}],"correct":[1],"explanation":"Retry-After is the server's own number: for this response it replaces the client's back-off rule.","misconceptions":["The server knows its window; the client's guess comes back too early and is refused again","","Treats a rate limit like a wrong key: a 429 is worth a retry after the wait","More parallel calls add to the refusals the server is already sending"],"lo":["LO4"]},{"id":"check-image-q1","slide":"check-image","type":"single","prompt":"The quote job ran last Tuesday from quotes:1. Since then the team pushed quotes:1 twice more. An auditor asks which code produced Tuesday's letters. What answers it?","options":[{"key":"A","text":"The image tagged quotes:1 in the registry today"},{"key":"B","text":"The job's folder on the developer's laptop"},{"key":"C","text":"The newest image built before Tuesday"},{"key":"D","text":"The digest written in Tuesday's run log"}],"correct":[3],"explanation":"Only the digest names the exact bytes that ran, and only the run log recorded it at the time.","misconceptions":["The tag has moved twice since Tuesday: it names today's image","The folder has changed too, and the machine never ran the folder","A build date says when, not which bytes; two builds on one day share it",""],"lo":["LO5"]},{"id":"check-place-q1","slide":"check-place","type":"single","prompt":"Under the lift company's rule, a file of 9,000 inspection results names one building per row; 300 rows also hold an access code. Region B is 15% cheaper. Where may it be stored?","options":[{"key":"A","text":"Region A, private bucket: it is restricted as a whole"},{"key":"B","text":"Region B for the 8,700 rows without a code"},{"key":"C","text":"Region B, since the saving is 15%"},{"key":"D","text":"Region A, in the public bucket that is shared with clients"}],"correct":[0],"explanation":"Rows naming buildings are restricted, codes or not, and restricted data stays in Region A in a private bucket.","misconceptions":["","Splits by row: a dataset that mixes levels takes the highest","Lets price decide what the class decides","A public bucket is ruled out for restricted data, whatever the region"],"lo":["LO5"]},{"id":"check-role-q1","slide":"check-role","type":"single","prompt":"The quote job, under the role on the policy slide, ends with \"denied: object:delete on quotes-a/open/Q-000102.json\" after writing every letter. What is the right next step?","options":[{"key":"A","text":"Add object:delete on quotes-a/* to the role"},{"key":"B","text":"Run the job with the wide first-draft role"},{"key":"C","text":"Remove the delete from the job; old quotes go by a retention rule run under another role"},{"key":"D","text":"Delete the deny statement so the allow applies"}],"correct":[2],"explanation":"The denial shows the job doing something it should not: fix the job, and leave deletion to the data owner's rule and role.","misconceptions":["Widens the role to hide a step the job should not take","Removes the role's protection and the evidence of what the job tried","","The explicit deny exists on purpose; removing it is widening by another name"],"lo":["LO5"]},{"id":"check-cost-q1","slide":"check-cost","type":"single","prompt":"The quote job runs 40 s a night on an s2 (one-minute minimum, 0.20 SAR an hour). Beside it, an s4 in Region A (0.40 SAR an hour) has been idle for a month. Which is the larger monthly cost?","options":[{"key":"A","text":"The quote job, because it runs every night"},{"key":"B","text":"The idle s4, by more than two thousand times"},{"key":"C","text":"Neither: an idle machine is not billed"},{"key":"D","text":"They are about the same once the minimum is counted"}],"correct":[1],"explanation":"The job: 30 x 60 s at 0.20 an hour = 0.10 SAR. The idle s4: 730 h x 0.40 = 292 SAR, about 2,900 times more.","misconceptions":["30 minimums of 60 s on an s2 is 0.10 SAR a month","","Both are compute billed by the hour; idle time is billed like busy time","The minimum raises the job's cost to 0.10 SAR, still tiny beside 292 SAR"],"lo":["LO5","LO6"]}],"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":"day4.md","llms":"../llms.txt"},"tasks":[],"tools":[]},"bridge":{"allowedOrigins":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

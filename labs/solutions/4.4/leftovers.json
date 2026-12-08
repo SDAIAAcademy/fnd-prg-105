@@ -1,0 +1,6 @@
+{
+  "_how": "After 'uv run liftcloud inventory': one entry per resource an earlier project left behind. Write why it is idle or a risk, what it costs a month if nobody deletes it (from the inventory), and your decision with the role that should take it.",
+  "old-batch-vm": {"why": "An s4 in Region B that never ran a job; it bills every hour it exists, whether or not it works.", "per_month_if_left_sar": 248.2, "decision": "Delete now; the operations lead confirms with the earlier project's owner first, and the platform engineer deletes it."},
+  "scratch-disk": {"why": "A 200 GiB disk attached to nothing; storage is billed by the GiB-month whether or not anything reads it.", "per_month_if_left_sar": 30.0, "decision": "Delete after the earlier project's owner confirms nothing on it is needed; the platform engineer deletes it."},
+  "tmp-export": {"why": "A public-read bucket in Region B holding a tagged export: cheap, but anyone can read it, and no one approved publishing it.", "per_month_if_left_sar": 0.0, "decision": "Make it private at once, then delete; the data protection officer records the exposure."}
+}

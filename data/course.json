@@ -1,0 +1,1025 @@
+{
+  "v": 1,
+  "engine": "1.0.0",
+  "build": {
+    "at": "2026-12-08T14:34:01Z",
+    "version": "2027.1.0",
+    "commit": "2a67952"
+  },
+  "lang": "en",
+  "dir": "ltr",
+  "langs": [
+    "en"
+  ],
+  "alt": {},
+  "course": {
+    "id": "fnd-prg-105",
+    "code": "FND-PRG-105",
+    "version": "2027.1.0",
+    "title": "Computer Systems and Cloud Essentials for AI Work",
+    "tagline": "Estimate, measure and price what data and AI code asks of a machine, a network and a cloud tenancy, before and after you run it",
+    "description": "Participants build a working model of the machine and the cloud beneath data and AI code. They measure how processors, accelerators, memory and storage limit a workload, compare threads and processes, follow an API call from name lookup to response, and run a containerised batch job on a cloud virtual machine with object storage and least-privilege access. Every lab ends with a cost figure. Serving, orchestration and capacity planning follow in DEV-OPS-201, DEV-INF-201 and DEV-INF-302.",
+    "track": "foundations",
+    "track_name": "Data & AI Foundations Track",
+    "level": 100,
+    "badge": null,
+    "audience": "Beginners. Graduates and career changers heading for analysis, data science, data engineering or AI engineering courses, and computing graduates whose degree did not require testing, version control or reproducible environments.",
+    "prerequisites": [
+      "FND-PRG-101 Python Programming for Data and AI",
+      "FND-PRG-102 Command Line, Git and Reproducible Environments"
+    ],
+    "url": "https://sdaiaacademy.github.io/fnd-prg-105/",
+    "repo": "SDAIAAcademy/fnd-prg-105",
+    "home": "../index.html",
+    "format": "intensive",
+    "format_note": "Intensive: 4 teaching days and a capstone day, with guided pre-work and a tracked follow-up task",
+    "shape": "4 teaching days + capstone day",
+    "hours": {
+      "instruction": 7,
+      "lab": 9,
+      "guided_self_study": 6,
+      "assessment": 2,
+      "capstone": 6,
+      "total": 30
+    },
+    "unit": "day",
+    "outcomes": [
+      {
+        "id": "LO1",
+        "text": "Explain the memory hierarchy and how accelerators differ from processors, and identify what limits a workload, given four described workloads, including loading model weights",
+        "level": "Awareness",
+        "evidence": "the limiting resource named correctly for three of four"
+      },
+      {
+        "id": "LO2",
+        "text": "Describe the steps between calling an API and receiving its response, from name lookup to status code, given a captured Hypertext Transfer Protocol (HTTP) trace",
+        "level": "Awareness",
+        "evidence": "an annotated trace checked against a reference"
+      },
+      {
+        "id": "LO3",
+        "text": "Measure a program's processor, memory and disk use, and compare threaded and multi-process versions, given a synthetic text-processing batch job",
+        "level": "Applied",
+        "evidence": "a measurement table explaining the speed-up obtained"
+      },
+      {
+        "id": "LO4",
+        "text": "Use an HTTP API from code with authentication, timeouts and retries with back-off, given a mock API that fails and rate-limits on a schedule",
+        "level": "Applied",
+        "evidence": "a client that finishes within the limit, with a log of each retry"
+      },
+      {
+        "id": "LO5",
+        "text": "Configure a virtual machine, object storage, a container image and a least-privilege role for a batch job, given a provided training cloud account with a spending cap",
+        "level": "Applied",
+        "evidence": "a run log, a minimal permissions policy and a teardown record"
+      },
+      {
+        "id": "LO6",
+        "text": "Plan, size and price a small batch inference job, run it, and explain the gap between estimate and actual, given a small open-weight model, synthetic text and a fixed budget",
+        "level": "Performance",
+        "evidence": "a sizing note, run logs, the measured cost and a defence"
+      }
+    ],
+    "case_study": {
+      "name": "The lift maintenance company",
+      "summary": "A private contractor that services passenger and goods lifts in client buildings of one unnamed city, whose nightly job tags technicians' visit notes; every lab sizes, measures and prices that job on its synthetic data (60,000 notes, buildings coded B-0001 onward, technicians as coded roles, building access codes that open nothing), a mock parts price API and a local stand-in of a capped training cloud tenancy with Region A in the Kingdom and Region B outside it. The capstone runs a small open-weight model over 1,200 unseen synthetic notes; prices come from the course's own illustrative training price sheet, and people appear only as roles."
+    },
+    "days": [
+      {
+        "id": "day1",
+        "kind": "day",
+        "n": 1,
+        "number": 1,
+        "label": "Day 1",
+        "title": "One machine under load",
+        "subtitle": "Processors, memory, storage and the global interpreter lock, measured on the tagging job",
+        "shape": "4 sessions · 4 labs",
+        "deck": "../slides/day1.html",
+        "md": "../slides/day1.md",
+        "url": "https://sdaiaacademy.github.io/fnd-prg-105/slides/day1.html",
+        "sessions": [
+          {
+            "n": 1,
+            "label": "Session 1",
+            "title": "Cores, threads and accelerators",
+            "summary": "What a workload asks of a machine, and how a processor and an accelerator differ in what they offer",
+            "outcomes": [
+              "Name the four resources a workload can run out of",
+              "Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory",
+              "Turn a measured run time into a cost on a price sheet"
+            ],
+            "lo": [
+              "LO1",
+              "LO3"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "1.1",
+              "title": "Profile the tagging job",
+              "summary": "Profile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs",
+              "minutes": 35,
+              "href": "../labs/D1_1.html",
+              "steps": [
+                {
+                  "text": "Estimate time, memory and the limit, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Run the job under the monitor",
+                  "minutes": 8
+                },
+                {
+                  "text": "Profile it and find the work repeated per note",
+                  "minutes": 10
+                },
+                {
+                  "text": "Do that work once and run again with the same answers",
+                  "minutes": 7
+                },
+                {
+                  "text": "Price both runs per month",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Watch the same run with htop or py-spy top and compare what they show with the monitor's row"
+            }
+          },
+          {
+            "n": 2,
+            "label": "Session 2",
+            "title": "Memory hierarchy and bandwidth",
+            "summary": "Caches, main memory and disk: why reading in order is fast and reading at random is slow",
+            "outcomes": [
+              "Order the levels of memory by size and by time to reach",
+              "Explain locality and what a cache line brings for free",
+              "Compute bandwidth from a measured time per element"
+            ],
+            "lo": [
+              "LO1",
+              "LO3"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "1.2",
+              "title": "The cache cliff",
+              "summary": "Profile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads",
+              "minutes": 35,
+              "href": "../labs/D1_2.html",
+              "steps": [
+                {
+                  "text": "Estimate the time per element in order and shuffled, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Run the sweep over six sizes",
+                  "minutes": 10
+                },
+                {
+                  "text": "Find the cliff and say which level of memory ran out",
+                  "minutes": 8
+                },
+                {
+                  "text": "Compute bandwidth in order and shuffled at the largest size",
+                  "minutes": 7
+                },
+                {
+                  "text": "Price a million million reads of each kind",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Sort the shuffled indices before the gather and measure again"
+            }
+          },
+          {
+            "n": 3,
+            "label": "Session 3",
+            "title": "Storage throughput",
+            "summary": "Bytes per second against operations per second: files, the page cache and compression",
+            "outcomes": [
+              "Tell throughput from per-operation cost in a storage measurement",
+              "Explain why a second read is faster than the first",
+              "Choose a file layout for a batch job from its reads and its bill"
+            ],
+            "lo": [
+              "LO1",
+              "LO3"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "1.3",
+              "title": "Three layouts, one dataset",
+              "summary": "Profile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage",
+              "minutes": 30,
+              "href": "../labs/D1_3.html",
+              "steps": [
+                {
+                  "text": "Estimate which layout reads fastest, AI off",
+                  "minutes": 4
+                },
+                {
+                  "text": "Write the three layouts",
+                  "minutes": 6
+                },
+                {
+                  "text": "Read each layout back and time it",
+                  "minutes": 10
+                },
+                {
+                  "text": "Explain the gaps: per-file work and compression",
+                  "minutes": 5
+                },
+                {
+                  "text": "Price each layout of the archive per month",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Write the small files into one zip archive and time reading it"
+            }
+          },
+          {
+            "n": 4,
+            "label": "Session 4",
+            "title": "Processes, threads and the global interpreter lock",
+            "summary": "Why threads did not speed up the tagging job, and what processes cost",
+            "outcomes": [
+              "Distinguish a process from a thread by memory and scheduling",
+              "Explain the global interpreter lock and when it matters",
+              "Read a speed-up and an efficiency from a measurement table"
+            ],
+            "lo": [
+              "LO3"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "1.4",
+              "title": "Threads against processes",
+              "summary": "Profile a batch job, then compare threads and processes (part 4 of 4: compare). Build the measurement table that explains the speed-up and the cost of a night",
+              "minutes": 35,
+              "href": "../labs/D1_4.html",
+              "steps": [
+                {
+                  "text": "Estimate the speed-up of 4 threads and 4 processes, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Run serially and with threads",
+                  "minutes": 8
+                },
+                {
+                  "text": "Run with processes",
+                  "minutes": 8
+                },
+                {
+                  "text": "Build the measurement table and explain the speed-up",
+                  "minutes": 9
+                },
+                {
+                  "text": "Choose the nightly configuration by time and cost",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Change the chunk size of the process pool and see what the overhead costs"
+            }
+          }
+        ]
+      },
+      {
+        "id": "day2",
+        "kind": "day",
+        "n": 2,
+        "number": 2,
+        "label": "Day 2",
+        "title": "Models in memory, and waiting well",
+        "subtitle": "Model weights, number formats, asynchronous waiting and the limit of a workload",
+        "shape": "4 sessions · 4 labs",
+        "deck": "../slides/day2.html",
+        "md": "../slides/day2.md",
+        "url": "https://sdaiaacademy.github.io/fnd-prg-105/slides/day2.html",
+        "sessions": [
+          {
+            "n": 1,
+            "label": "Session 1",
+            "title": "Model memory from parameter count and number format",
+            "summary": "Counting a model's parameters from its shapes and turning them into bytes",
+            "outcomes": [
+              "Count the parameters of a small transformer from its card",
+              "Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats",
+              "Say whether a model fits a machine's memory with room to run"
+            ],
+            "lo": [
+              "LO1"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "2.1",
+              "title": "Estimate two models at two formats",
+              "summary": "Estimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count two synthetic models' parameters and size them at fp32 and fp16",
+              "minutes": 35,
+              "href": "../labs/D2_1.html",
+              "steps": [
+                {
+                  "text": "Count model S's parameters by hand, AI off",
+                  "minutes": 10
+                },
+                {
+                  "text": "Write the parameter counter and compare",
+                  "minutes": 10
+                },
+                {
+                  "text": "Convert to memory at four formats",
+                  "minutes": 5
+                },
+                {
+                  "text": "Check which machine holds each model",
+                  "minutes": 5
+                },
+                {
+                  "text": "Price the cheapest machine for each",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Count what tying the input and output embeddings saves"
+            }
+          },
+          {
+            "n": 2,
+            "label": "Session 2",
+            "title": "Loading weights: what the process really holds",
+            "summary": "File size, resident memory, memory mapping and the copy that doubles a model",
+            "outcomes": [
+              "Measure the resident memory a load adds",
+              "Explain memory mapping and why untouched pages cost nothing yet",
+              "Find a hidden conversion that doubles memory"
+            ],
+            "lo": [
+              "LO1",
+              "LO3"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "2.2",
+              "title": "Measure the load",
+              "summary": "Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate",
+              "minutes": 35,
+              "href": "../labs/D2_2.html",
+              "steps": [
+                {
+                  "text": "Predict the memory of loading model S at fp16, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Write the weight files",
+                  "minutes": 5
+                },
+                {
+                  "text": "Measure four ways of loading",
+                  "minutes": 10
+                },
+                {
+                  "text": "Fix the loader's conversion and measure again",
+                  "minutes": 8
+                },
+                {
+                  "text": "Price the machine each loader needs",
+                  "minutes": 7
+                }
+              ],
+              "stretch": "Measure peak memory during the load, not only after it"
+            }
+          },
+          {
+            "n": 3,
+            "label": "Session 3",
+            "title": "Asynchronous input and output",
+            "summary": "Waiting for a network without blocking: the event loop and a limit on concurrency",
+            "outcomes": [
+              "Explain why waiting on a network leaves the processor idle",
+              "Overlap many waits with an event loop and a semaphore",
+              "Pick a concurrency limit a server can bear"
+            ],
+            "lo": [
+              "LO3",
+              "LO4"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "2.3",
+              "title": "Overlap the waiting",
+              "summary": "Addition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each",
+              "minutes": 30,
+              "href": "../labs/D2_3.html",
+              "steps": [
+                {
+                  "text": "Estimate both times, AI off",
+                  "minutes": 4
+                },
+                {
+                  "text": "Start the mock API in a second terminal",
+                  "minutes": 3
+                },
+                {
+                  "text": "Run the sequential fetch",
+                  "minutes": 5
+                },
+                {
+                  "text": "Write the asynchronous fetch with a limit",
+                  "minutes": 10
+                },
+                {
+                  "text": "Compare limits and price a night",
+                  "minutes": 8
+                }
+              ],
+              "stretch": "Do the same with a pool of 20 threads and compare memory"
+            }
+          },
+          {
+            "n": 4,
+            "label": "Session 4",
+            "title": "What limits a workload",
+            "summary": "Reading a monitor to name the resource that runs out first",
+            "outcomes": [
+              "Name the evidence that points to each limit",
+              "Treat loading model weights as storage, then memory",
+              "Defend a limit with numbers, not a feeling"
+            ],
+            "lo": [
+              "LO1"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "2.4",
+              "title": "Name the limit of four workloads",
+              "summary": "Addition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost",
+              "minutes": 35,
+              "href": "../labs/D2_4.html",
+              "steps": [
+                {
+                  "text": "Name each limit from the cards, AI off",
+                  "minutes": 8
+                },
+                {
+                  "text": "Run the four small workloads under the monitor",
+                  "minutes": 12
+                },
+                {
+                  "text": "Write each limit with its evidence",
+                  "minutes": 10
+                },
+                {
+                  "text": "Price a night of each",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Make one workload change its limit, and show it"
+            }
+          }
+        ]
+      },
+      {
+        "id": "day3",
+        "kind": "day",
+        "n": 3,
+        "number": 3,
+        "label": "Day 3",
+        "title": "Networks and APIs",
+        "subtitle": "From name lookup to status code, then a client that survives failures and limits",
+        "shape": "4 sessions · 4 labs",
+        "deck": "../slides/day3.html",
+        "md": "../slides/day3.md",
+        "url": "https://sdaiaacademy.github.io/fnd-prg-105/slides/day3.html",
+        "sessions": [
+          {
+            "n": 1,
+            "label": "Session 1",
+            "title": "Addresses, ports and name lookup",
+            "summary": "How a name becomes an address and a port becomes a conversation",
+            "outcomes": [
+              "Explain addresses, ports and sockets",
+              "Describe what name lookup does and how it fails",
+              "Time the phases of one request"
+            ],
+            "lo": [
+              "LO2"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "3.1",
+              "title": "Time the phases of one call",
+              "summary": "Addition to the catalog's lab list. Find ports, look up names and time each phase of a call to the mock API, then price a thousand calls",
+              "minutes": 35,
+              "href": "../labs/D3_1.html",
+              "steps": [
+                {
+                  "text": "Estimate each phase of a call, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Find an open and a closed port",
+                  "minutes": 7
+                },
+                {
+                  "text": "Time the phases of twenty calls",
+                  "minutes": 13
+                },
+                {
+                  "text": "Look up three names, one that cannot resolve",
+                  "minutes": 5
+                },
+                {
+                  "text": "Price a thousand calls",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Keep the connection open for all twenty calls and compare"
+            }
+          },
+          {
+            "n": 2,
+            "label": "Session 2",
+            "title": "Transport encryption, methods, status codes and headers",
+            "summary": "What a certificate proves, and what each line of a request and a response says",
+            "outcomes": [
+              "Describe the handshake and what the certificate check proves",
+              "Read a method, a status code and its class",
+              "Use headers for authentication, content and waiting"
+            ],
+            "lo": [
+              "LO2",
+              "LO4"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "3.2",
+              "title": "Annotate a captured trace",
+              "summary": "Addition to the catalog's lab list. Label each part of a captured trace of one API call, check the labels and price the refused call",
+              "minutes": 30,
+              "href": "../labs/D3_2.html",
+              "steps": [
+                {
+                  "text": "Read the trace and mark where time goes, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Label the fourteen parts of the trace",
+                  "minutes": 15
+                },
+                {
+                  "text": "Answer five questions on the trace",
+                  "minutes": 5
+                },
+                {
+                  "text": "Price the refused call and its wait",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Capture a trace of your own against the mock API and label it"
+            }
+          },
+          {
+            "n": 3,
+            "label": "Session 3",
+            "title": "Timeouts and retries",
+            "summary": "Deciding what to retry, how long to wait and when to stop",
+            "outcomes": [
+              "Set connect and read timeouts",
+              "Retry only what can succeed, with exponential back-off and jitter",
+              "Keep the key in the environment and the log free of it"
+            ],
+            "lo": [
+              "LO4"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "3.3",
+              "title": "Survive a failing API",
+              "summary": "A resilient client for a failing, rate-limited mock API (part 1 of 2: failures). Add a key from the environment, timeouts and retries with back-off, and log each retry",
+              "minutes": 35,
+              "href": "../labs/D3_3.html",
+              "steps": [
+                {
+                  "text": "Estimate failures and time, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Run the naive client and watch it fail",
+                  "minutes": 5
+                },
+                {
+                  "text": "Add the key and timeouts",
+                  "minutes": 8
+                },
+                {
+                  "text": "Add retries with back-off and the retry log",
+                  "minutes": 12
+                },
+                {
+                  "text": "Report and price the run",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Add a circuit breaker that stops calling after five failures in a row"
+            }
+          },
+          {
+            "n": 4,
+            "label": "Session 4",
+            "title": "Rate limits",
+            "summary": "Honouring 429 and Retry-After, and pacing a client so it rarely sees them",
+            "outcomes": [
+              "Read 429, Retry-After and rate-limit headers",
+              "Pace requests with a token bucket",
+              "Count the cost of wasted calls"
+            ],
+            "lo": [
+              "LO4"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "3.4",
+              "title": "Finish within the limit",
+              "summary": "A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Honour Retry-After and pace the client to finish within the limit and the deadline",
+              "minutes": 35,
+              "href": "../labs/D3_4.html",
+              "steps": [
+                {
+                  "text": "Estimate the shortest possible run, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Burst the API and count the 429s",
+                  "minutes": 5
+                },
+                {
+                  "text": "Honour Retry-After",
+                  "minutes": 8
+                },
+                {
+                  "text": "Pace the client and finish within the deadline",
+                  "minutes": 12
+                },
+                {
+                  "text": "Price the run and its wasted calls",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Share one pacer between two clients"
+            }
+          }
+        ]
+      },
+      {
+        "id": "day4",
+        "kind": "day",
+        "n": 4,
+        "number": 4,
+        "label": "Day 4",
+        "title": "Containers and the cloud",
+        "subtitle": "An image, a region, a role and a bill: the batch job in a capped tenancy",
+        "shape": "4 sessions · 4 labs",
+        "deck": "../slides/day4.html",
+        "md": "../slides/day4.md",
+        "url": "https://sdaiaacademy.github.io/fnd-prg-105/slides/day4.html",
+        "sessions": [
+          {
+            "n": 1,
+            "label": "Session 1",
+            "title": "Pushing an image to a registry and running it remotely",
+            "summary": "An image is the job and its environment; a registry is where the machine fetches it",
+            "outcomes": [
+              "Complete a container file and keep secrets and data out of the image",
+              "Tell a tag, which can move, from a digest, which cannot",
+              "Push an image and run it on a remote machine under a role"
+            ],
+            "lo": [
+              "LO5"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "4.1",
+              "title": "Package the job",
+              "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record",
+              "minutes": 35,
+              "href": "../labs/D4_1.html",
+              "steps": [
+                {
+                  "text": "Estimate the image's size and its monthly cost, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Complete the container file and push the job as it is",
+                  "minutes": 8
+                },
+                {
+                  "text": "Write the ignore file, push again and watch the tag move",
+                  "minutes": 8
+                },
+                {
+                  "text": "Run the image on a machine; read the digest",
+                  "minutes": 7
+                },
+                {
+                  "text": "Tear down, record and price",
+                  "minutes": 7
+                }
+              ],
+              "stretch": "Build the same container file with Podman or Docker and run tag_job.py --self-test inside it"
+            }
+          },
+          {
+            "n": 2,
+            "label": "Session 2",
+            "title": "Compute, object storage and managed services; regions and residency",
+            "summary": "Where the job runs and where its data may live",
+            "outcomes": [
+              "Contrast a virtual machine, object storage and a managed service",
+              "Treat classification and residency as inputs to placement",
+              "Split the duties of provider and customer"
+            ],
+            "lo": [
+              "LO5"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "4.2",
+              "title": "Place the data",
+              "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down",
+              "minutes": 35,
+              "href": "../labs/D4_2.html",
+              "steps": [
+                {
+                  "text": "Classify three datasets and pick regions, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Read the placement rule and the starting plan",
+                  "minutes": 5
+                },
+                {
+                  "text": "Run the plan, read the refusals and fix it",
+                  "minutes": 10
+                },
+                {
+                  "text": "Record each placement and why",
+                  "minutes": 8
+                },
+                {
+                  "text": "Price the placements, tear down and record",
+                  "minutes": 7
+                }
+              ],
+              "stretch": "Price a monthly copy of the public counts to Region B, transfer included"
+            }
+          },
+          {
+            "n": 3,
+            "label": "Session 3",
+            "title": "Identity, roles and least privilege",
+            "summary": "A role that can do exactly what the job needs, and nothing it does not",
+            "outcomes": [
+              "Read a policy: principal, action, resource, effect",
+              "Write a minimal policy and test it in simulation",
+              "Protect keys and split duties between people and roles"
+            ],
+            "lo": [
+              "LO5"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "4.3",
+              "title": "A role with only what the job needs",
+              "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record",
+              "minutes": 30,
+              "href": "../labs/D4_3.html",
+              "steps": [
+                {
+                  "text": "List the actions the job needs, AI off",
+                  "minutes": 4
+                },
+                {
+                  "text": "Simulate the wide policy against the tests",
+                  "minutes": 4
+                },
+                {
+                  "text": "Write the minimal policy and add the tests it must pass",
+                  "minutes": 10
+                },
+                {
+                  "text": "Run the job with the role and read the denial",
+                  "minutes": 7
+                },
+                {
+                  "text": "Tear down, record and price the runs",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Add an explicit deny that would survive a later wide allow"
+            }
+          },
+          {
+            "n": 4,
+            "label": "Session 4",
+            "title": "Cost basics, idle resources and teardown",
+            "summary": "Pricing units, what idle things cost, budgets and the record that nothing is left",
+            "outcomes": [
+              "Price compute, storage, transfer and tokens in their units",
+              "Find and price idle resources",
+              "Write a teardown record and a budget guard"
+            ],
+            "lo": [
+              "LO5",
+              "LO6"
+            ],
+            "minutes": 60,
+            "lab": {
+              "id": "4.4",
+              "title": "Run, price and tear down",
+              "summary": "A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing",
+              "minutes": 35,
+              "href": "../labs/D4_4.html",
+              "steps": [
+                {
+                  "text": "Estimate the night's cost and the leftovers' monthly cost, AI off",
+                  "minutes": 5
+                },
+                {
+                  "text": "Find and price the idle leftovers",
+                  "minutes": 8
+                },
+                {
+                  "text": "Run the night end to end under the budget guard",
+                  "minutes": 10
+                },
+                {
+                  "text": "Tear down everything and record",
+                  "minutes": 7
+                },
+                {
+                  "text": "Price the night from the meter and open your capstone sizing note",
+                  "minutes": 5
+                }
+              ],
+              "stretch": "Set the guard from the tenancy's cap and show it stopping a run"
+            }
+          }
+        ]
+      },
+      {
+        "id": "capstone",
+        "kind": "capstone",
+        "n": 5,
+        "number": null,
+        "label": "Capstone",
+        "title": "Capstone: size, price and run a batch inference job",
+        "subtitle": "Ten-minute defences: six minutes of talk, four of questions, including a re-estimate for a model size the assessor chooses",
+        "shape": "",
+        "deck": "../slides/capstone.html",
+        "md": "../slides/capstone.md",
+        "url": "https://sdaiaacademy.github.io/fnd-prg-105/slides/capstone.html",
+        "sessions": []
+      }
+    ],
+    "capstone": {
+      "summary": "Size, price and run a batch inference job with a small open-weight model over synthetic text, defended in ten minutes; the follow-up task repeats the run with one change and reports its effect on time and cost",
+      "submission": "Individual. A public GitHub repository link holding the sizing note (written before the run), the run scripts, the timestamped run logs, the measured cost against the estimate with the gap explained, the placement and teardown records, and later the follow-up note on one change. The data stays synthetic; no key is committed.",
+      "talk_minutes": 6,
+      "qa_minutes": 4,
+      "rubric": [
+        {
+          "criterion": "Sizing note written before the run: memory from parameter count and format, time from a measured sample, cost from the price sheet, the machine and region chosen with reasons",
+          "weight": 25
+        },
+        {
+          "criterion": "Run logs: timestamped, complete, matching the note's plan, with the measured time, memory and tokens",
+          "weight": 20
+        },
+        {
+          "criterion": "Measured cost and comparison: the actual cost computed from the logs and the price sheet, set against the estimate",
+          "weight": 20
+        },
+        {
+          "criterion": "The gap explained: each difference between estimate and actual traced to a cause, with the number that shows it",
+          "weight": 20
+        },
+        {
+          "criterion": "Placement and teardown: the data's class and region recorded with the reason, and a teardown record with nothing left running",
+          "weight": 15
+        }
+      ]
+    },
+    "labs": {
+      "kind": "pages",
+      "base": "labs/"
+    },
+    "tools": [
+      {
+        "slot": "Resource monitoring",
+        "examples": [
+          "htop",
+          "psutil",
+          "py-spy"
+        ]
+      },
+      {
+        "slot": "Container engine",
+        "examples": [
+          "Podman",
+          "Docker"
+        ]
+      },
+      {
+        "slot": "Cloud account with a spending cap",
+        "examples": [
+          "a provided academic or sovereign cloud tenancy",
+          "a training account on any major public cloud"
+        ]
+      },
+      {
+        "slot": "Local runtime for small open-weight models",
+        "examples": [
+          "llama.cpp",
+          "Ollama"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "group": "National references",
+        "items": [
+          {
+            "title": "National Data Management Office: Data Classification Policy (English)",
+            "url": "https://sdaia.gov.sa/en/SDAIA/about/Documents/DataClassificationPolicy.pdf"
+          },
+          {
+            "title": "National Data Management Office: Data Classification Policy (Arabic)",
+            "url": "https://sdaia.gov.sa/ar/SDAIA/about/Documents/DataClassificationPolicyAr.pdf"
+          },
+          {
+            "title": "Personal Data Protection Law (English)",
+            "url": "https://sdaia.gov.sa/en/SDAIA/about/Documents/PersonalDataProtectionLaw.pdf"
+          },
+          {
+            "title": "Regulation on Personal Data Transfer Outside the Kingdom (English)",
+            "url": "https://sdaia.gov.sa/Documents/RegulationonPersonalDataEN.pdf"
+          },
+          {
+            "title": "Regulation on Personal Data Transfer Outside the Kingdom (Arabic)",
+            "url": "https://sdaia.gov.sa/Documents/RegulationonPersonalDataAR.pdf"
+          }
+        ]
+      },
+      {
+        "group": "Machines and operating systems",
+        "items": [
+          {
+            "title": "Python documentation: glossary, global interpreter lock",
+            "url": "https://docs.python.org/3/glossary.html#term-global-interpreter-lock"
+          },
+          {
+            "title": "psutil documentation: API reference",
+            "url": "https://psutil.io/api/"
+          }
+        ]
+      },
+      {
+        "group": "Networks and APIs",
+        "items": [
+          {
+            "title": "Python documentation: asyncio, coroutines and tasks (gather keeps the order of results; sleep lets other tasks run)",
+            "url": "https://docs.python.org/3/library/asyncio-task.html"
+          },
+          {
+            "title": "Python documentation: asyncio synchronization primitives, Semaphore",
+            "url": "https://docs.python.org/3/library/asyncio-sync.html"
+          },
+          {
+            "title": "RFC 9110: HTTP Semantics (methods, idempotent methods, status codes, Retry-After)",
+            "url": "https://www.rfc-editor.org/rfc/rfc9110"
+          },
+          {
+            "title": "RFC 6585: Additional HTTP Status Codes (429 Too Many Requests)",
+            "url": "https://www.rfc-editor.org/rfc/rfc6585"
+          },
+          {
+            "title": "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3",
+            "url": "https://www.rfc-editor.org/rfc/rfc8446"
+          }
+        ]
+      },
+      {
+        "group": "Models for the capstone",
+        "items": [
+          {
+            "title": "tinyllamas: small story models trained on the TinyStories dataset, MIT licence (model card)",
+            "url": "https://huggingface.co/karpathy/tinyllamas"
+          },
+          {
+            "title": "ggml-org models (moved to models-moved): tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)",
+            "url": "https://huggingface.co/ggml-org/models-moved/tree/main/tinyllamas"
+          }
+        ]
+      }
+    ]
+  }
+}

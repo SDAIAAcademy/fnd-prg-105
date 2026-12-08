@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4.3 · A role with only what the job needs · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D4_3.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day4.html#lab-4-3">Back to the slides</a></nav></div>
+<span class="tag">Lab 4.3</span>
+<h1>A role with only what the job needs</h1>
+<p>A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record</p>
+<div class="meta"><span>30 minutes</span><span>Day 4</span><span>Session 3: Identity, roles and least privilege</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="4.3">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). List what the job needs, show in simulation what a wide policy lets it do, write the minimal policy and test it, run the job under it and read the denial it meets, then tear down with a record and price the runs.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>4.3</code>: <code>prepare.py</code>, <code>job/</code>, <code>wide_policy.json</code>, <code>policy.json</code>, <code>tests.json</code>, <code>estimate.md</code>, <code>cost.py</code> and <code>findings.md</code></li>
+    <li>The stand-in tenancy, or the training tenancy with your trainer's sheet</li>
+    <li>AI policy: <b>off</b> for the list of needs; a tutor may explain how a policy is evaluated, not write yours</li>
+  </ul>
+
+  <div class="step">
+    <h3>List the actions the job needs, AI off <span class="min">4 min</span></h3>
+    <p>Set up the lab, read <code>job/tag_job.py</code> from top to bottom and fill <code>estimate.md</code>: each action and the narrowest resource it touches.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 4.3
+uv run python prepare.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Simulate the wide policy against the tests <span class="min">4 min</span></h3>
+    <p><code>tests.json</code> lists what the job must never do. Simulate the first draft's policy against it.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud simulate --policy wide_policy.json --tests tests.json</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Write the minimal policy and add the tests it must pass <span class="min">10 min</span></h3>
+    <p>Add one test with <code>"expect": "allow"</code> for each need in your estimate. Write <code>policy.json</code>: one statement per need, each on the narrowest resource. Simulate until every test passes.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud simulate --policy policy.json --tests tests.json</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Run the job with the role and read the denial <span class="min">7 min</span></h3>
+    <p>Create the role and a machine with it, and run the image. Read the denial in <code>run_log.jsonl</code>, decide whether the fix belongs in the policy or in the job, fix it, push the image again and rerun.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud role create tagger-role --policy policy.json
+uv run liftcloud vm create tagger-vm --size s2 --region A --role tagger-role
+uv run liftcloud vm run tagger-vm --image tagger:1 --log run_log.jsonl -- python tag_job.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Tear down, record and price the runs <span class="min">5 min</span></h3>
+    <p>Write <code>run_cost</code> in <code>cost.py</code>, then write <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py
+cd ..
+uv run lab.py check 4.3</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Add an explicit deny on <code>object:delete</code> for <code>lift-notes-a/*</code> and a test for it. Then add a wide allow below it, as a hurried colleague might, and simulate: which statement wins, and why is that the rule you want?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>Which of the five deny tests did the wide policy fail, and what could each have cost the company?</li>
+    <li>Why was the denial fixed in the job and not by granting the action?</li>
+    <li>Who should delete old input, under which rule, and with which role?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (full mode): the wide policy fails all five deny tests and passes the four needs. The minimal policy has two statements: list and get on <code>lift-notes-a/notes/*</code>; put on <code>lift-notes-a/tagged/*</code> and <code>lift-notes-a/summary/*</code>. The first run is denied <code>object:delete</code> on <code>notes/part-000.jsonl</code> after the outputs are written and ends with exit code 1; after the clean-up is removed from the job and the image pushed again, the run ends with 0. Each run is billed the one-minute minimum (0.0033 SAR on an s2); the machine's own cost is 0.0033 SAR for its lifetime.</p>
+    <p>The check simulates the participant's policy against the given deny tests and their own allow tests, refuses wildcard actions and whole-bucket resources, and needs a denial in the log followed by a clean run: it never compares with a stored policy. Segregation of duties is the point of the denial: the job that reads the notes is never the one that deletes them; retention belongs to the data owner, run by the platform engineer under another role. Reference: <code>labs/solutions/4.3/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D4_2.html" rel="prev">← Previous lab</a><a href="D4_4.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"4.3","title":"A role with only what the job needs","summary":"A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record","minutes":30,"day":4,"unit":"Day 4","session":3,"deck":"../slides/day4.html#lab-4-3","prev":"D4_2.html","next":"D4_4.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

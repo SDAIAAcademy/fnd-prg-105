@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2.2 · Measure the load · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D2_2.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day2.html#lab-2-2">Back to the slides</a></nav></div>
+<span class="tag">Lab 2.2</span>
+<h1>Measure the load</h1>
+<p>Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate</p>
+<div class="meta"><span>35 minutes</span><span>Day 2</span><span>Session 2: Loading weights: what the process really holds</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="2.2">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>Measure what a process really holds when it loads model weights: write the two synthetic models' random weights at fp32 and fp16 on your own disk, load each file four ways in a fresh process, find the conversion in the team's loader that doubles memory, fix it, and price what it would have cost for a 3-billion-parameter model.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>2.2</code>: <code>make_weights.py</code>, <code>loader.py</code>, <code>load_one.py</code>, <code>measure.py</code>, <code>cost.py</code>, <code>findings.md</code> and <code>estimate.md</code></li>
+    <li>About 260 MiB of free disk (quick mode: 60 MiB). Nothing is downloaded: the weights are random numbers shaped like the cards</li>
+    <li>This lab does not need lab 2.1: the file sizes are your estimate of the weights in memory</li>
+    <li>AI policy: <b>off</b> for the prediction; a tutor may explain memory maps, not fix the loader</li>
+  </ul>
+
+  <div class="step">
+    <h3>Predict the memory of loading model S at fp16, AI off <span class="min">5 min</span></h3>
+    <p>Read <code>loader.py</code> and fill <code>estimate.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Write the weight files <span class="min">5 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 2.2
+uv run python make_weights.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Measure four ways of loading <span class="min">10 min</span></h3>
+    <p>Each file is loaded in a fresh process, so the memory it adds is not mixed with earlier loads: as stored, with the team's loader, as an untouched memory map, and as a memory map read once.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python measure.py --label before</code></pre>
+    <p>Write the first two paragraphs of <code>findings.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Fix the loader's conversion and measure again <span class="min">8 min</span></h3>
+    <p>Change <code>loader.py</code> so that the weights stay in the format they were stored in, then measure again.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python measure.py --label after</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Price the machine each loader needs <span class="min">7 min</span></h3>
+    <p>Write <code>monthly</code> in <code>cost.py</code>: the cheapest processor machine that holds the need, and its cost for 60 hours. Finish <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 2.2</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>The memory after a load is not its peak. Load <code>S_fp16.npy</code> with the old loader under the monitor (<code>liftlab.monitor.Monitor</code>) and read <code>rss_peak_mib</code>: what held both copies for a moment?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>What did the old loader add for <code>S_fp16.npy</code>, against the file's size?</li>
+    <li>Why does an untouched memory map add almost nothing?</li>
+    <li>For model X, which machine does the conversion force, and what does it cost a month more?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (the build laptop): files S 40.4 and 20.2 MiB, M 127.8 and 63.9 MiB. Before the fix, the loader added 40.5 MiB for S at fp16 (twice the file) and 127.9 MiB for M at fp16; as stored 20.3 and 64.0 MiB; untouched memory map 0.1 MiB; touched map about the file size. After the fix the loader adds the file size and keeps float16. Model X: converted needs 14.41 GiB (m4, 42.00 SAR a month at 2 hours a night), kept as stored 7.71 GiB (s4, 24.00 SAR): 18 SAR a month for one line of code.</p>
+    <p>The planted fault is <code>astype(np.float32)</code> in <code>loader.py</code>. Accept a fix that converts lazily where a computation needs it. Load times are milliseconds from the page cache: do not let the room read them as disk speed. Reference: <code>labs/solutions/2.2/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D2_1.html" rel="prev">← Previous lab</a><a href="D2_3.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"2.2","title":"Measure the load","summary":"Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate","minutes":35,"day":2,"unit":"Day 2","session":2,"deck":"../slides/day2.html#lab-2-2","prev":"D2_1.html","next":"D2_3.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

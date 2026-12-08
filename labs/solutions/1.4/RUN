@@ -1,0 +1,4 @@
+uv run python compare.py --mode serial
+uv run python compare.py --mode threads --workers 1 2 4 8
+uv run python compare.py --mode processes --workers 1 2 4 8
+uv run python table.py

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3.4 · Finish within the limit · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D3_4.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day3.html#lab-3-4">Back to the slides</a></nav></div>
+<span class="tag">Lab 3.4</span>
+<h1>Finish within the limit</h1>
+<p>A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Honour Retry-After and pace the client to finish within the limit and the deadline</p>
+<div class="meta"><span>35 minutes</span><span>Day 3</span><span>Session 4: Rate limits</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="3.4">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). The owner allows 5 calls a second. Burst the API with 8 threads and count the refusals, then honour Retry-After and pace 4 threads with one shared token bucket so that the night's 300 parts are priced before the deadline with almost no 429 answers, and price the wasted calls.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>3.4</code>: <code>resilient.py</code> (a finished client like that of lab 3.3, so this lab does not depend on yours), <code>burst.py</code>, <code>pacer.py</code>, <code>paced.py</code>, <code>cost.py</code>, <code>findings.md</code> and <code>estimate.md</code></li>
+    <li>The workspace's <code>.env</code>; the mock with profile limited, started by <code>--self-serve</code></li>
+    <li>About 2 minutes for the paced night (quick mode: 20 s)</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain a token bucket or an HTTP date, not write <code>Pacer</code></li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate the shortest possible run, AI off <span class="min">5 min</span></h3>
+    <p>Fill <code>estimate.md</code>: at 4.5 calls a second, how long can the night take at best?</p>
+  </div>
+
+  <div class="step">
+    <h3>Burst the API and count the 429s <span class="min">5 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 3.4
+uv run python burst.py --self-serve</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Honour Retry-After <span class="min">8 min</span></h3>
+    <p>Write <code>retry_after_s</code> in <code>pacer.py</code>: the header holds seconds or an HTTP date. Run the night with it and without a pacer.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python paced.py --self-serve --no-pace</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Pace the client and finish within the deadline <span class="min">12 min</span></h3>
+    <p>Write <code>Pacer</code>: one token bucket at 4.5 calls a second with a capacity of 1, shared by the four threads under a lock.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python paced.py --self-serve</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Price the run and its wasted calls <span class="min">5 min</span></h3>
+    <p>Write <code>monthly</code> in <code>cost.py</code>, run it and write <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 3.4</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Share one pacer between two clients: run two refreshes of 150 parts each in one process, each with 4 threads, and keep the pair under the owner's limit.</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>Why did 8 unpaced threads price fewer parts than 4 paced ones?</li>
+    <li>What did Retry-After alone fix, and what did it not?</li>
+    <li>Would 8 paced threads finish sooner? What would?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (the build laptop, full mode): the burst made 1,090 calls for 300 parts in 27 s, 88 % refused, 79 priced (the burst varies a little from run to run: a later run made 1,078 calls and priced 83). Paced: 428 calls, 0.2 % refused (one 429, waited 1 s as asked), 300 priced in 100 s against a deadline of 120 s. At 12,000 parts a night: burst 65.40 SAR a month for the API, 57.72 of it on 429s; paced 25.68 SAR. Quick mode (60 parts): Retry-After alone gave about 42 % refused, 54 priced. The run is set by the rate, not the machine, so times are close everywhere.</p>
+    <p>Common faults: one Pacer per thread (four times the rate), a capacity of 5 (a burst at the start), sleeping while holding the lock (the threads queue behind the sleeper, which still works but slowly). The check reads <code>paced.json</code> and the log: under 2 % of calls refused, every part priced, the deadline met, every 429 followed by a wait of at least Retry-After. Reference: <code>labs/solutions/3.4/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D3_3.html" rel="prev">← Previous lab</a><a href="D4_1.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"3.4","title":"Finish within the limit","summary":"A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Honour Retry-After and pace the client to finish within the limit and the deadline","minutes":35,"day":3,"unit":"Day 3","session":4,"deck":"../slides/day3.html#lab-3-4","prev":"D3_3.html","next":"D4_1.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

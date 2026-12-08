@@ -1,0 +1,6 @@
+{
+  "_note": "The role a first draft gave the job: everything, everywhere.",
+  "statements": [
+    {"effect": "allow", "actions": ["*"], "resources": ["*"]}
+  ]
+}

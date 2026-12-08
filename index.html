@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="page" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Systems and Cloud Essentials for AI Work · SDAIA Academy</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<meta name="description" content="Estimate, measure and price what data and AI code asks of a machine, a network and a cloud tenancy, before and after you run it">
+<link rel="icon" href="_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="index.md">
+<link rel="describedby" href="llms.txt">
+<link rel="stylesheet" href="_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo" id="logo"></div><nav><a href="slides/day1.html">Slides</a><a href="practice.html">Practice</a><a href="index.md" type="text/markdown">Markdown</a></nav></div>
+<div class="kicker">Data &amp; AI Foundations Track · SDAIA Academy · FND-PRG-105</div>
+<h1>Computer Systems and Cloud Essentials for AI Work<span class="sub ar" lang="ar" dir="rtl">أساسيات أنظمة الحاسب والحوسبة السحابية لأعمال الذكاء الاصطناعي</span></h1>
+<p>Estimate, measure and price what data and AI code asks of a machine, a network and a cloud tenancy, before and after you run it</p>
+<div class="meta"><span class="track">Data &amp; AI Foundations Track</span><span>4 teaching days + capstone day</span><span>30 hours</span><span>Level 100</span></div>
+</div>
+</header>
+<main class="wrap">
+<h2>About the course</h2>
+<p>Participants build a working model of the machine and the cloud beneath data and AI code. They measure how processors, accelerators, memory and storage limit a workload, compare threads and processes, follow an API call from name lookup to response, and run a containerised batch job on a cloud virtual machine with object storage and least-privilege access. Every lab ends with a cost figure. Serving, orchestration and capacity planning follow in DEV-OPS-201, DEV-INF-201 and DEV-INF-302.</p>
+<p><b>Who it is for:</b> Beginners. Graduates and career changers heading for analysis, data science, data engineering or AI engineering courses, and computing graduates whose degree did not require testing, version control or reproducible environments.</p>
+<p><b>Format:</b> Intensive: 4 teaching days and a capstone day, with guided pre-work and a tracked follow-up task</p>
+<h2>The case study</h2>
+<div class="note info"><b>The lift maintenance company.</b> A private contractor that services passenger and goods lifts in client buildings of one unnamed city, whose nightly job tags technicians' visit notes; every lab sizes, measures and prices that job on its synthetic data (60,000 notes, buildings coded B-0001 onward, technicians as coded roles, building access codes that open nothing), a mock parts price API and a local stand-in of a capped training cloud tenancy with Region A in the Kingdom and Region B outside it. The capstone runs a small open-weight model over 1,200 unseen synthetic notes; prices come from the course's own illustrative training price sheet, and people appear only as roles.</div>
+<h2>The course</h2>
+<div class="day">
+<div class="day-head c-teal"><div><div class="t">Day 1 · 4 sessions · 4 labs</div><h3>One machine under load</h3></div><a class="btn" href="slides/day1.html">Open the slides</a></div>
+<div class="scroll"><table>
+<tr><th>Session</th><th>Topic</th><th>Lab</th></tr>
+<tr><td>1</td><td><b>Cores, threads and accelerators</b><br>What a workload asks of a machine, and how a processor and an accelerator differ in what they offer<ul><li>Name the four resources a workload can run out of</li><li>Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory</li><li>Turn a measured run time into a cost on a price sheet</li></ul></td><td><a href="labs/D1_1.html">Lab 1.1 · Profile the tagging job</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>2</td><td><b>Memory hierarchy and bandwidth</b><br>Caches, main memory and disk: why reading in order is fast and reading at random is slow<ul><li>Order the levels of memory by size and by time to reach</li><li>Explain locality and what a cache line brings for free</li><li>Compute bandwidth from a measured time per element</li></ul></td><td><a href="labs/D1_2.html">Lab 1.2 · The cache cliff</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>3</td><td><b>Storage throughput</b><br>Bytes per second against operations per second: files, the page cache and compression<ul><li>Tell throughput from per-operation cost in a storage measurement</li><li>Explain why a second read is faster than the first</li><li>Choose a file layout for a batch job from its reads and its bill</li></ul></td><td><a href="labs/D1_3.html">Lab 1.3 · Three layouts, one dataset</a> <span class="muted">(30 min)</span></td></tr>
+<tr><td>4</td><td><b>Processes, threads and the global interpreter lock</b><br>Why threads did not speed up the tagging job, and what processes cost<ul><li>Distinguish a process from a thread by memory and scheduling</li><li>Explain the global interpreter lock and when it matters</li><li>Read a speed-up and an efficiency from a measurement table</li></ul></td><td><a href="labs/D1_4.html">Lab 1.4 · Threads against processes</a> <span class="muted">(35 min)</span></td></tr>
+</table></div>
+</div>
+<div class="day">
+<div class="day-head c-cyan"><div><div class="t">Day 2 · 4 sessions · 4 labs</div><h3>Models in memory, and waiting well</h3></div><a class="btn" href="slides/day2.html">Open the slides</a></div>
+<div class="scroll"><table>
+<tr><th>Session</th><th>Topic</th><th>Lab</th></tr>
+<tr><td>1</td><td><b>Model memory from parameter count and number format</b><br>Counting a model's parameters from its shapes and turning them into bytes<ul><li>Count the parameters of a small transformer from its card</li><li>Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats</li><li>Say whether a model fits a machine's memory with room to run</li></ul></td><td><a href="labs/D2_1.html">Lab 2.1 · Estimate two models at two formats</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>2</td><td><b>Loading weights: what the process really holds</b><br>File size, resident memory, memory mapping and the copy that doubles a model<ul><li>Measure the resident memory a load adds</li><li>Explain memory mapping and why untouched pages cost nothing yet</li><li>Find a hidden conversion that doubles memory</li></ul></td><td><a href="labs/D2_2.html">Lab 2.2 · Measure the load</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>3</td><td><b>Asynchronous input and output</b><br>Waiting for a network without blocking: the event loop and a limit on concurrency<ul><li>Explain why waiting on a network leaves the processor idle</li><li>Overlap many waits with an event loop and a semaphore</li><li>Pick a concurrency limit a server can bear</li></ul></td><td><a href="labs/D2_3.html">Lab 2.3 · Overlap the waiting</a> <span class="muted">(30 min)</span></td></tr>
+<tr><td>4</td><td><b>What limits a workload</b><br>Reading a monitor to name the resource that runs out first<ul><li>Name the evidence that points to each limit</li><li>Treat loading model weights as storage, then memory</li><li>Defend a limit with numbers, not a feeling</li></ul></td><td><a href="labs/D2_4.html">Lab 2.4 · Name the limit of four workloads</a> <span class="muted">(35 min)</span></td></tr>
+</table></div>
+</div>
+<div class="day">
+<div class="day-head c-coral"><div><div class="t">Day 3 · 4 sessions · 4 labs</div><h3>Networks and APIs</h3></div><a class="btn" href="slides/day3.html">Open the slides</a></div>
+<div class="scroll"><table>
+<tr><th>Session</th><th>Topic</th><th>Lab</th></tr>
+<tr><td>1</td><td><b>Addresses, ports and name lookup</b><br>How a name becomes an address and a port becomes a conversation<ul><li>Explain addresses, ports and sockets</li><li>Describe what name lookup does and how it fails</li><li>Time the phases of one request</li></ul></td><td><a href="labs/D3_1.html">Lab 3.1 · Time the phases of one call</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>2</td><td><b>Transport encryption, methods, status codes and headers</b><br>What a certificate proves, and what each line of a request and a response says<ul><li>Describe the handshake and what the certificate check proves</li><li>Read a method, a status code and its class</li><li>Use headers for authentication, content and waiting</li></ul></td><td><a href="labs/D3_2.html">Lab 3.2 · Annotate a captured trace</a> <span class="muted">(30 min)</span></td></tr>
+<tr><td>3</td><td><b>Timeouts and retries</b><br>Deciding what to retry, how long to wait and when to stop<ul><li>Set connect and read timeouts</li><li>Retry only what can succeed, with exponential back-off and jitter</li><li>Keep the key in the environment and the log free of it</li></ul></td><td><a href="labs/D3_3.html">Lab 3.3 · Survive a failing API</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>4</td><td><b>Rate limits</b><br>Honouring 429 and Retry-After, and pacing a client so it rarely sees them<ul><li>Read 429, Retry-After and rate-limit headers</li><li>Pace requests with a token bucket</li><li>Count the cost of wasted calls</li></ul></td><td><a href="labs/D3_4.html">Lab 3.4 · Finish within the limit</a> <span class="muted">(35 min)</span></td></tr>
+</table></div>
+</div>
+<div class="day">
+<div class="day-head c-purple"><div><div class="t">Day 4 · 4 sessions · 4 labs</div><h3>Containers and the cloud</h3></div><a class="btn" href="slides/day4.html">Open the slides</a></div>
+<div class="scroll"><table>
+<tr><th>Session</th><th>Topic</th><th>Lab</th></tr>
+<tr><td>1</td><td><b>Pushing an image to a registry and running it remotely</b><br>An image is the job and its environment; a registry is where the machine fetches it<ul><li>Complete a container file and keep secrets and data out of the image</li><li>Tell a tag, which can move, from a digest, which cannot</li><li>Push an image and run it on a remote machine under a role</li></ul></td><td><a href="labs/D4_1.html">Lab 4.1 · Package the job</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>2</td><td><b>Compute, object storage and managed services; regions and residency</b><br>Where the job runs and where its data may live<ul><li>Contrast a virtual machine, object storage and a managed service</li><li>Treat classification and residency as inputs to placement</li><li>Split the duties of provider and customer</li></ul></td><td><a href="labs/D4_2.html">Lab 4.2 · Place the data</a> <span class="muted">(35 min)</span></td></tr>
+<tr><td>3</td><td><b>Identity, roles and least privilege</b><br>A role that can do exactly what the job needs, and nothing it does not<ul><li>Read a policy: principal, action, resource, effect</li><li>Write a minimal policy and test it in simulation</li><li>Protect keys and split duties between people and roles</li></ul></td><td><a href="labs/D4_3.html">Lab 4.3 · A role with only what the job needs</a> <span class="muted">(30 min)</span></td></tr>
+<tr><td>4</td><td><b>Cost basics, idle resources and teardown</b><br>Pricing units, what idle things cost, budgets and the record that nothing is left<ul><li>Price compute, storage, transfer and tokens in their units</li><li>Find and price idle resources</li><li>Write a teardown record and a budget guard</li></ul></td><td><a href="labs/D4_4.html">Lab 4.4 · Run, price and tear down</a> <span class="muted">(35 min)</span></td></tr>
+</table></div>
+</div>
+<div class="day">
+<div class="day-head c-amber"><div><div class="t">Capstone</div><h3>Capstone: size, price and run a batch inference job</h3></div><a class="btn" href="slides/capstone.html">Open the slides</a></div>
+<div class="scroll"><table><tr><td>Ten-minute defences: six minutes of talk, four of questions, including a re-estimate for a model size the assessor chooses</td></tr></table></div>
+</div>
+<h2>Capstone</h2>
+<div class="two">
+<div><p>Size, price and run a batch inference job with a small open-weight model over synthetic text, defended in ten minutes; the follow-up task repeats the run with one change and reports its effect on time and cost</p><p><b>What you submit:</b> Individual. A public GitHub repository link holding the sizing note (written before the run), the run scripts, the timestamped run logs, the measured cost against the estimate with the gap explained, the placement and teardown records, and later the follow-up note on one change. The data stays synthetic; no key is committed.</p><p><b>Format:</b> 6 min talk and demo · 4 min Q&amp;A</p></div>
+<div><h3>Rubric</h3><div class="bar c-teal"><span>Sizing note written before the run: memory from parameter count and format, time from a measured sample, cost from the price sheet, the machine and region chosen with reasons<i style="--w:100%"></i></span><b>25%</b></div><div class="bar c-cyan"><span>Run logs: timestamped, complete, matching the note's plan, with the measured time, memory and tokens<i style="--w:80%"></i></span><b>20%</b></div><div class="bar c-coral"><span>Measured cost and comparison: the actual cost computed from the logs and the price sheet, set against the estimate<i style="--w:80%"></i></span><b>20%</b></div><div class="bar c-purple"><span>The gap explained: each difference between estimate and actual traced to a cause, with the number that shows it<i style="--w:80%"></i></span><b>20%</b></div><div class="bar c-amber"><span>Placement and teardown: the data's class and region recorded with the reason, and a teardown record with nothing left running<i style="--w:60%"></i></span><b>15%</b></div></div>
+</div>
+<h2>Outcomes</h2>
+<p>By the end of the course, participants can:</p>
+<div class="day"><div class="scroll"><table>
+<tr><th></th><th>Outcomes</th><th>Level</th><th>Evidence</th></tr>
+<tr><td><b>LO1</b></td><td>Explain the memory hierarchy and how accelerators differ from processors, and identify what limits a workload, given four described workloads, including loading model weights</td><td>Awareness</td><td>the limiting resource named correctly for three of four</td></tr>
+<tr><td><b>LO2</b></td><td>Describe the steps between calling an API and receiving its response, from name lookup to status code, given a captured Hypertext Transfer Protocol (HTTP) trace</td><td>Awareness</td><td>an annotated trace checked against a reference</td></tr>
+<tr><td><b>LO3</b></td><td>Measure a program's processor, memory and disk use, and compare threaded and multi-process versions, given a synthetic text-processing batch job</td><td>Applied</td><td>a measurement table explaining the speed-up obtained</td></tr>
+<tr><td><b>LO4</b></td><td>Use an HTTP API from code with authentication, timeouts and retries with back-off, given a mock API that fails and rate-limits on a schedule</td><td>Applied</td><td>a client that finishes within the limit, with a log of each retry</td></tr>
+<tr><td><b>LO5</b></td><td>Configure a virtual machine, object storage, a container image and a least-privilege role for a batch job, given a provided training cloud account with a spending cap</td><td>Applied</td><td>a run log, a minimal permissions policy and a teardown record</td></tr>
+<tr><td><b>LO6</b></td><td>Plan, size and price a small batch inference job, run it, and explain the gap between estimate and actual, given a small open-weight model, synthetic text and a fixed budget</td><td>Performance</td><td>a sizing note, run logs, the measured cost and a defence</td></tr>
+</table></div></div>
+<h2>Tools</h2>
+<div class="grid">
+<div class="card c-teal"><h3>Resource monitoring</h3><p>htop · psutil · py-spy</p></div>
+<div class="card c-cyan"><h3>Container engine</h3><p>Podman · Docker</p></div>
+<div class="card c-coral"><h3>Cloud account with a spending cap</h3><p>a provided academic or sovereign cloud tenancy · a training account on any major public cloud</p></div>
+<div class="card c-purple"><h3>Local runtime for small open-weight models</h3><p>llama.cpp · Ollama</p></div>
+</div>
+<h2>Before you start</h2>
+<h3>Prerequisites</h3>
+<ul><li>FND-PRG-101 Python Programming for Data and AI</li><li>FND-PRG-102 Command Line, Git and Reproducible Environments</li></ul>
+<div class="note tip">The labs are pages in your browser, linked from the table above and from the slides.</div>
+<h2>Sources</h2>
+<h3>National references</h3>
+<ul><li><a href="https://sdaia.gov.sa/en/SDAIA/about/Documents/DataClassificationPolicy.pdf">National Data Management Office: Data Classification Policy (English)</a></li><li><a href="https://sdaia.gov.sa/ar/SDAIA/about/Documents/DataClassificationPolicyAr.pdf">National Data Management Office: Data Classification Policy (Arabic)</a></li><li><a href="https://sdaia.gov.sa/en/SDAIA/about/Documents/PersonalDataProtectionLaw.pdf">Personal Data Protection Law (English)</a></li><li><a href="https://sdaia.gov.sa/Documents/RegulationonPersonalDataEN.pdf">Regulation on Personal Data Transfer Outside the Kingdom (English)</a></li><li><a href="https://sdaia.gov.sa/Documents/RegulationonPersonalDataAR.pdf">Regulation on Personal Data Transfer Outside the Kingdom (Arabic)</a></li></ul>
+<h3>Machines and operating systems</h3>
+<ul><li><a href="https://docs.python.org/3/glossary.html#term-global-interpreter-lock">Python documentation: glossary, global interpreter lock</a></li><li><a href="https://psutil.io/api/">psutil documentation: API reference</a></li></ul>
+<h3>Networks and APIs</h3>
+<ul><li><a href="https://docs.python.org/3/library/asyncio-task.html">Python documentation: asyncio, coroutines and tasks (gather keeps the order of results; sleep lets other tasks run)</a></li><li><a href="https://docs.python.org/3/library/asyncio-sync.html">Python documentation: asyncio synchronization primitives, Semaphore</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110: HTTP Semantics (methods, idempotent methods, status codes, Retry-After)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6585">RFC 6585: Additional HTTP Status Codes (429 Too Many Requests)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc8446">RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3</a></li></ul>
+<h3>Models for the capstone</h3>
+<ul><li><a href="https://huggingface.co/karpathy/tinyllamas">tinyllamas: small story models trained on the TinyStories dataset, MIT licence (model card)</a></li><li><a href="https://huggingface.co/ggml-org/models-moved/tree/main/tinyllamas">ggml-org models (moved to models-moved): tinyllamas files in GGUF format, including stories260K.gguf (1.19 MB)</a></li></ul>
+<h2>Files and links</h2>
+<div class="files">
+<a href="practice.html"><b>practice.html</b><span>Practice questions with feedback</span></a>
+<a href="index.md"><b>index.md</b><span>This page as Markdown, for an AI assistant</span></a>
+<a href="llms.txt"><b>llms.txt</b><span>The course for AI assistants (llms.txt)</span></a>
+<a href="https://github.com/SDAIAAcademy/fnd-prg-105"><b>SDAIAAcademy/fnd-prg-105</b><span>The course repository</span></a>
+</div>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"index.html"},"ai":{"context":{"course":"context/course.md","courseJs":"context/course.js","day":null,"llms":"llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="_engine/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+uv run python make_weights.py
+uv run python measure.py --label before
+uv run python -c "import shutil; shutil.copy('loader_fixed.py', 'loader.py')"
+uv run python measure.py --label after
+uv run python cost.py

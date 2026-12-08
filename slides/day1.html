@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="deck" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1 · One machine under load · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="day1.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<div class="deck" data-course="Computer Systems and Cloud Essentials for AI Work" data-track="foundations" data-day="Day 1">
+<section class="slide title" id="title" data-auto="title" data-minutes="1" data-label="Welcome" data-n="1">
+  <div class="kicker">SDAIA Academy · Computer Systems and Cloud Essentials for AI Work</div>
+  <h1>One machine under load</h1>
+  <p class="lead mt">Day 1: Processors, memory, storage and the global interpreter lock, measured on the tagging job</p>
+  <div class="meta"><span class="track">Data &amp; AI Foundations Track</span><span>4 teaching days + capstone day</span><span>4 sessions · 4 labs</span><span>FND-PRG-105</span></div>
+  <aside class="notes"><p>Welcome the room and introduce yourself. Calibrating question: "Who has watched a program run and wondered whether a bigger machine would help?" Most will say yes; few will know which part of the machine to buy. That is the course.</p><p>The rhythm of every day: four one-hour sessions, each about 25 minutes of ideas and then a lab of 30 or 35 minutes. Every lab starts with an estimate written with the assistant off, and ends with a cost.</p></aside>
+</section>
+
+<section class="slide" id="agenda" data-auto="agenda" data-minutes="1" data-label="Agenda" data-n="2">
+  <div class="kicker">Today</div>
+  <h2>One machine under load</h2>
+  <div class="agenda"><div class="item"><div><b>Session 1 · Cores, threads and accelerators</b><small>What a workload asks of a machine, and how a processor and an accelerator differ in what they offer</small></div></div><div class="item"><div><b>Session 2 · Memory hierarchy and bandwidth</b><small>Caches, main memory and disk: why reading in order is fast and reading at random is slow</small></div></div><div class="item"><div><b>Session 3 · Storage throughput</b><small>Bytes per second against operations per second: files, the page cache and compression</small></div></div><div class="item"><div><b>Session 4 · Processes, threads and the global interpreter lock</b><small>Why threads did not speed up the tagging job, and what processes cost</small></div></div></div>
+</section>
+
+<section class="slide" id="setup-check" data-minutes="2" data-n="3">
+  <div class="kicker">Before the first session</div>
+  <h2>Two commands prove the workspace is ready</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <p>The pre-work built the lab workspace beside the course folder. Inside it:</p>
+      <pre class="code" data-file="terminal"><code class="language-bash">uv <span class="hljs-built_in">sync</span>
+uv run lab.py machine</code></pre>
+      <ul class="bullets">
+        <li>It prints your logical and physical processors, memory and Python version</li>
+        <li><b>gil_enabled</b> must say true: the course uses the standard build of Python</li>
+      </ul>
+    </div>
+    <div class="card c-teal"><h4>If it fails</h4><p class="small mb0">No workspace: from the course folder run <code>uv run labs/kit/setup.py</code>, then <code>cd ../fnd-prg-105-labs</code>. Copy <code>.env.example</code> to <code>.env</code> once. Nothing in this course needs an account until Day 4.</p></div>
+  </div>
+  <aside class="notes"><p>Ask everyone to run both commands during the welcome and to keep the output of <code>lab.py machine</code> open: lab 1.1 asks for it. Walk the room. The usual failures: running from the course folder instead of the workspace (lab.py is not found), and a free-threaded Python picked by hand (gil_enabled false), which would undo the lesson of session 4. The workspace pins Python 3.12 in <code>.python-version</code>.</p></aside>
+</section>
+
+<!-- Session 1 -->
+
+<section class="slide section" id="s1" data-auto="section" data-session="1" data-minutes="1" data-n="4">
+  <div class="kicker">Session 1</div>
+  <h1>Cores, threads and accelerators</h1>
+  <ul class="bullets outcomes"><li>Name the four resources a workload can run out of</li><li>Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory</li><li>Turn a measured run time into a cost on a price sheet</li></ul>
+  <div class="sess-no">01</div>
+</section>
+
+<section class="slide" id="four-resources" data-lo="LO1" data-minutes="3" data-n="5" data-session="1">
+  <div class="kicker">The question of the day</div>
+  <h2>Every workload runs out of one of four things first</h2>
+  <div class="cols cols-4">
+    <div class="card c-teal"><h4>Processor</h4><p class="small mb0">Instructions to execute. Busy cores near the number of workers.</p></div>
+    <div class="card c-cyan"><h4>Memory</h4><p class="small mb0">Room to hold data, and the speed of reaching it.</p></div>
+    <div class="card c-purple"><h4>Storage</h4><p class="small mb0">Bytes and operations per second from disk or object storage.</p></div>
+    <div class="card c-amber"><h4>Network</h4><p class="small mb0">Waiting for another machine to answer.</p></div>
+  </div>
+  <div class="callout tip mt"><b>Why it matters.</b> Buying more of a resource that is not the limit makes the bill bigger and the job no faster.</div>
+  <aside class="notes"><p>Write the four words on the board and keep them there all week. Every lab ends by naming which one limited the job.</p><p>Ask: the nightly job of the lift maintenance company tags 60,000 visit notes. Which of the four do you expect it to exhaust? Collect a few answers and do not settle it: lab 1.1 measures it.</p></aside>
+</section>
+
+<section class="slide" id="case-company" data-lo="LO1 LO3" data-minutes="3" data-n="6" data-session="1">
+  <div class="kicker">The case study</div>
+  <h2>The lift maintenance company tags its technicians' notes every night</h2>
+  <div class="cols cols-21">
+    <ul class="bullets">
+      <li>A private contractor that services lifts in client buildings of one city; buildings are codes such as <code>B-0172</code></li>
+      <li>Technicians write a short note after each visit; the nightly job tags each note with a fault category and hides building access codes</li>
+      <li>The operations lead wants the job moved to a capped cloud tenancy, the data protection officer wants the access codes kept where the rules allow, and the finance analyst wants a price</li>
+    </ul>
+    <div class="card c-navy tint"><h4>All synthetic</h4><p class="small mb0">60,000 notes, a mock parts price API, a local stand-in of the tenancy and the course's own price sheet. People appear only as roles.</p></div>
+  </div>
+  <aside class="notes"><p>Introduce the three roles by function only: the operations lead, the data protection officer and the finance analyst. The platform engineer appears on Day 4. Participants play the engineer who has to answer all three with numbers.</p><p>The price sheet in <code>data/price_sheet.json</code> is the course's own, in riyals, and says so in its first line. It is not any provider's price list; the real tenancy's prices replace it on Day 4.</p></aside>
+</section>
+
+<section class="slide" id="cores-and-threads" data-lo="LO1" data-minutes="3" data-n="7" data-session="1">
+  <div class="kicker">Inside the processor</div>
+  <h2>A core runs one stream of instructions; logical processors share a core</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <p>A laptop processor has a few cores, each fast at anything: branches, lookups, text. Many offer two hardware threads per core, so the operating system sees more <b>logical processors</b> than cores.</p>
+      <p class="small">The build laptop of this course reports 12 physical and 14 logical processors, of two kinds: some cores are faster than others.</p>
+    </div>
+    <table class="t small">
+      <tr><th>Word</th><th>Means</th></tr>
+      <tr><td>core</td><td>a unit that executes instructions</td></tr>
+      <tr><td>logical processor</td><td>what the operating system schedules on</td></tr>
+      <tr><td>busy cores</td><td>processor seconds divided by wall seconds</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Have participants read their own numbers from <code>lab.py machine</code>. Ask who has more logical than physical processors and explain hardware threads in one sentence: two instruction streams share one core's units, which helps when one of them waits.</p><p>"Busy cores" is the course's main gauge: 1.0 means one core was fully busy for the whole run. It is what htop's per-process percentage shows divided by 100.</p></aside>
+</section>
+
+<section class="slide" id="accelerators" data-lo="LO1" data-minutes="3" data-n="8" data-session="1">
+  <div class="kicker">Accelerators</div>
+  <h2>An accelerator trades flexibility for many simple units and its own memory</h2>
+  <div class="cols cols-2">
+    <div class="card c-teal"><h4>Processor</h4><ul class="bullets small"><li>Few cores, each fast at anything</li><li>Shares the machine's main memory</li><li>Good at branchy work: parsing, rules, text</li></ul></div>
+    <div class="card c-coral"><h4>Accelerator</h4><ul class="bullets small"><li>Thousands of simple arithmetic units doing the same operation on different numbers</li><li>Its own memory, separate from the machine's</li><li>Good at large regular arithmetic: matrix products in a model</li></ul></div>
+  </div>
+  <div class="callout warn mt"><b>What goes wrong.</b> Data must be copied into the accelerator's memory first, and a model that does not fit there does not run there. The training price sheet's g1 machine has one accelerator with 16 GiB and costs ten times an s4.</div>
+  <aside class="notes"><p>The point for the week: the tagging job is text rules, branchy work; an accelerator would not help it. Model weights on Day 2 are regular arithmetic, where an accelerator does help, if they fit in its memory.</p><p>Keep vendor names out: the idea holds for every family. Depth in DEV-INF-201 and DEV-INF-302.</p></aside>
+</section>
+
+<section class="slide" id="monitor-row" data-lo="LO3" data-minutes="3" data-n="9" data-session="1">
+  <div class="kicker">Measure, do not guess</div>
+  <h2>A monitor's row tells you which resource a run used</h2>
+  <div class="cols cols-2">
+    <table class="t small">
+      <tr><th>The quote-letter job, 20,000 letters</th><th class="num">Value</th></tr>
+      <tr><td>wall time</td><td class="num">1.27 s</td></tr>
+      <tr><td>processor time</td><td class="num">1.27 s</td></tr>
+      <tr class="hl"><td>busy cores</td><td class="num">1.00</td></tr>
+      <tr><td>peak resident memory</td><td class="num">40 MiB</td></tr>
+      <tr><td>read and written</td><td class="num">0 MiB</td></tr>
+    </table>
+    <ul class="bullets">
+      <li>One core fully busy, little memory, no disk: <b>processor-limited</b></li>
+      <li>The finance team's job, not the tagging job: lab 1.1 measures that one</li>
+      <li>htop, psutil and py-spy all read these counters from the operating system</li>
+    </ul>
+  </div>
+  <p class="caption">The build laptop; your machine differs. <code>labs/_tools/slide_examples.py day1</code>.</p>
+  <aside class="notes"><p>Demonstrate if you can: run <code>uv run python ../fnd-prg-105/labs/_tools/slide_examples.py day1</code> from the workspace and read the first line. The quote-letter job formats letters and fingerprints them 40 times each: pure processor work.</p><p>Do not show the tagging job's numbers: the lab measures them. Sources: psutil documentation (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="time-is-money" data-lo="LO3 LO6" data-minutes="2" data-n="10" data-session="1">
+  <div class="kicker">Every lab ends with a cost</div>
+  <h2>Cost is time multiplied by the rate of the machine you rent</h2>
+  <div class="cols cols-3">
+    <div class="stat center"><div class="big">0.0017</div><div class="lbl">SAR: 40 s on an s1, billed as 60 s</div></div>
+    <div class="stat center"><div class="big">0.0111</div><div class="lbl">SAR: 400 s on an s1</div></div>
+    <div class="stat center"><div class="big">0.0100</div><div class="lbl">SAR: 90 s on an s4</div></div>
+  </div>
+  <div class="callout note mt"><b>Two rules of the price sheet.</b> Billed per second with a one-minute minimum; the hourly rate grows with the cores. A faster run on a dearer machine can cost more.</div>
+  <aside class="notes"><p>Work the first one out loud: s1 is 0.10 SAR an hour; 40 seconds is billed as 60 seconds; 60/3600 x 0.10 = 0.0017. Then ask the room for the third: 90/3600 x 0.40.</p><p>These are the course's training prices, not a provider's. The arithmetic is what lasts.</p></aside>
+</section>
+
+<section class="slide" id="check-limit" data-lo="LO1" data-minutes="3" data-n="11" data-session="1">
+  <div class="kicker">Checkpoint</div>
+  <h2>Which resource limits this run?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1" data-id="check-limit-q1">
+    <p class="lead">The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it?</p>
+    <div class="opts">
+      <div class="opt" data-why="Reads a long wall time as heavy computing: 7.5 processor seconds in 300 is a core busy 2.5% of the time" data-k="A">The processor: the run takes 300 s of wall time</div>
+      <div class="opt" data-ok data-k="B">The network: it waits on 3,000 calls</div>
+      <div class="opt" data-why="Takes any data read as a storage limit: 4 MiB in 300 s is a trickle" data-k="C">Storage</div>
+      <div class="opt" data-why="Assumes a slow job must be short of memory: 90 MiB is small and the run never grows" data-k="D">Memory</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Busy cores 0.025, little memory, little disk: the time goes to waiting for answers, about 0.1 s per call.</div>
+  </div>
+  <aside class="notes"><p>Answer: the network. If the room picks the processor, write busy cores = 7.5 / 300 on the board. If storage, compare 4 MiB with what lab 1.3 will read in a tenth of a second.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-1-1" data-auto="lab" data-lab="1.1" data-label="Lab 1.1" data-n="12" data-session="1">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 1.1 · 35 min</div><h2>Profile the tagging job</h2><p class="lead small">Profile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs</p><a class="nb" href="../labs/D1_1.html">D1_1.html</a></div><ul class="checklist"><li>Estimate time, memory and the limit, AI off <span class="min">5 min</span></li><li>Run the job under the monitor <span class="min">8 min</span></li><li>Profile it and find the work repeated per note <span class="min">10 min</span></li><li>Do that work once and run again with the same answers <span class="min">7 min</span></li><li>Price both runs per month <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Watch the same run with htop or py-spy top and compare what they show with the monitor's row</li></ul></div>
+  <aside class="notes"><p>AI policy: off for the estimate. Walk the room during the first five minutes and make sure estimates are written before anyone runs anything: commit or show the estimate before the first run.</p><p>Watch for: participants who run from the workspace root instead of <code>1.1</code>; macOS users whose read and write columns are empty (expected). In the profile, ask "how many notes did you profile, and which function has many more calls than that?" rather than pointing at the line.</p></aside>
+</section>
+
+<!-- Session 2 -->
+
+<section class="slide section" id="s2" data-auto="section" data-session="2" data-minutes="1" data-n="13">
+  <div class="kicker">Session 2</div>
+  <h1>Memory hierarchy and bandwidth</h1>
+  <ul class="bullets outcomes"><li>Order the levels of memory by size and by time to reach</li><li>Explain locality and what a cache line brings for free</li><li>Compute bandwidth from a measured time per element</li></ul>
+  <div class="sess-no">02</div>
+</section>
+
+<section class="slide" id="hierarchy" data-lo="LO1" data-minutes="3" data-n="14" data-session="2">
+  <div class="kicker">The memory hierarchy</div>
+  <h2>Memory is a ladder: each step down is larger and slower</h2>
+  <div class="ladder" style="--n:5">
+    <div class="rung c-teal"><b>Registers</b>a few hundred bytes<small>inside the core</small></div>
+    <div class="rung c-cyan"><b>Caches</b>kilobytes to megabytes<small>on the processor</small></div>
+    <div class="rung c-purple"><b>Main memory</b>gigabytes<small>beside the processor</small></div>
+    <div class="rung c-amber"><b>Local disk</b>hundreds of gigabytes<small>in the machine</small></div>
+    <div class="rung c-coral"><b>Object storage</b>without a practical limit<small>across the network</small></div>
+  </div>
+  <div class="callout tip mt"><b>The rule.</b> A program is fast when the data it needs next is already on a high rung.</div>
+  <aside class="notes"><p>Walk the rungs from the core outwards. Keep to orders of magnitude here: lab 1.2 measures where the caches end on each participant's own machine, so do not give a cache size.</p><p>Object storage is on the ladder on purpose: Day 4 puts the notes there, and every read is a request across the network.</p></aside>
+</section>
+
+<section class="slide" id="latency-and-bandwidth" data-lo="LO1" data-minutes="4" data-n="15" data-session="2">
+  <div class="kicker">Two different speeds</div>
+  <h2>Latency is how long the first byte takes; bandwidth is how fast the rest flows</h2>
+  <div class="cols cols-2">
+    <div class="card c-teal"><h4>Latency</h4><p class="small mb0">The wait for one item that is not close by. It dominates when you fetch many small things from far away.</p></div>
+    <div class="card c-cyan"><h4>Bandwidth</h4><p class="small mb0">Bytes per second once data flows. It dominates when you stream one large thing in order.</p></div>
+  </div>
+  <div class="callout note mt"><b>The same pair everywhere.</b> Memory, disks and networks all have a latency and a bandwidth. Lab 1.3 meets them in files, Day 3 in an API.</div>
+  <aside class="notes"><p>An analogy that works: a lift. Latency is waiting for the car to arrive; bandwidth is how many people it carries per trip. A building with one big slow lift moves crowds well and single visitors badly.</p><p>Ask: the nightly job reads one 14 MiB file. Latency or bandwidth? (Bandwidth, once; then it never waits again.)</p></aside>
+</section>
+
+<section class="slide" id="cache-lines" data-lo="LO1" data-minutes="3" data-n="16" data-session="2">
+  <div class="kicker">Locality</div>
+  <h2>Memory arrives in lines, so the neighbours of what you read come for free</h2>
+  <ul class="bullets">
+    <li>A read from main memory brings a whole <b>cache line</b>, typically 64 bytes: eight 8-byte numbers</li>
+    <li>Reading in order uses all eight, and the processor <b>prefetches</b> the next lines while you work</li>
+    <li>Reading at random uses one number per line and gives the prefetcher nothing to predict</li>
+  </ul>
+  <div class="callout warn mt"><b>What goes wrong.</b> Code that hops through a large table, following a list of ids, waits on memory at every step even though it computes almost nothing.</div>
+  <aside class="notes"><p>Draw a row of eight boxes for one line, then a second line. In order: one wait, eight uses. Shuffled: one wait, one use.</p><p>"Typically 64 bytes" holds for common laptop and server processors; the exact size does not matter for the lab.</p></aside>
+</section>
+
+<section class="slide" id="rows-and-columns" data-lo="LO1 LO3" data-minutes="4" data-n="17" data-session="2">
+  <div class="kicker">A parallel example</div>
+  <h2>The same 128 MiB summed by rows or by columns: twenty times apart</h2>
+  <div class="bars">
+    <div class="row"><span>By rows (in order)</span><div class="bar c-teal" style="--w:5%"></div><span class="val">0.020 s</span></div>
+    <div class="row"><span>By columns (strided)</span><div class="bar c-coral" style="--w:100%"></div><span class="val">0.416 s</span></div>
+  </div>
+  <p class="mt">A 4,096 by 4,096 table of 8-byte numbers is stored row after row. Summing a column reads one number, then jumps 32 KiB to the next.</p>
+  <p class="caption">The build laptop; <code>labs/_tools/slide_examples.py day1</code>. Your machine differs.</p>
+  <aside class="notes"><p>Same data, same arithmetic, same answer: only the order changes. The 20-times gap is locality.</p><p>This is not the lab's experiment: lab 1.2 sweeps sizes and shuffles. Do not predict its cliff for the room.</p></aside>
+</section>
+
+<section class="slide" id="rss" data-lo="LO1 LO3" data-minutes="4" data-n="18" data-session="2">
+  <div class="kicker">What the monitor calls memory</div>
+  <h2>Resident memory is what a process holds in RAM right now</h2>
+  <table class="t small">
+    <tr><th>Measure</th><th>Counts</th><th>Use it for</th></tr>
+    <tr class="hl"><td>resident set size (RSS)</td><td>pages of the process in RAM now</td><td>will it fit on the machine?</td></tr>
+    <tr><td>virtual size</td><td>everything the process has reserved, touched or not</td><td>rarely: it overstates</td></tr>
+    <tr><td>peak RSS</td><td>the highest RSS during the run</td><td>sizing: the machine must hold the peak</td></tr>
+  </table>
+  <div class="callout warn mt"><b>What goes wrong.</b> Sizing a machine from the memory after the job finished. The peak, often while data is loaded and copied, is what crashes a small machine.</div>
+  <aside class="notes"><p>The monitor in liftlab samples RSS ten times a second and keeps the peak. On Day 2 this distinction decides whether a model fits.</p><p>Sources: psutil documentation, memory_info (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="bandwidth-arithmetic" data-lo="LO1" data-minutes="3" data-n="19" data-session="2">
+  <div class="kicker">From time to bandwidth</div>
+  <h2>Bandwidth is bytes per element divided by time per element</h2>
+  <pre class="code" data-file="worked example"><code class="language-python">bytes_per_element = <span class="hljs-number">8</span>          <span class="hljs-comment"># one float64</span>
+ns_per_element = <span class="hljs-number">2.0</span>           <span class="hljs-comment"># measured</span>
+gib_per_s = bytes_per_element / (ns_per_element * <span class="hljs-number">1e-9</span>) / <span class="hljs-number">2</span>**<span class="hljs-number">30</span>
+<span class="hljs-comment"># 3.73 GiB per second</span></code></pre>
+  <div class="callout tip mt"><b>Habit.</b> Write the units next to every number. Most wrong bandwidths divide by 1,024 once instead of by 2 to the 30th.</div>
+  <aside class="notes"><p>Work it on the board: 8 bytes every 2 ns is 4 bytes per ns, 4 x 10 to the 9th bytes per second, divided by 1,073,741,824: 3.73 GiB/s. The 2.0 ns is an illustration for the arithmetic, not a lab result.</p></aside>
+</section>
+
+<section class="slide" id="check-locality" data-lo="LO1" data-minutes="3" data-n="20" data-session="2">
+  <div class="kicker">Checkpoint</div>
+  <h2>Why is the second lookup order faster?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1" data-id="check-locality-q1">
+    <p class="lead">The parts team looks up 2 million part records in a 400 MiB table in memory. In the order the orders arrived it takes 9 s; sorted by part code first it takes 1.5 s, sorting included. Why?</p>
+    <div class="opts">
+      <div class="opt" data-why="Thinks sorting removes lookups: both runs make the same 2 million lookups" data-k="A">Sorting removes duplicate lookups</div>
+      <div class="opt" data-why="Confuses reading memory with reading disk: the table is already in memory" data-k="B">The sorted run reads less from disk</div>
+      <div class="opt" data-why="Credits the processor with doing less arithmetic: the work per lookup is the same" data-k="C">Sorted keys make each comparison cheaper</div>
+      <div class="opt" data-ok data-k="D">Neighbouring lookups now share cache lines and the prefetcher can follow them</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Same lookups, same work, different order: locality turns most waits on memory into cache hits.</div>
+  </div>
+  <aside class="notes"><p>Answer: locality. The figures are a scenario for the checkpoint, not a measurement. If the room picks disk, return to the resident-memory slide: the table is in RAM.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-1-2" data-auto="lab" data-lab="1.2" data-label="Lab 1.2" data-n="21" data-session="2">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 1.2 · 35 min</div><h2>The cache cliff</h2><p class="lead small">Profile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads</p><a class="nb" href="../labs/D1_2.html">D1_2.html</a></div><ul class="checklist"><li>Estimate the time per element in order and shuffled, AI off <span class="min">5 min</span></li><li>Run the sweep over six sizes <span class="min">10 min</span></li><li>Find the cliff and say which level of memory ran out <span class="min">8 min</span></li><li>Compute bandwidth in order and shuffled at the largest size <span class="min">7 min</span></li><li>Price a million million reads of each kind <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Sort the shuffled indices before the gather and measure again</li></ul></div>
+  <aside class="notes"><p>The sweep needs about 600 MiB at its largest size. On a laptop with 8 GiB and many browser tabs, set <code>LIFTLAB_QUICK=1</code>, which stops at 64 MiB: the cliff still shows.</p><p>Common failure: comparing each size with the one before it in <code>cliff_size</code>, which finds no cliff. Point at the docstring: compare with the smallest size.</p></aside>
+</section>
+
+<!-- Session 3 -->
+
+<section class="slide section" id="s3" data-auto="section" data-session="3" data-minutes="1" data-n="22">
+  <div class="kicker">Session 3</div>
+  <h1>Storage throughput</h1>
+  <ul class="bullets outcomes"><li>Tell throughput from per-operation cost in a storage measurement</li><li>Explain why a second read is faster than the first</li><li>Choose a file layout for a batch job from its reads and its bill</li></ul>
+  <div class="sess-no">03</div>
+</section>
+
+<section class="slide" id="throughput-vs-ops" data-lo="LO1" data-minutes="4" data-n="23" data-session="3">
+  <div class="kicker">Storage has two speeds too</div>
+  <h2>Storage is measured in bytes per second and in operations per second</h2>
+  <div class="cols cols-2">
+    <div class="card c-purple"><h4>Throughput</h4><p class="small mb0">MiB per second while reading or writing one large file in order.</p></div>
+    <div class="card c-amber"><h4>Operations</h4><p class="small mb0">Opens, reads, writes and closes per second, whatever their size. Each one pays a fixed cost in the operating system.</p></div>
+  </div>
+  <div class="callout warn mt"><b>What goes wrong.</b> A folder of many tiny files is limited by operations, not by bytes: a faster disk barely helps.</div>
+  <aside class="notes"><p>Ask: a disk sold as "3 GB per second" and a folder of 100,000 files of 1 KiB, 100 MB in all. Thirty milliseconds? (No: each file costs an open, a read and a close.) Lab 1.3 measures this on each participant's own machine.</p></aside>
+</section>
+
+<section class="slide" id="many-files" data-lo="LO1 LO3" data-minutes="4" data-n="24" data-session="3">
+  <div class="kicker">A parallel example</div>
+  <h2>Writing 2,000 price records as 2,000 files took 175 times longer than one file</h2>
+  <div class="bars">
+    <div class="row"><span>2,000 files</span><div class="bar c-coral" style="--w:100%"></div><span class="val">2.16 s</span></div>
+    <div class="row"><span>one file</span><div class="bar c-teal" style="--w:1%"></div><span class="val">0.012 s</span></div>
+  </div>
+  <p class="mt">The parts team's price list, 132 KiB either way. Every file paid a create, a write and a close.</p>
+  <p class="caption">The build laptop, a Windows file system with security scanning; <code>labs/_tools/slide_examples.py day1</code>. Gaps are smaller on most Linux machines.</p>
+  <aside class="notes"><p>This is a write; lab 1.3 times reads of the visit notes. The ratio on the slide is large because this laptop scans every new file. Ask the room to guess their own read ratio before the lab, and write it in the estimate.</p></aside>
+</section>
+
+<section class="slide" id="page-cache" data-lo="LO1" data-minutes="4" data-n="25" data-session="3">
+  <div class="kicker">The operating system helps</div>
+  <h2>The page cache keeps recently read files in spare memory</h2>
+  <div class="flow">
+    <div class="step c-purple"><b>1 · First read</b>from the disk, slow</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>2 · Kept</b>the pages stay in free RAM</div>
+    <div class="arrow">→</div>
+    <div class="step c-teal"><b>3 · Second read</b>from memory, fast</div>
+  </div>
+  <div class="callout note mt"><b>For your measurements.</b> A file you just wrote is in the cache. A benchmark that reads it right away measures memory and the per-file work, not the disk. Say so when you report it.</div>
+  <aside class="notes"><p>This is why the monitor shows 0 MiB read in lab 1.1: the notes were already in the cache. On a fresh cloud machine on Day 4, the first read is from a network disk.</p><p>Dropping the cache needs administrator rights and differs by system; the course does not ask for it.</p></aside>
+</section>
+
+<section class="slide" id="compression-trade" data-lo="LO1 LO3" data-minutes="4" data-n="26" data-session="3">
+  <div class="kicker">Compression</div>
+  <h2>Compression trades processor time for fewer bytes</h2>
+  <div class="cols cols-2">
+    <div class="stack">
+      <div class="stat"><div class="big">11%</div><div class="lbl">of its size: the price list after gzip (132 KiB to 14 KiB)</div></div>
+    </div>
+    <ul class="bullets">
+      <li>Fewer bytes to store, to send and to pay for</li>
+      <li>More processor work to write and to read</li>
+      <li>Wins when the link or the disk is slow, or when you pay per byte stored</li>
+      <li>Text with a small vocabulary shrinks well; random bytes do not</li>
+    </ul>
+  </div>
+  <p class="caption"><code>labs/_tools/slide_examples.py day1</code>.</p>
+  <aside class="notes"><p>Ask: our notes repeat a small vocabulary of faults and actions. More or less than 11%? Let them write a number in the estimate of lab 1.3.</p></aside>
+</section>
+
+<section class="slide" id="object-storage-bill" data-lo="LO3 LO6" data-minutes="5" data-n="27" data-session="3">
+  <div class="kicker">The bill of a layout</div>
+  <h2>Object storage charges for bytes kept and for every request</h2>
+  <table class="t small">
+    <tr><th>Line of the training price sheet</th><th class="num">Price</th></tr>
+    <tr><td>storage</td><td class="num">0.09 SAR per GiB-month</td></tr>
+    <tr><td>PUT requests</td><td class="num">0.02 SAR per 1,000</td></tr>
+    <tr><td>GET requests</td><td class="num">0.004 SAR per 1,000</td></tr>
+  </table>
+  <div class="callout warn mt"><b>What goes wrong.</b> A layout of one object per record turns every nightly read into millions of requests. Requests are priced per call, whatever their size.</div>
+  <aside class="notes"><p>Work one example that is not the lab's: 1 GiB kept for a month and read once a night as 10 objects: 0.09 + 300 GETs (0.0012). The same GiB as a million objects read every night: 30 million GETs, 120 SAR.</p><p>The course's prices, not a provider's. The structure (bytes plus requests) is common to object stores.</p></aside>
+</section>
+
+<section class="slide" id="choose-a-layout" data-lo="LO3" data-minutes="5" data-n="28" data-session="3">
+  <div class="kicker">Deciding</div>
+  <h2>Choose a layout from how the data is read, not from how it was written</h2>
+  <div class="cols cols-3">
+    <div class="card c-teal"><h4>Read all, in order</h4><p class="small mb0">Few large files, compressed. The nightly job's case.</p></div>
+    <div class="card c-cyan"><h4>Read one record by key</h4><p class="small mb0">A database or an index, not a file per record.</p></div>
+    <div class="card c-purple"><h4>Read a slice by date</h4><p class="small mb0">One file per day or month, so a query skips the rest.</p></div>
+  </div>
+  <div class="callout tip mt"><b>A question to ask the owner.</b> "How is this read, how often, and by whom?" The answer decides the layout and the bill.</div>
+  <aside class="notes"><p>Tie back to the operations lead: the nightly job reads every note once, in order. The data protection officer reads one building's notes on request: a different access pattern, met by an index. FND-DAT courses go deeper on formats.</p></aside>
+</section>
+
+<section class="slide" id="check-layout" data-lo="LO1" data-minutes="3" data-n="29" data-session="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>What will speed up this archive read?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1" data-id="check-layout-q1">
+    <p class="lead">The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most?</p>
+    <div class="opts">
+      <div class="opt" data-ok data-k="A">Pack the captions into a few large files</div>
+      <div class="opt" data-why="Blames throughput: the disk is nowhere near its bytes-per-second limit" data-k="B">A disk with twice the throughput of the current one</div>
+      <div class="opt" data-why="Treats size as the problem: compressing 300-byte files adds work per file and keeps the file count" data-k="C">Compress each caption file</div>
+      <div class="opt" data-why="Assumes the processor is short: the time goes to the operating system's per-file work, which more cores do not remove" data-k="D">A machine with more cores</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 400,000 opens and closes cost far more than 120 MB of bytes. Fewer files remove the per-operation cost.</div>
+  </div>
+  <aside class="notes"><p>Answer: pack them. The scenario's figures are invented for the checkpoint. If someone argues for more cores with parallel reads: it can help a little, but the packing removes the cost instead of sharing it.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-1-3" data-auto="lab" data-lab="1.3" data-label="Lab 1.3" data-n="30" data-session="3">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 1.3 · 30 min</div><h2>Three layouts, one dataset</h2><p class="lead small">Profile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage</p><a class="nb" href="../labs/D1_3.html">D1_3.html</a></div><ul class="checklist"><li>Estimate which layout reads fastest, AI off <span class="min">4 min</span></li><li>Write the three layouts <span class="min">6 min</span></li><li>Read each layout back and time it <span class="min">10 min</span></li><li>Explain the gaps: per-file work and compression <span class="min">5 min</span></li><li>Price each layout of the archive per month <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Write the small files into one zip archive and time reading it</li></ul></div>
+  <aside class="notes"><p>Thirty minutes. Writing the 3,000 small files takes a few seconds on Windows because of file scanning; reassure the room.</p><p>Watch for <code>read_small_files</code> that reads the folder with <code>rglob</code> from the wrong place, and for <code>monthly_cost</code> that forgets the 30 nights. Ask each pair which part of the one-object-per-note bill is larger.</p></aside>
+</section>
+
+<!-- Session 4 -->
+
+<section class="slide section" id="s4" data-auto="section" data-session="4" data-minutes="1" data-n="31">
+  <div class="kicker">Session 4</div>
+  <h1>Processes, threads and the global interpreter lock</h1>
+  <ul class="bullets outcomes"><li>Distinguish a process from a thread by memory and scheduling</li><li>Explain the global interpreter lock and when it matters</li><li>Read a speed-up and an efficiency from a measurement table</li></ul>
+  <div class="sess-no">04</div>
+</section>
+
+<section class="slide" id="process-vs-thread" data-lo="LO3" data-minutes="3" data-n="32" data-session="4">
+  <div class="kicker">Two ways to run work at once</div>
+  <h2>A process has its own memory; threads share their process's memory</h2>
+  <table class="t small">
+    <tr><th></th><th>Process</th><th>Thread</th></tr>
+    <tr><td>memory</td><td>its own; data is copied between processes</td><td>shared with the other threads</td></tr>
+    <tr><td>start-up</td><td>a new interpreter: tens of milliseconds</td><td>cheap</td></tr>
+    <tr><td>a crash</td><td>stays inside the process</td><td>takes the process down</td></tr>
+    <tr><td>in Python</td><td>runs Python in parallel</td><td>takes turns on Python code</td></tr>
+  </table>
+  <aside class="notes"><p>The last row is the whole of the next slide. Read the first three rows quickly: they are true in any language.</p><p>"Tens of milliseconds" is the order of magnitude for starting a Python interpreter with a few imports; lab 1.4's one-process row shows its cost on your machine.</p></aside>
+</section>
+
+<section class="slide" id="gil" data-lo="LO3" data-minutes="4" data-n="33" data-session="4">
+  <div class="kicker">The global interpreter lock</div>
+  <h2>In standard Python, only one thread runs Python code at a time</h2>
+  <ul class="bullets">
+    <li>CPython keeps a <b>global interpreter lock</b>: a thread must hold it to execute Python bytecode</li>
+    <li>The lock is released while a thread waits for input or output, and by some extensions during heavy work such as hashing or compression</li>
+    <li>Since Python 3.13 a separate free-threaded build can run without it; this course uses the standard build</li>
+  </ul>
+  <div class="callout tip mt"><b>So.</b> Threads help a Python program that waits or calls code that releases the lock. Processes help a Python program that computes.</div>
+  <aside class="notes"><p>Paraphrase of the Python glossary's entry; read it with the room if there is time. The free-threaded build exists and changes the picture: the workspace pins a standard build so that everyone sees the same thing, and <code>lab.py machine</code> prints gil_enabled.</p><p>Sources: Python glossary, "global interpreter lock" (in course sources).</p></aside>
+</section>
+
+<section class="slide" id="threads-that-help" data-lo="LO3" data-minutes="3" data-n="34" data-session="4">
+  <div class="kicker">A parallel example</div>
+  <h2>Four threads hashed 3.7 times faster; on a Python loop they gave 1.2</h2>
+  <div class="bars">
+    <div class="row"><span>Hashing, 1 thread</span><div class="bar c-teal" style="--w:7%"></div><span class="val">0.23 s</span></div>
+    <div class="row"><span>Hashing, 4 threads</span><div class="bar c-teal" style="--w:2%"></div><span class="val">0.06 s</span></div>
+    <div class="row"><span>Python loop, 1 thread</span><div class="bar c-coral" style="--w:100%"></div><span class="val">3.09 s</span></div>
+    <div class="row"><span>Python loop, 4 threads</span><div class="bar c-coral" style="--w:82%"></div><span class="val">2.53 s</span></div>
+  </div>
+  <p class="caption">Eight 32 MiB buffers hashed, and eight pure Python loops; the build laptop; <code>labs/_tools/slide_examples.py day1</code>.</p>
+  <aside class="notes"><p>The hashing library releases the lock while it works on a large buffer, so four threads really run in parallel. The loop holds the lock: four threads take turns, with a little overlap.</p><p>Ask: which of the two does the tagging job look like? Let them say it; lab 1.4 proves it.</p></aside>
+</section>
+
+<section class="slide" id="pools" data-lo="LO3" data-minutes="3" data-n="35" data-session="4">
+  <div class="kicker">The tool</div>
+  <h2>A pool hands chunks of work to workers and collects the results</h2>
+  <pre class="code" data-file="liftlab/jobs.py"><code class="language-python"><span class="hljs-keyword">from</span> concurrent.futures <span class="hljs-keyword">import</span> ProcessPoolExecutor
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">run_processes</span>(<span class="hljs-params">notes, workers, chunk=<span class="hljs-number">500</span></span>):
+    <span class="hljs-keyword">with</span> ProcessPoolExecutor(max_workers=workers) <span class="hljs-keyword">as</span> ex:
+        parts = ex.<span class="hljs-built_in">map</span>(tag_chunk, chunks(notes, chunk))
+        <span class="hljs-keyword">return</span> [r <span class="hljs-keyword">for</span> part <span class="hljs-keyword">in</span> parts <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> part]</code></pre>
+  <ul class="bullets mt">
+    <li>Swap the class for <code>ThreadPoolExecutor</code> and the same code runs threads</li>
+    <li>Each chunk is copied to a worker process and each result copied back: the overhead grows with what you send</li>
+  </ul>
+  <aside class="notes"><p>Show the guard <code>if __name__ == "__main__":</code> in compare.py: on Windows and macOS a new process imports the main script again, and without the guard it would start pools forever.</p><p>Chunks of 500 notes amortise the copying; the stretch of lab 1.4 changes it.</p></aside>
+</section>
+
+<section class="slide" id="speedup-terms" data-lo="LO3" data-minutes="3" data-n="36" data-session="4">
+  <div class="kicker">Reading the table</div>
+  <h2>Speed-up compares with the serial run; efficiency compares with the ideal</h2>
+  <div class="cols cols-2">
+    <pre class="code" data-file="definitions"><code class="language-python">speed_up   = serial_s / wall_s
+efficiency = speed_up / workers
+busy_cores = processor_s / wall_s</code></pre>
+    <ul class="bullets">
+      <li>Efficiency 1.0: every worker did a full share</li>
+      <li>Below 1: start-up, copying, a serial part, unequal cores, other programs</li>
+      <li>A part that cannot be split caps the speed-up however many workers you add</li>
+    </ul>
+  </div>
+  <div class="callout note mt"><b>Example.</b> Serial 12 s, 4 workers 4 s: speed-up 3, efficiency 0.75.</div>
+  <aside class="notes"><p>The third bullet is Amdahl's argument in one line: if a fifth of the job is serial, no number of workers makes it more than five times faster. Name it only if asked.</p><p>The 12 s example is invented arithmetic, not a measurement.</p></aside>
+</section>
+
+<section class="slide" id="parallel-costs" data-lo="LO3 LO6" data-minutes="2" data-n="37" data-session="4">
+  <div class="kicker">The bill</div>
+  <h2>Parallel work buys time, not money</h2>
+  <p>A machine with twice the cores costs twice the rate. With efficiency below 1, the faster run on the bigger machine costs more per night.</p>
+  <div class="callout tip mt"><b>Choose by the window.</b> Pay for speed only when the job must finish inside a time window; otherwise run the cheapest configuration that fits.</div>
+  <aside class="notes"><p>Ask the finance analyst's question: "Must the tags be ready before the technicians start their shift, or only some time tomorrow?" The lab's last step asks each participant to choose.</p></aside>
+</section>
+
+<section class="slide" id="check-parallel" data-lo="LO3" data-minutes="3" data-n="38" data-session="4">
+  <div class="kicker">Checkpoint</div>
+  <h2>What explains this measurement table?</h2>
+  <div class="quiz" data-type="single" data-lo="LO3" data-id="check-parallel-q1">
+    <p class="lead">A pure Python job that scores parts against suppliers: serial 20 s. 4 threads: 21 s, busy cores 1.0. 4 processes: 7 s, busy cores 3.6, peak memory three times the serial run. What explains it?</p>
+    <div class="opts">
+      <div class="opt" data-why="Takes the threads' result as a fault of the machine: busy cores 1.0 is the lock, not a broken core" data-k="A">The machine has only one working core</div>
+      <div class="opt" data-why="Thinks processes share memory like threads: each has its own interpreter and copy of the data, hence three times the memory" data-k="B">The processes leaked memory</div>
+      <div class="opt" data-ok data-k="C">The lock serialises the threads; the processes run in parallel with copying and start-up overhead</div>
+      <div class="opt" data-why="Inverts the cause: the job computes, so waiting is not where its time goes" data-k="D">The job waits on input and output</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Threads stay at one busy core because only one holds the lock; processes reach 3.6 busy cores and a speed-up near 2.9, below 4 because of start-up, copying and memory per process.</div>
+  </div>
+  <aside class="notes"><p>Answer: the third option. The table is a scenario, not a run. If most pick "leaked memory", ask what each process holds: an interpreter, the modules, its chunk of data.</p></aside>
+</section>
+
+<section class="slide lab top" id="lab-1-4" data-auto="lab" data-lab="1.4" data-label="Lab 1.4" data-n="39" data-session="4">
+  <div class="cols cols-2 mid"><div><div class="lab-tag">Lab 1.4 · 35 min</div><h2>Threads against processes</h2><p class="lead small">Profile a batch job, then compare threads and processes (part 4 of 4: compare). Build the measurement table that explains the speed-up and the cost of a night</p><a class="nb" href="../labs/D1_4.html">D1_4.html</a></div><ul class="checklist"><li>Estimate the speed-up of 4 threads and 4 processes, AI off <span class="min">5 min</span></li><li>Run serially and with threads <span class="min">8 min</span></li><li>Run with processes <span class="min">8 min</span></li><li>Build the measurement table and explain the speed-up <span class="min">9 min</span></li><li>Choose the nightly configuration by time and cost <span class="min">5 min</span></li><li class="stretch">✱ Stretch: Change the chunk size of the process pool and see what the overhead costs</li></ul></div>
+  <aside class="notes"><p>This table is evidence for LO3: collect it. Ask participants to close browsers and video calls before the runs; their numbers are noisier otherwise.</p><p>On machines with four or fewer logical processors, the 8-worker rows show oversubscription: accept it and ask them to explain it from the busy-cores column. Hybrid processors flatten the curve; the answer key accepts that explanation with evidence.</p></aside>
+</section>
+
+<section class="slide" id="wrap-up" data-minutes="2" data-n="40" data-session="4">
+  <div class="kicker">Day 1</div>
+  <h2>Three things to keep</h2>
+  <div class="cols cols-3">
+    <div class="card c-teal"><h4>Estimate, then measure</h4><p class="small mb0">Write the number first; the gap is what you learn from.</p></div>
+    <div class="card c-cyan"><h4>Name the limit</h4><p class="small mb0">Processor, memory, storage or network, with the counter that shows it.</p></div>
+    <div class="card c-coral"><h4>Price it</h4><p class="small mb0">Time multiplied by rate. Faster is not always cheaper.</p></div>
+  </div>
+  <aside class="notes"><p>Ask two or three participants for the speed-up they obtained with 4 processes and write them side by side: the spread across machines is itself a lesson about reporting the machine with the number.</p></aside>
+</section>
+
+<section class="slide dark" id="next" data-minutes="1" data-n="41" data-session="4">
+  <div class="kicker">Before Day 2</div>
+  <h2>Thirty minutes of guided study</h2>
+  <ul class="bullets">
+    <li>Finish any lab that did not pass its check; <code>uv run lab.py check 1.4</code> must say PASS</li>
+    <li>Read <code>data/model_cards.json</code>: two small model shapes for tomorrow</li>
+    <li>Revise powers of two: KiB, MiB, GiB, and 2, 4 and 8 bytes per number</li>
+  </ul>
+  <aside class="notes"><p>Remind them that lab 2.1 starts with a hand count of parameters with the assistant off. The model cards are synthetic shapes; nothing is downloaded tomorrow.</p></aside>
+</section>
+</div>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"deck":{"id":"day1","kind":"day","day":1,"label":"Day 1","title":"One machine under load","prev":null,"next":"day2.html","md":"day1.md","alt":{}},"sessions":[{"n":1,"label":"Session 1","title":"Cores, threads and accelerators","slide":"s1","outcomes":["Name the four resources a workload can run out of","Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory","Turn a measured run time into a cost on a price sheet"],"minutes":60,"lab":{"id":"1.1","title":"Profile the tagging job","minutes":35,"href":"../labs/D1_1.html"}},{"n":2,"label":"Session 2","title":"Memory hierarchy and bandwidth","slide":"s2","outcomes":["Order the levels of memory by size and by time to reach","Explain locality and what a cache line brings for free","Compute bandwidth from a measured time per element"],"minutes":60,"lab":{"id":"1.2","title":"The cache cliff","minutes":35,"href":"../labs/D1_2.html"}},{"n":3,"label":"Session 3","title":"Storage throughput","slide":"s3","outcomes":["Tell throughput from per-operation cost in a storage measurement","Explain why a second read is faster than the first","Choose a file layout for a batch job from its reads and its bill"],"minutes":60,"lab":{"id":"1.3","title":"Three layouts, one dataset","minutes":30,"href":"../labs/D1_3.html"}},{"n":4,"label":"Session 4","title":"Processes, threads and the global interpreter lock","slide":"s4","outcomes":["Distinguish a process from a thread by memory and scheduling","Explain the global interpreter lock and when it matters","Read a speed-up and an efficiency from a measurement table"],"minutes":60,"lab":{"id":"1.4","title":"Threads against processes","minutes":35,"href":"../labs/D1_4.html"}}],"slides":[{"id":"title","n":1,"title":"One machine under load","kind":"title","session":0,"hash":"39bf085f","md":"#### [day1#title] One machine under load\n\n*SDAIA Academy · Computer Systems and Cloud Essentials for AI Work*\n\nDay 1: Processors, memory, storage and the global interpreter lock, measured on the tagging job\n\nData & AI Foundations Track · 4 teaching days + capstone day · 4 sessions · 4 labs · FND-PRG-105","notes":"Welcome the room and introduce yourself. Calibrating question: \"Who has watched a program run and wondered whether a bigger machine would help?\" Most will say yes; few will know which part of the machine to buy. That is the course.\n\nThe rhythm of every day: four one-hour sessions, each about 25 minutes of ideas and then a lab of 30 or 35 minutes. Every lab starts with an estimate written with the assistant off, and ends with a cost.","minutes":1,"lo":[]},{"id":"agenda","n":2,"title":"One machine under load","kind":"content","session":0,"hash":"45583266","md":"#### [day1#agenda] One machine under load\n\n*Today*\n\n- **Session 1 · Cores, threads and accelerators**: What a workload asks of a machine, and how a processor and an accelerator differ in what they offer\n- **Session 2 · Memory hierarchy and bandwidth**: Caches, main memory and disk: why reading in order is fast and reading at random is slow\n- **Session 3 · Storage throughput**: Bytes per second against operations per second: files, the page cache and compression\n- **Session 4 · Processes, threads and the global interpreter lock**: Why threads did not speed up the tagging job, and what processes cost","notes":"","minutes":1,"lo":[]},{"id":"setup-check","n":3,"title":"Two commands prove the workspace is ready","kind":"content","session":0,"hash":"94d25c94","md":"#### [day1#setup-check] Two commands prove the workspace is ready\n\n*Before the first session*\n\nThe pre-work built the lab workspace beside the course folder. Inside it:\n\n```bash\n# file: terminal\nuv sync\nuv run lab.py machine\n```\n\n- It prints your logical and physical processors, memory and Python version\n- **gil_enabled** must say true: the course uses the standard build of Python\n\n- **If it fails.** No workspace: from the course folder run `uv run labs/kit/setup.py`, then `cd ../fnd-prg-105-labs`. Copy `.env.example` to `.env` once. Nothing in this course needs an account until Day 4.","notes":"Ask everyone to run both commands during the welcome and to keep the output of `lab.py machine` open: lab 1.1 asks for it. Walk the room. The usual failures: running from the course folder instead of the workspace (lab.py is not found), and a free-threaded Python picked by hand (gil_enabled false), which would undo the lesson of session 4. The workspace pins Python 3.12 in `.python-version`.","minutes":2,"lo":[]},{"id":"s1","n":4,"title":"Cores, threads and accelerators","kind":"section","session":1,"hash":"f8580dbc","md":"#### [day1#s1] Cores, threads and accelerators\n\n*Session 1*\n\n- Name the four resources a workload can run out of\n- Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory\n- Turn a measured run time into a cost on a price sheet","notes":"","minutes":1,"lo":["LO1","LO3"]},{"id":"four-resources","n":5,"title":"Every workload runs out of one of four things first","kind":"content","session":1,"hash":"c7b4bc8e","md":"#### [day1#four-resources] Every workload runs out of one of four things first\n\n*The question of the day*\n\n- **Processor.** Instructions to execute. Busy cores near the number of workers.\n- **Memory.** Room to hold data, and the speed of reaching it.\n- **Storage.** Bytes and operations per second from disk or object storage.\n- **Network.** Waiting for another machine to answer.\n\n> **Why it matters.** Buying more of a resource that is not the limit makes the bill bigger and the job no faster.","notes":"Write the four words on the board and keep them there all week. Every lab ends by naming which one limited the job.\n\nAsk: the nightly job of the lift maintenance company tags 60,000 visit notes. Which of the four do you expect it to exhaust? Collect a few answers and do not settle it: lab 1.1 measures it.","minutes":3,"lo":["LO1"]},{"id":"case-company","n":6,"title":"The lift maintenance company tags its technicians' notes every night","kind":"content","session":1,"hash":"eb0d6e7a","md":"#### [day1#case-company] The lift maintenance company tags its technicians' notes every night\n\n*The case study*\n\n- A private contractor that services lifts in client buildings of one city; buildings are codes such as `B-0172`\n- Technicians write a short note after each visit; the nightly job tags each note with a fault category and hides building access codes\n- The operations lead wants the job moved to a capped cloud tenancy, the data protection officer wants the access codes kept where the rules allow, and the finance analyst wants a price\n\n- **All synthetic.** 60,000 notes, a mock parts price API, a local stand-in of the tenancy and the course's own price sheet. People appear only as roles.","notes":"Introduce the three roles by function only: the operations lead, the data protection officer and the finance analyst. The platform engineer appears on Day 4. Participants play the engineer who has to answer all three with numbers.\n\nThe price sheet in `data/price_sheet.json` is the course's own, in riyals, and says so in its first line. It is not any provider's price list; the real tenancy's prices replace it on Day 4.","minutes":3,"lo":["LO1","LO3"]},{"id":"cores-and-threads","n":7,"title":"A core runs one stream of instructions; logical processors share a core","kind":"content","session":1,"hash":"b5923ad4","md":"#### [day1#cores-and-threads] A core runs one stream of instructions; logical processors share a core\n\n*Inside the processor*\n\nA laptop processor has a few cores, each fast at anything: branches, lookups, text. Many offer two hardware threads per core, so the operating system sees more **logical processors** than cores.\n\nThe build laptop of this course reports 12 physical and 14 logical processors, of two kinds: some cores are faster than others.\n\n| Word | Means |\n| --- | --- |\n| core | a unit that executes instructions |\n| logical processor | what the operating system schedules on |\n| busy cores | processor seconds divided by wall seconds |","notes":"Have participants read their own numbers from `lab.py machine`. Ask who has more logical than physical processors and explain hardware threads in one sentence: two instruction streams share one core's units, which helps when one of them waits.\n\n\"Busy cores\" is the course's main gauge: 1.0 means one core was fully busy for the whole run. It is what htop's per-process percentage shows divided by 100.","minutes":3,"lo":["LO1"]},{"id":"accelerators","n":8,"title":"An accelerator trades flexibility for many simple units and its own memory","kind":"content","session":1,"hash":"01d758c2","md":"#### [day1#accelerators] An accelerator trades flexibility for many simple units and its own memory\n\n*Accelerators*\n\n- **Processor.**\n  - Few cores, each fast at anything\n  - Shares the machine's main memory\n  - Good at branchy work: parsing, rules, text\n- **Accelerator.**\n  - Thousands of simple arithmetic units doing the same operation on different numbers\n  - Its own memory, separate from the machine's\n  - Good at large regular arithmetic: matrix products in a model\n\n> **What goes wrong.** Data must be copied into the accelerator's memory first, and a model that does not fit there does not run there. The training price sheet's g1 machine has one accelerator with 16 GiB and costs ten times an s4.","notes":"The point for the week: the tagging job is text rules, branchy work; an accelerator would not help it. Model weights on Day 2 are regular arithmetic, where an accelerator does help, if they fit in its memory.\n\nKeep vendor names out: the idea holds for every family. Depth in DEV-INF-201 and DEV-INF-302.","minutes":3,"lo":["LO1"]},{"id":"monitor-row","n":9,"title":"A monitor's row tells you which resource a run used","kind":"content","session":1,"hash":"0dee0ad8","md":"#### [day1#monitor-row] A monitor's row tells you which resource a run used\n\n*Measure, do not guess*\n\n| The quote-letter job, 20,000 letters | Value |\n| --- | --- |\n| wall time | 1.27 s |\n| processor time | 1.27 s |\n| busy cores | 1.00 |\n| peak resident memory | 40 MiB |\n| read and written | 0 MiB |\n\n- One core fully busy, little memory, no disk: **processor-limited**\n- The finance team's job, not the tagging job: lab 1.1 measures that one\n- htop, psutil and py-spy all read these counters from the operating system\n\nThe build laptop; your machine differs. `labs/_tools/slide_examples.py day1`.","notes":"Demonstrate if you can: run `uv run python ../fnd-prg-105/labs/_tools/slide_examples.py day1` from the workspace and read the first line. The quote-letter job formats letters and fingerprints them 40 times each: pure processor work.\n\nDo not show the tagging job's numbers: the lab measures them. Sources: psutil documentation (in course sources).","minutes":3,"lo":["LO3"]},{"id":"time-is-money","n":10,"title":"Cost is time multiplied by the rate of the machine you rent","kind":"content","session":1,"hash":"3d3928da","md":"#### [day1#time-is-money] Cost is time multiplied by the rate of the machine you rent\n\n*Every lab ends with a cost*\n\n- **0.0017** SAR: 40 s on an s1, billed as 60 s\n- **0.0111** SAR: 400 s on an s1\n- **0.0100** SAR: 90 s on an s4\n\n> **Two rules of the price sheet.** Billed per second with a one-minute minimum; the hourly rate grows with the cores. A faster run on a dearer machine can cost more.","notes":"Work the first one out loud: s1 is 0.10 SAR an hour; 40 seconds is billed as 60 seconds; 60/3600 x 0.10 = 0.0017. Then ask the room for the third: 90/3600 x 0.40.\n\nThese are the course's training prices, not a provider's. The arithmetic is what lasts.","minutes":2,"lo":["LO3","LO6"]},{"id":"check-limit","n":11,"title":"Which resource limits this run?","kind":"quiz","session":1,"hash":"eba6938c","md":"#### [day1#check-limit] Which resource limits this run?\n\n*Checkpoint*\n\n**Question:** The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it?\n\n- A. The processor: the run takes 300 s of wall time\n- B. The network: it waits on 3,000 calls\n- C. Storage\n- D. Memory","notes":"Answer: the network. If the room picks the processor, write busy cores = 7.5 / 300 on the board. If storage, compare 4 MiB with what lab 1.3 will read in a tenth of a second.","minutes":3,"lo":["LO1"]},{"id":"lab-1-1","n":12,"title":"Profile the tagging job","kind":"lab","session":1,"hash":"9f7ce838","md":"#### [day1#lab-1-1] Profile the tagging job\n\nLab 1.1 · 35 min\n\nProfile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs\n\n[D1_1.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D1_1.html)\n\n- [ ] Estimate time, memory and the limit, AI off (5 min)\n- [ ] Run the job under the monitor (8 min)\n- [ ] Profile it and find the work repeated per note (10 min)\n- [ ] Do that work once and run again with the same answers (7 min)\n- [ ] Price both runs per month (5 min)\n- [ ] ✱ Stretch: Watch the same run with htop or py-spy top and compare what they show with the monitor's row","notes":"AI policy: off for the estimate. Walk the room during the first five minutes and make sure estimates are written before anyone runs anything: commit or show the estimate before the first run.\n\nWatch for: participants who run from the workspace root instead of `1.1`; macOS users whose read and write columns are empty (expected). In the profile, ask \"how many notes did you profile, and which function has many more calls than that?\" rather than pointing at the line.","minutes":null,"lo":[]},{"id":"s2","n":13,"title":"Memory hierarchy and bandwidth","kind":"section","session":2,"hash":"9466596b","md":"#### [day1#s2] Memory hierarchy and bandwidth\n\n*Session 2*\n\n- Order the levels of memory by size and by time to reach\n- Explain locality and what a cache line brings for free\n- Compute bandwidth from a measured time per element","notes":"","minutes":1,"lo":["LO1","LO3"]},{"id":"hierarchy","n":14,"title":"Memory is a ladder: each step down is larger and slower","kind":"content","session":2,"hash":"be96bdab","md":"#### [day1#hierarchy] Memory is a ladder: each step down is larger and slower\n\n*The memory hierarchy*\n\n1. **Registers**: a few hundred bytes (inside the core)\n2. **Caches**: kilobytes to megabytes (on the processor)\n3. **Main memory**: gigabytes (beside the processor)\n4. **Local disk**: hundreds of gigabytes (in the machine)\n5. **Object storage**: without a practical limit (across the network)\n\n> **The rule.** A program is fast when the data it needs next is already on a high rung.","notes":"Walk the rungs from the core outwards. Keep to orders of magnitude here: lab 1.2 measures where the caches end on each participant's own machine, so do not give a cache size.\n\nObject storage is on the ladder on purpose: Day 4 puts the notes there, and every read is a request across the network.","minutes":3,"lo":["LO1"]},{"id":"latency-and-bandwidth","n":15,"title":"Latency is how long the first byte takes; bandwidth is how fast the rest flows","kind":"content","session":2,"hash":"2b9a4afe","md":"#### [day1#latency-and-bandwidth] Latency is how long the first byte takes; bandwidth is how fast the rest flows\n\n*Two different speeds*\n\n- **Latency.** The wait for one item that is not close by. It dominates when you fetch many small things from far away.\n- **Bandwidth.** Bytes per second once data flows. It dominates when you stream one large thing in order.\n\n> **The same pair everywhere.** Memory, disks and networks all have a latency and a bandwidth. Lab 1.3 meets them in files, Day 3 in an API.","notes":"An analogy that works: a lift. Latency is waiting for the car to arrive; bandwidth is how many people it carries per trip. A building with one big slow lift moves crowds well and single visitors badly.\n\nAsk: the nightly job reads one 14 MiB file. Latency or bandwidth? (Bandwidth, once; then it never waits again.)","minutes":4,"lo":["LO1"]},{"id":"cache-lines","n":16,"title":"Memory arrives in lines, so the neighbours of what you read come for free","kind":"content","session":2,"hash":"2d0a75f4","md":"#### [day1#cache-lines] Memory arrives in lines, so the neighbours of what you read come for free\n\n*Locality*\n\n- A read from main memory brings a whole **cache line**, typically 64 bytes: eight 8-byte numbers\n- Reading in order uses all eight, and the processor **prefetches** the next lines while you work\n- Reading at random uses one number per line and gives the prefetcher nothing to predict\n\n> **What goes wrong.** Code that hops through a large table, following a list of ids, waits on memory at every step even though it computes almost nothing.","notes":"Draw a row of eight boxes for one line, then a second line. In order: one wait, eight uses. Shuffled: one wait, one use.\n\n\"Typically 64 bytes\" holds for common laptop and server processors; the exact size does not matter for the lab.","minutes":3,"lo":["LO1"]},{"id":"rows-and-columns","n":17,"title":"The same 128 MiB summed by rows or by columns: twenty times apart","kind":"content","session":2,"hash":"71c16d19","md":"#### [day1#rows-and-columns] The same 128 MiB summed by rows or by columns: twenty times apart\n\n*A parallel example*\n\n| Item | Value |\n| --- | --- |\n| By rows (in order) | 0.020 s |\n| By columns (strided) | 0.416 s |\n\nA 4,096 by 4,096 table of 8-byte numbers is stored row after row. Summing a column reads one number, then jumps 32 KiB to the next.\n\nThe build laptop; `labs/_tools/slide_examples.py day1`. Your machine differs.","notes":"Same data, same arithmetic, same answer: only the order changes. The 20-times gap is locality.\n\nThis is not the lab's experiment: lab 1.2 sweeps sizes and shuffles. Do not predict its cliff for the room.","minutes":4,"lo":["LO1","LO3"]},{"id":"rss","n":18,"title":"Resident memory is what a process holds in RAM right now","kind":"content","session":2,"hash":"1a9919b9","md":"#### [day1#rss] Resident memory is what a process holds in RAM right now\n\n*What the monitor calls memory*\n\n| Measure | Counts | Use it for |\n| --- | --- | --- |\n| resident set size (RSS) | pages of the process in RAM now | will it fit on the machine? |\n| virtual size | everything the process has reserved, touched or not | rarely: it overstates |\n| peak RSS | the highest RSS during the run | sizing: the machine must hold the peak |\n\n> **What goes wrong.** Sizing a machine from the memory after the job finished. The peak, often while data is loaded and copied, is what crashes a small machine.","notes":"The monitor in liftlab samples RSS ten times a second and keeps the peak. On Day 2 this distinction decides whether a model fits.\n\nSources: psutil documentation, memory_info (in course sources).","minutes":4,"lo":["LO1","LO3"]},{"id":"bandwidth-arithmetic","n":19,"title":"Bandwidth is bytes per element divided by time per element","kind":"content","session":2,"hash":"0286a1ed","md":"#### [day1#bandwidth-arithmetic] Bandwidth is bytes per element divided by time per element\n\n*From time to bandwidth*\n\n```python\n# file: worked example\nbytes_per_element = 8          # one float64\nns_per_element = 2.0           # measured\ngib_per_s = bytes_per_element / (ns_per_element * 1e-9) / 2**30\n# 3.73 GiB per second\n```\n\n> **Habit.** Write the units next to every number. Most wrong bandwidths divide by 1,024 once instead of by 2 to the 30th.","notes":"Work it on the board: 8 bytes every 2 ns is 4 bytes per ns, 4 x 10 to the 9th bytes per second, divided by 1,073,741,824: 3.73 GiB/s. The 2.0 ns is an illustration for the arithmetic, not a lab result.","minutes":3,"lo":["LO1"]},{"id":"check-locality","n":20,"title":"Why is the second lookup order faster?","kind":"quiz","session":2,"hash":"3e420336","md":"#### [day1#check-locality] Why is the second lookup order faster?\n\n*Checkpoint*\n\n**Question:** The parts team looks up 2 million part records in a 400 MiB table in memory. In the order the orders arrived it takes 9 s; sorted by part code first it takes 1.5 s, sorting included. Why?\n\n- A. Sorting removes duplicate lookups\n- B. The sorted run reads less from disk\n- C. Sorted keys make each comparison cheaper\n- D. Neighbouring lookups now share cache lines and the prefetcher can follow them","notes":"Answer: locality. The figures are a scenario for the checkpoint, not a measurement. If the room picks disk, return to the resident-memory slide: the table is in RAM.","minutes":3,"lo":["LO1"]},{"id":"lab-1-2","n":21,"title":"The cache cliff","kind":"lab","session":2,"hash":"525db31c","md":"#### [day1#lab-1-2] The cache cliff\n\nLab 1.2 · 35 min\n\nProfile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads\n\n[D1_2.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D1_2.html)\n\n- [ ] Estimate the time per element in order and shuffled, AI off (5 min)\n- [ ] Run the sweep over six sizes (10 min)\n- [ ] Find the cliff and say which level of memory ran out (8 min)\n- [ ] Compute bandwidth in order and shuffled at the largest size (7 min)\n- [ ] Price a million million reads of each kind (5 min)\n- [ ] ✱ Stretch: Sort the shuffled indices before the gather and measure again","notes":"The sweep needs about 600 MiB at its largest size. On a laptop with 8 GiB and many browser tabs, set `LIFTLAB_QUICK=1`, which stops at 64 MiB: the cliff still shows.\n\nCommon failure: comparing each size with the one before it in `cliff_size`, which finds no cliff. Point at the docstring: compare with the smallest size.","minutes":null,"lo":[]},{"id":"s3","n":22,"title":"Storage throughput","kind":"section","session":3,"hash":"c5f5146d","md":"#### [day1#s3] Storage throughput\n\n*Session 3*\n\n- Tell throughput from per-operation cost in a storage measurement\n- Explain why a second read is faster than the first\n- Choose a file layout for a batch job from its reads and its bill","notes":"","minutes":1,"lo":["LO1","LO3"]},{"id":"throughput-vs-ops","n":23,"title":"Storage is measured in bytes per second and in operations per second","kind":"content","session":3,"hash":"d7e7dda1","md":"#### [day1#throughput-vs-ops] Storage is measured in bytes per second and in operations per second\n\n*Storage has two speeds too*\n\n- **Throughput.** MiB per second while reading or writing one large file in order.\n- **Operations.** Opens, reads, writes and closes per second, whatever their size. Each one pays a fixed cost in the operating system.\n\n> **What goes wrong.** A folder of many tiny files is limited by operations, not by bytes: a faster disk barely helps.","notes":"Ask: a disk sold as \"3 GB per second\" and a folder of 100,000 files of 1 KiB, 100 MB in all. Thirty milliseconds? (No: each file costs an open, a read and a close.) Lab 1.3 measures this on each participant's own machine.","minutes":4,"lo":["LO1"]},{"id":"many-files","n":24,"title":"Writing 2,000 price records as 2,000 files took 175 times longer than one file","kind":"content","session":3,"hash":"f66c326f","md":"#### [day1#many-files] Writing 2,000 price records as 2,000 files took 175 times longer than one file\n\n*A parallel example*\n\n| Item | Value |\n| --- | --- |\n| 2,000 files | 2.16 s |\n| one file | 0.012 s |\n\nThe parts team's price list, 132 KiB either way. Every file paid a create, a write and a close.\n\nThe build laptop, a Windows file system with security scanning; `labs/_tools/slide_examples.py day1`. Gaps are smaller on most Linux machines.","notes":"This is a write; lab 1.3 times reads of the visit notes. The ratio on the slide is large because this laptop scans every new file. Ask the room to guess their own read ratio before the lab, and write it in the estimate.","minutes":4,"lo":["LO1","LO3"]},{"id":"page-cache","n":25,"title":"The page cache keeps recently read files in spare memory","kind":"content","session":3,"hash":"4d116ac2","md":"#### [day1#page-cache] The page cache keeps recently read files in spare memory\n\n*The operating system helps*\n\n1. **1 · First read** from the disk, slow\n2. **2 · Kept** the pages stay in free RAM\n3. **3 · Second read** from memory, fast\n\n> **For your measurements.** A file you just wrote is in the cache. A benchmark that reads it right away measures memory and the per-file work, not the disk. Say so when you report it.","notes":"This is why the monitor shows 0 MiB read in lab 1.1: the notes were already in the cache. On a fresh cloud machine on Day 4, the first read is from a network disk.\n\nDropping the cache needs administrator rights and differs by system; the course does not ask for it.","minutes":4,"lo":["LO1"]},{"id":"compression-trade","n":26,"title":"Compression trades processor time for fewer bytes","kind":"content","session":3,"hash":"4ee36a4d","md":"#### [day1#compression-trade] Compression trades processor time for fewer bytes\n\n*Compression*\n\n**11%** of its size: the price list after gzip (132 KiB to 14 KiB)\n\n- Fewer bytes to store, to send and to pay for\n- More processor work to write and to read\n- Wins when the link or the disk is slow, or when you pay per byte stored\n- Text with a small vocabulary shrinks well; random bytes do not\n\n`labs/_tools/slide_examples.py day1`.","notes":"Ask: our notes repeat a small vocabulary of faults and actions. More or less than 11%? Let them write a number in the estimate of lab 1.3.","minutes":4,"lo":["LO1","LO3"]},{"id":"object-storage-bill","n":27,"title":"Object storage charges for bytes kept and for every request","kind":"content","session":3,"hash":"cad2945b","md":"#### [day1#object-storage-bill] Object storage charges for bytes kept and for every request\n\n*The bill of a layout*\n\n| Line of the training price sheet | Price |\n| --- | --- |\n| storage | 0.09 SAR per GiB-month |\n| PUT requests | 0.02 SAR per 1,000 |\n| GET requests | 0.004 SAR per 1,000 |\n\n> **What goes wrong.** A layout of one object per record turns every nightly read into millions of requests. Requests are priced per call, whatever their size.","notes":"Work one example that is not the lab's: 1 GiB kept for a month and read once a night as 10 objects: 0.09 + 300 GETs (0.0012). The same GiB as a million objects read every night: 30 million GETs, 120 SAR.\n\nThe course's prices, not a provider's. The structure (bytes plus requests) is common to object stores.","minutes":5,"lo":["LO3","LO6"]},{"id":"choose-a-layout","n":28,"title":"Choose a layout from how the data is read, not from how it was written","kind":"content","session":3,"hash":"bf1b9a45","md":"#### [day1#choose-a-layout] Choose a layout from how the data is read, not from how it was written\n\n*Deciding*\n\n- **Read all, in order.** Few large files, compressed. The nightly job's case.\n- **Read one record by key.** A database or an index, not a file per record.\n- **Read a slice by date.** One file per day or month, so a query skips the rest.\n\n> **A question to ask the owner.** \"How is this read, how often, and by whom?\" The answer decides the layout and the bill.","notes":"Tie back to the operations lead: the nightly job reads every note once, in order. The data protection officer reads one building's notes on request: a different access pattern, met by an index. FND-DAT courses go deeper on formats.","minutes":5,"lo":["LO3"]},{"id":"check-layout","n":29,"title":"What will speed up this archive read?","kind":"quiz","session":3,"hash":"07944245","md":"#### [day1#check-layout] What will speed up this archive read?\n\n*Checkpoint*\n\n**Question:** The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most?\n\n- A. Pack the captions into a few large files\n- B. A disk with twice the throughput of the current one\n- C. Compress each caption file\n- D. A machine with more cores","notes":"Answer: pack them. The scenario's figures are invented for the checkpoint. If someone argues for more cores with parallel reads: it can help a little, but the packing removes the cost instead of sharing it.","minutes":3,"lo":["LO1"]},{"id":"lab-1-3","n":30,"title":"Three layouts, one dataset","kind":"lab","session":3,"hash":"3fedd99b","md":"#### [day1#lab-1-3] Three layouts, one dataset\n\nLab 1.3 · 30 min\n\nProfile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage\n\n[D1_3.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D1_3.html)\n\n- [ ] Estimate which layout reads fastest, AI off (4 min)\n- [ ] Write the three layouts (6 min)\n- [ ] Read each layout back and time it (10 min)\n- [ ] Explain the gaps: per-file work and compression (5 min)\n- [ ] Price each layout of the archive per month (5 min)\n- [ ] ✱ Stretch: Write the small files into one zip archive and time reading it","notes":"Thirty minutes. Writing the 3,000 small files takes a few seconds on Windows because of file scanning; reassure the room.\n\nWatch for `read_small_files` that reads the folder with `rglob` from the wrong place, and for `monthly_cost` that forgets the 30 nights. Ask each pair which part of the one-object-per-note bill is larger.","minutes":null,"lo":[]},{"id":"s4","n":31,"title":"Processes, threads and the global interpreter lock","kind":"section","session":4,"hash":"5831f7f0","md":"#### [day1#s4] Processes, threads and the global interpreter lock\n\n*Session 4*\n\n- Distinguish a process from a thread by memory and scheduling\n- Explain the global interpreter lock and when it matters\n- Read a speed-up and an efficiency from a measurement table","notes":"","minutes":1,"lo":["LO3"]},{"id":"process-vs-thread","n":32,"title":"A process has its own memory; threads share their process's memory","kind":"content","session":4,"hash":"e288f5d1","md":"#### [day1#process-vs-thread] A process has its own memory; threads share their process's memory\n\n*Two ways to run work at once*\n\n|  | Process | Thread |\n| --- | --- | --- |\n| memory | its own; data is copied between processes | shared with the other threads |\n| start-up | a new interpreter: tens of milliseconds | cheap |\n| a crash | stays inside the process | takes the process down |\n| in Python | runs Python in parallel | takes turns on Python code |","notes":"The last row is the whole of the next slide. Read the first three rows quickly: they are true in any language.\n\n\"Tens of milliseconds\" is the order of magnitude for starting a Python interpreter with a few imports; lab 1.4's one-process row shows its cost on your machine.","minutes":3,"lo":["LO3"]},{"id":"gil","n":33,"title":"In standard Python, only one thread runs Python code at a time","kind":"content","session":4,"hash":"6686f4b9","md":"#### [day1#gil] In standard Python, only one thread runs Python code at a time\n\n*The global interpreter lock*\n\n- CPython keeps a **global interpreter lock**: a thread must hold it to execute Python bytecode\n- The lock is released while a thread waits for input or output, and by some extensions during heavy work such as hashing or compression\n- Since Python 3.13 a separate free-threaded build can run without it; this course uses the standard build\n\n> **So.** Threads help a Python program that waits or calls code that releases the lock. Processes help a Python program that computes.","notes":"Paraphrase of the Python glossary's entry; read it with the room if there is time. The free-threaded build exists and changes the picture: the workspace pins a standard build so that everyone sees the same thing, and `lab.py machine` prints gil_enabled.\n\nSources: Python glossary, \"global interpreter lock\" (in course sources).","minutes":4,"lo":["LO3"]},{"id":"threads-that-help","n":34,"title":"Four threads hashed 3.7 times faster; on a Python loop they gave 1.2","kind":"content","session":4,"hash":"d8a51c05","md":"#### [day1#threads-that-help] Four threads hashed 3.7 times faster; on a Python loop they gave 1.2\n\n*A parallel example*\n\n| Item | Value |\n| --- | --- |\n| Hashing, 1 thread | 0.23 s |\n| Hashing, 4 threads | 0.06 s |\n| Python loop, 1 thread | 3.09 s |\n| Python loop, 4 threads | 2.53 s |\n\nEight 32 MiB buffers hashed, and eight pure Python loops; the build laptop; `labs/_tools/slide_examples.py day1`.","notes":"The hashing library releases the lock while it works on a large buffer, so four threads really run in parallel. The loop holds the lock: four threads take turns, with a little overlap.\n\nAsk: which of the two does the tagging job look like? Let them say it; lab 1.4 proves it.","minutes":3,"lo":["LO3"]},{"id":"pools","n":35,"title":"A pool hands chunks of work to workers and collects the results","kind":"content","session":4,"hash":"f67a562b","md":"#### [day1#pools] A pool hands chunks of work to workers and collects the results\n\n*The tool*\n\n```python\n# file: liftlab/jobs.py\nfrom concurrent.futures import ProcessPoolExecutor\n\ndef run_processes(notes, workers, chunk=500):\n    with ProcessPoolExecutor(max_workers=workers) as ex:\n        parts = ex.map(tag_chunk, chunks(notes, chunk))\n        return [r for part in parts for r in part]\n```\n\n- Swap the class for `ThreadPoolExecutor` and the same code runs threads\n- Each chunk is copied to a worker process and each result copied back: the overhead grows with what you send","notes":"Show the guard `if __name__ == \"__main__\":` in compare.py: on Windows and macOS a new process imports the main script again, and without the guard it would start pools forever.\n\nChunks of 500 notes amortise the copying; the stretch of lab 1.4 changes it.","minutes":3,"lo":["LO3"]},{"id":"speedup-terms","n":36,"title":"Speed-up compares with the serial run; efficiency compares with the ideal","kind":"content","session":4,"hash":"a6371ca0","md":"#### [day1#speedup-terms] Speed-up compares with the serial run; efficiency compares with the ideal\n\n*Reading the table*\n\n```python\n# file: definitions\nspeed_up   = serial_s / wall_s\nefficiency = speed_up / workers\nbusy_cores = processor_s / wall_s\n```\n\n- Efficiency 1.0: every worker did a full share\n- Below 1: start-up, copying, a serial part, unequal cores, other programs\n- A part that cannot be split caps the speed-up however many workers you add\n\n> **Example.** Serial 12 s, 4 workers 4 s: speed-up 3, efficiency 0.75.","notes":"The third bullet is Amdahl's argument in one line: if a fifth of the job is serial, no number of workers makes it more than five times faster. Name it only if asked.\n\nThe 12 s example is invented arithmetic, not a measurement.","minutes":3,"lo":["LO3"]},{"id":"parallel-costs","n":37,"title":"Parallel work buys time, not money","kind":"content","session":4,"hash":"5dc2a2ad","md":"#### [day1#parallel-costs] Parallel work buys time, not money\n\n*The bill*\n\nA machine with twice the cores costs twice the rate. With efficiency below 1, the faster run on the bigger machine costs more per night.\n\n> **Choose by the window.** Pay for speed only when the job must finish inside a time window; otherwise run the cheapest configuration that fits.","notes":"Ask the finance analyst's question: \"Must the tags be ready before the technicians start their shift, or only some time tomorrow?\" The lab's last step asks each participant to choose.","minutes":2,"lo":["LO3","LO6"]},{"id":"check-parallel","n":38,"title":"What explains this measurement table?","kind":"quiz","session":4,"hash":"c0a191ee","md":"#### [day1#check-parallel] What explains this measurement table?\n\n*Checkpoint*\n\n**Question:** A pure Python job that scores parts against suppliers: serial 20 s. 4 threads: 21 s, busy cores 1.0. 4 processes: 7 s, busy cores 3.6, peak memory three times the serial run. What explains it?\n\n- A. The machine has only one working core\n- B. The processes leaked memory\n- C. The lock serialises the threads; the processes run in parallel with copying and start-up overhead\n- D. The job waits on input and output","notes":"Answer: the third option. The table is a scenario, not a run. If most pick \"leaked memory\", ask what each process holds: an interpreter, the modules, its chunk of data.","minutes":3,"lo":["LO3"]},{"id":"lab-1-4","n":39,"title":"Threads against processes","kind":"lab","session":4,"hash":"c965f5b4","md":"#### [day1#lab-1-4] Threads against processes\n\nLab 1.4 · 35 min\n\nProfile a batch job, then compare threads and processes (part 4 of 4: compare). Build the measurement table that explains the speed-up and the cost of a night\n\n[D1_4.html](https://sdaiaacademy.github.io/fnd-prg-105/labs/D1_4.html)\n\n- [ ] Estimate the speed-up of 4 threads and 4 processes, AI off (5 min)\n- [ ] Run serially and with threads (8 min)\n- [ ] Run with processes (8 min)\n- [ ] Build the measurement table and explain the speed-up (9 min)\n- [ ] Choose the nightly configuration by time and cost (5 min)\n- [ ] ✱ Stretch: Change the chunk size of the process pool and see what the overhead costs","notes":"This table is evidence for LO3: collect it. Ask participants to close browsers and video calls before the runs; their numbers are noisier otherwise.\n\nOn machines with four or fewer logical processors, the 8-worker rows show oversubscription: accept it and ask them to explain it from the busy-cores column. Hybrid processors flatten the curve; the answer key accepts that explanation with evidence.","minutes":null,"lo":[]},{"id":"wrap-up","n":40,"title":"Three things to keep","kind":"content","session":4,"hash":"8aea8bf5","md":"#### [day1#wrap-up] Three things to keep\n\n*Day 1*\n\n- **Estimate, then measure.** Write the number first; the gap is what you learn from.\n- **Name the limit.** Processor, memory, storage or network, with the counter that shows it.\n- **Price it.** Time multiplied by rate. Faster is not always cheaper.","notes":"Ask two or three participants for the speed-up they obtained with 4 processes and write them side by side: the spread across machines is itself a lesson about reporting the machine with the number.","minutes":2,"lo":[]},{"id":"next","n":41,"title":"Thirty minutes of guided study","kind":"content","session":4,"hash":"0d76872c","md":"#### [day1#next] Thirty minutes of guided study\n\n*Before Day 2*\n\n- Finish any lab that did not pass its check; `uv run lab.py check 1.4` must say PASS\n- Read `data/model_cards.json`: two small model shapes for tomorrow\n- Revise powers of two: KiB, MiB, GiB, and 2, 4 and 8 bytes per number","notes":"Remind them that lab 2.1 starts with a hand count of parameters with the assistant off. The model cards are synthetic shapes; nothing is downloaded tomorrow.","minutes":1,"lo":[]}],"activities":[{"id":"check-limit-q1","slide":"check-limit","type":"single","prompt":"The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it?","options":[{"key":"A","text":"The processor: the run takes 300 s of wall time"},{"key":"B","text":"The network: it waits on 3,000 calls"},{"key":"C","text":"Storage"},{"key":"D","text":"Memory"}],"correct":[1],"explanation":"Busy cores 0.025, little memory, little disk: the time goes to waiting for answers, about 0.1 s per call.","misconceptions":["Reads a long wall time as heavy computing: 7.5 processor seconds in 300 is a core busy 2.5% of the time","","Takes any data read as a storage limit: 4 MiB in 300 s is a trickle","Assumes a slow job must be short of memory: 90 MiB is small and the run never grows"],"lo":["LO1"]},{"id":"check-locality-q1","slide":"check-locality","type":"single","prompt":"The parts team looks up 2 million part records in a 400 MiB table in memory. In the order the orders arrived it takes 9 s; sorted by part code first it takes 1.5 s, sorting included. Why?","options":[{"key":"A","text":"Sorting removes duplicate lookups"},{"key":"B","text":"The sorted run reads less from disk"},{"key":"C","text":"Sorted keys make each comparison cheaper"},{"key":"D","text":"Neighbouring lookups now share cache lines and the prefetcher can follow them"}],"correct":[3],"explanation":"Same lookups, same work, different order: locality turns most waits on memory into cache hits.","misconceptions":["Thinks sorting removes lookups: both runs make the same 2 million lookups","Confuses reading memory with reading disk: the table is already in memory","Credits the processor with doing less arithmetic: the work per lookup is the same",""],"lo":["LO1"]},{"id":"check-layout-q1","slide":"check-layout","type":"single","prompt":"The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most?","options":[{"key":"A","text":"Pack the captions into a few large files"},{"key":"B","text":"A disk with twice the throughput of the current one"},{"key":"C","text":"Compress each caption file"},{"key":"D","text":"A machine with more cores"}],"correct":[0],"explanation":"400,000 opens and closes cost far more than 120 MB of bytes. Fewer files remove the per-operation cost.","misconceptions":["","Blames throughput: the disk is nowhere near its bytes-per-second limit","Treats size as the problem: compressing 300-byte files adds work per file and keeps the file count","Assumes the processor is short: the time goes to the operating system's per-file work, which more cores do not remove"],"lo":["LO1"]},{"id":"check-parallel-q1","slide":"check-parallel","type":"single","prompt":"A pure Python job that scores parts against suppliers: serial 20 s. 4 threads: 21 s, busy cores 1.0. 4 processes: 7 s, busy cores 3.6, peak memory three times the serial run. What explains it?","options":[{"key":"A","text":"The machine has only one working core"},{"key":"B","text":"The processes leaked memory"},{"key":"C","text":"The lock serialises the threads; the processes run in parallel with copying and start-up overhead"},{"key":"D","text":"The job waits on input and output"}],"correct":[2],"explanation":"Threads stay at one busy core because only one holds the lock; processes reach 3.6 busy cores and a speed-up near 2.9, below 4 because of start-up, copying and memory per process.","misconceptions":["Takes the threads' result as a fault of the machine: busy cores 1.0 is the lock, not a broken core","Thinks processes share memory like threads: each has its own interpreter and copy of the data, hence three times the memory","","Inverts the cause: the job computes, so waiting is not where its time goes"],"lo":["LO3"]}],"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":"day1.md","llms":"../llms.txt"},"tasks":[],"tools":[]},"bridge":{"allowedOrigins":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[
+  {"_note": "What the job must never be able to do. Add one test per action the job needs, with expect allow."},
+  {"action": "object:delete", "resource": "lift-notes-a/notes/part-000.jsonl", "expect": "deny"},
+  {"action": "object:put", "resource": "lift-notes-a/notes/part-000.jsonl", "expect": "deny"},
+  {"action": "object:get", "resource": "lift-finance-a/quotes/Q-000417.json", "expect": "deny"},
+  {"action": "object:list", "resource": "lift-finance-a/quotes/*", "expect": "deny"},
+  {"action": "role:update", "resource": "tagger-role", "expect": "deny"}
+]

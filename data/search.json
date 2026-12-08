@@ -1,0 +1,1588 @@
+{
+  "v": 1,
+  "engine": "1.0.0",
+  "build": {
+    "at": "2026-12-08T14:34:01Z",
+    "version": "2027.1.0",
+    "commit": "2a67952"
+  },
+  "lang": "en",
+  "dir": "ltr",
+  "slides": [
+    {
+      "deck": "day1",
+      "id": "title",
+      "n": 1,
+      "session": 0,
+      "title": "One machine under load",
+      "text": "SDAIA Academy · Computer Systems and Cloud Essentials for AI Work One machine under load Day 1: Processors, memory, storage and the global interpreter lock, measured on the tagging job Data & AI Foundations Track4 teaching days + capstone day4 sessions · 4 labsFND-PRG-105",
+      "href": "../slides/day1.html#title"
+    },
+    {
+      "deck": "day1",
+      "id": "agenda",
+      "n": 2,
+      "session": 0,
+      "title": "One machine under load",
+      "text": "Today One machine under load Session 1 · Cores, threads and accelerators What a workload asks of a machine, and how a processor and an accelerator differ in what they offer Session 2 · Memory hierarchy and bandwidth Caches, main memory and disk: why reading in order is fast and reading at random is slow Session 3 · Storage throughput Bytes per second against operations per second: files, the page cache and compression Session 4 · Processes, threads and the global interpreter lock Why threads did not speed up the tagging job, and what processes cost",
+      "href": "../slides/day1.html#agenda"
+    },
+    {
+      "deck": "day1",
+      "id": "setup-check",
+      "n": 3,
+      "session": 0,
+      "title": "Two commands prove the workspace is ready",
+      "text": "Before the first session Two commands prove the workspace is ready The pre-work built the lab workspace beside the course folder. Inside it: uv sync uv run lab.py machine It prints your logical and physical processors, memory and Python version gil_enabled must say true: the course uses the standard build of Python If it fails No workspace: from the course folder run uv run labs/kit/setup.py, then cd ../fnd-prg-105-labs. Copy .env.example to .env once. Nothing in this course needs an account until Day 4.",
+      "href": "../slides/day1.html#setup-check"
+    },
+    {
+      "deck": "day1",
+      "id": "s1",
+      "n": 4,
+      "session": 1,
+      "title": "Cores, threads and accelerators",
+      "text": "Session 1 Cores, threads and accelerators Name the four resources a workload can run out of Contrast a processor's few fast cores with an accelerator's many simple ones and its separate memory Turn a measured run time into a cost on a price sheet 01",
+      "href": "../slides/day1.html#s1"
+    },
+    {
+      "deck": "day1",
+      "id": "four-resources",
+      "n": 5,
+      "session": 1,
+      "title": "Every workload runs out of one of four things first",
+      "text": "The question of the day Every workload runs out of one of four things first Processor Instructions to execute. Busy cores near the number of workers. Memory Room to hold data, and the speed of reaching it. Storage Bytes and operations per second from disk or object storage. Network Waiting for another machine to answer. Why it matters. Buying more of a resource that is not the limit makes the bill bigger and the job no faster.",
+      "href": "../slides/day1.html#four-resources"
+    },
+    {
+      "deck": "day1",
+      "id": "case-company",
+      "n": 6,
+      "session": 1,
+      "title": "The lift maintenance company tags its technicians' notes every night",
+      "text": "The case study The lift maintenance company tags its technicians' notes every night A private contractor that services lifts in client buildings of one city; buildings are codes such as B-0172 Technicians write a short note after each visit; the nightly job tags each note with a fault category and hides building access codes The operations lead wants the job moved to a capped cloud tenancy, the data protection officer wants the access codes kept where the rules allow, and the finance analyst wants a price All synthetic 60,000 notes, a mock parts price API, a local stand-in of the tenancy and the course's own price sheet. People appear only as roles.",
+      "href": "../slides/day1.html#case-company"
+    },
+    {
+      "deck": "day1",
+      "id": "cores-and-threads",
+      "n": 7,
+      "session": 1,
+      "title": "A core runs one stream of instructions; logical processors share a core",
+      "text": "Inside the processor A core runs one stream of instructions; logical processors share a core A laptop processor has a few cores, each fast at anything: branches, lookups, text. Many offer two hardware threads per core, so the operating system sees more logical processors than cores. The build laptop of this course reports 12 physical and 14 logical processors, of two kinds: some cores are faster than others. Word Means core a unit that executes instructions logical processor what the operating system schedules on busy cores processor seconds divided by wall seconds",
+      "href": "../slides/day1.html#cores-and-threads"
+    },
+    {
+      "deck": "day1",
+      "id": "accelerators",
+      "n": 8,
+      "session": 1,
+      "title": "An accelerator trades flexibility for many simple units and its own memory",
+      "text": "Accelerators An accelerator trades flexibility for many simple units and its own memory Processor Few cores, each fast at anything Shares the machine's main memory Good at branchy work: parsing, rules, text Accelerator Thousands of simple arithmetic units doing the same operation on different numbers Its own memory, separate from the machine's Good at large regular arithmetic: matrix products in a model What goes wrong. Data must be copied into the accelerator's memory first, and a model that does not fit there does not run there. The training price sheet's g1 machine has one accelerator with 16 GiB and costs ten times an s4.",
+      "href": "../slides/day1.html#accelerators"
+    },
+    {
+      "deck": "day1",
+      "id": "monitor-row",
+      "n": 9,
+      "session": 1,
+      "title": "A monitor's row tells you which resource a run used",
+      "text": "Measure, do not guess A monitor's row tells you which resource a run used The quote-letter job, 20,000 letters Value wall time 1.27 s processor time 1.27 s busy cores 1.00 peak resident memory 40 MiB read and written 0 MiB One core fully busy, little memory, no disk: processor-limited The finance team's job, not the tagging job: lab 1.1 measures that one htop, psutil and py-spy all read these counters from the operating system The build laptop; your machine differs. labs/_tools/slide_examples.py day1.",
+      "href": "../slides/day1.html#monitor-row"
+    },
+    {
+      "deck": "day1",
+      "id": "time-is-money",
+      "n": 10,
+      "session": 1,
+      "title": "Cost is time multiplied by the rate of the machine you rent",
+      "text": "Every lab ends with a cost Cost is time multiplied by the rate of the machine you rent 0.0017 SAR: 40 s on an s1, billed as 60 s 0.0111 SAR: 400 s on an s1 0.0100 SAR: 90 s on an s4 Two rules of the price sheet. Billed per second with a one-minute minimum; the hourly rate grows with the cores. A faster run on a dearer machine can cost more.",
+      "href": "../slides/day1.html#time-is-money"
+    },
+    {
+      "deck": "day1",
+      "id": "check-limit",
+      "n": 11,
+      "session": 1,
+      "title": "Which resource limits this run?",
+      "text": "Checkpoint Which resource limits this run? The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it? The processor: the run takes 300 s of wall time The network: it waits on 3,000 calls Storage Memory",
+      "href": "../slides/day1.html#check-limit"
+    },
+    {
+      "deck": "day1",
+      "id": "lab-1-1",
+      "n": 12,
+      "session": 1,
+      "title": "Profile the tagging job",
+      "text": "Lab 1.1 · 35 min Profile the tagging job Profile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs D1_1.html Estimate time, memory and the limit, AI off 5 min Run the job under the monitor 8 min Profile it and find the work repeated per note 10 min Do that work once and run again with the same answers 7 min Price both runs per month 5 min ✱ Stretch: Watch the same run with htop or py-spy top and compare what they show with the monitor's row",
+      "href": "../slides/day1.html#lab-1-1"
+    },
+    {
+      "deck": "day1",
+      "id": "s2",
+      "n": 13,
+      "session": 2,
+      "title": "Memory hierarchy and bandwidth",
+      "text": "Session 2 Memory hierarchy and bandwidth Order the levels of memory by size and by time to reach Explain locality and what a cache line brings for free Compute bandwidth from a measured time per element 02",
+      "href": "../slides/day1.html#s2"
+    },
+    {
+      "deck": "day1",
+      "id": "hierarchy",
+      "n": 14,
+      "session": 2,
+      "title": "Memory is a ladder: each step down is larger and slower",
+      "text": "The memory hierarchy Memory is a ladder: each step down is larger and slower Registers a few hundred bytes inside the core Caches kilobytes to megabytes on the processor Main memory gigabytes beside the processor Local disk hundreds of gigabytes in the machine Object storage without a practical limit across the network The rule. A program is fast when the data it needs next is already on a high rung.",
+      "href": "../slides/day1.html#hierarchy"
+    },
+    {
+      "deck": "day1",
+      "id": "latency-and-bandwidth",
+      "n": 15,
+      "session": 2,
+      "title": "Latency is how long the first byte takes; bandwidth is how fast the rest flows",
+      "text": "Two different speeds Latency is how long the first byte takes; bandwidth is how fast the rest flows Latency The wait for one item that is not close by. It dominates when you fetch many small things from far away. Bandwidth Bytes per second once data flows. It dominates when you stream one large thing in order. The same pair everywhere. Memory, disks and networks all have a latency and a bandwidth. Lab 1.3 meets them in files, Day 3 in an API.",
+      "href": "../slides/day1.html#latency-and-bandwidth"
+    },
+    {
+      "deck": "day1",
+      "id": "cache-lines",
+      "n": 16,
+      "session": 2,
+      "title": "Memory arrives in lines, so the neighbours of what you read come for free",
+      "text": "Locality Memory arrives in lines, so the neighbours of what you read come for free A read from main memory brings a whole cache line, typically 64 bytes: eight 8-byte numbers Reading in order uses all eight, and the processor prefetches the next lines while you work Reading at random uses one number per line and gives the prefetcher nothing to predict What goes wrong. Code that hops through a large table, following a list of ids, waits on memory at every step even though it computes almost nothing.",
+      "href": "../slides/day1.html#cache-lines"
+    },
+    {
+      "deck": "day1",
+      "id": "rows-and-columns",
+      "n": 17,
+      "session": 2,
+      "title": "The same 128 MiB summed by rows or by columns: twenty times apart",
+      "text": "A parallel example The same 128 MiB summed by rows or by columns: twenty times apart By rows (in order) 0.020 s By columns (strided) 0.416 s A 4,096 by 4,096 table of 8-byte numbers is stored row after row. Summing a column reads one number, then jumps 32 KiB to the next. The build laptop; labs/_tools/slide_examples.py day1. Your machine differs.",
+      "href": "../slides/day1.html#rows-and-columns"
+    },
+    {
+      "deck": "day1",
+      "id": "rss",
+      "n": 18,
+      "session": 2,
+      "title": "Resident memory is what a process holds in RAM right now",
+      "text": "What the monitor calls memory Resident memory is what a process holds in RAM right now Measure Counts Use it for resident set size (RSS) pages of the process in RAM now will it fit on the machine? virtual size everything the process has reserved, touched or not rarely: it overstates peak RSS the highest RSS during the run sizing: the machine must hold the peak What goes wrong. Sizing a machine from the memory after the job finished. The peak, often while data is loaded and copied, is what crashes a small machine.",
+      "href": "../slides/day1.html#rss"
+    },
+    {
+      "deck": "day1",
+      "id": "bandwidth-arithmetic",
+      "n": 19,
+      "session": 2,
+      "title": "Bandwidth is bytes per element divided by time per element",
+      "text": "From time to bandwidth Bandwidth is bytes per element divided by time per element bytes_per_element = 8 # one float64 ns_per_element = 2.0 # measured gib_per_s = bytes_per_element / (ns_per_element * 1e-9) / 2**30 # 3.73 GiB per second Habit. Write the units next to every number. Most wrong bandwidths divide by 1,024 once instead of by 2 to the 30th.",
+      "href": "../slides/day1.html#bandwidth-arithmetic"
+    },
+    {
+      "deck": "day1",
+      "id": "check-locality",
+      "n": 20,
+      "session": 2,
+      "title": "Why is the second lookup order faster?",
+      "text": "Checkpoint Why is the second lookup order faster? The parts team looks up 2 million part records in a 400 MiB table in memory. In the order the orders arrived it takes 9 s; sorted by part code first it takes 1.5 s, sorting included. Why? Sorting removes duplicate lookups The sorted run reads less from disk Sorted keys make each comparison cheaper Neighbouring lookups now share cache lines and the prefetcher can follow them",
+      "href": "../slides/day1.html#check-locality"
+    },
+    {
+      "deck": "day1",
+      "id": "lab-1-2",
+      "n": 21,
+      "session": 2,
+      "title": "The cache cliff",
+      "text": "Lab 1.2 · 35 min The cache cliff Profile a batch job, then compare threads and processes (part 2 of 4: memory). Read arrays in order and shuffled, find the cache cliff and price the reads D1_2.html Estimate the time per element in order and shuffled, AI off 5 min Run the sweep over six sizes 10 min Find the cliff and say which level of memory ran out 8 min Compute bandwidth in order and shuffled at the largest size 7 min Price a million million reads of each kind 5 min ✱ Stretch: Sort the shuffled indices before the gather and measure again",
+      "href": "../slides/day1.html#lab-1-2"
+    },
+    {
+      "deck": "day1",
+      "id": "s3",
+      "n": 22,
+      "session": 3,
+      "title": "Storage throughput",
+      "text": "Session 3 Storage throughput Tell throughput from per-operation cost in a storage measurement Explain why a second read is faster than the first Choose a file layout for a batch job from its reads and its bill 03",
+      "href": "../slides/day1.html#s3"
+    },
+    {
+      "deck": "day1",
+      "id": "throughput-vs-ops",
+      "n": 23,
+      "session": 3,
+      "title": "Storage is measured in bytes per second and in operations per second",
+      "text": "Storage has two speeds too Storage is measured in bytes per second and in operations per second Throughput MiB per second while reading or writing one large file in order. Operations Opens, reads, writes and closes per second, whatever their size. Each one pays a fixed cost in the operating system. What goes wrong. A folder of many tiny files is limited by operations, not by bytes: a faster disk barely helps.",
+      "href": "../slides/day1.html#throughput-vs-ops"
+    },
+    {
+      "deck": "day1",
+      "id": "many-files",
+      "n": 24,
+      "session": 3,
+      "title": "Writing 2,000 price records as 2,000 files took 175 times longer than one file",
+      "text": "A parallel example Writing 2,000 price records as 2,000 files took 175 times longer than one file 2,000 files 2.16 s one file 0.012 s The parts team's price list, 132 KiB either way. Every file paid a create, a write and a close. The build laptop, a Windows file system with security scanning; labs/_tools/slide_examples.py day1. Gaps are smaller on most Linux machines.",
+      "href": "../slides/day1.html#many-files"
+    },
+    {
+      "deck": "day1",
+      "id": "page-cache",
+      "n": 25,
+      "session": 3,
+      "title": "The page cache keeps recently read files in spare memory",
+      "text": "The operating system helps The page cache keeps recently read files in spare memory 1 · First read from the disk, slow → 2 · Kept the pages stay in free RAM → 3 · Second read from memory, fast For your measurements. A file you just wrote is in the cache. A benchmark that reads it right away measures memory and the per-file work, not the disk. Say so when you report it.",
+      "href": "../slides/day1.html#page-cache"
+    },
+    {
+      "deck": "day1",
+      "id": "compression-trade",
+      "n": 26,
+      "session": 3,
+      "title": "Compression trades processor time for fewer bytes",
+      "text": "Compression Compression trades processor time for fewer bytes 11% of its size: the price list after gzip (132 KiB to 14 KiB) Fewer bytes to store, to send and to pay for More processor work to write and to read Wins when the link or the disk is slow, or when you pay per byte stored Text with a small vocabulary shrinks well; random bytes do not labs/_tools/slide_examples.py day1.",
+      "href": "../slides/day1.html#compression-trade"
+    },
+    {
+      "deck": "day1",
+      "id": "object-storage-bill",
+      "n": 27,
+      "session": 3,
+      "title": "Object storage charges for bytes kept and for every request",
+      "text": "The bill of a layout Object storage charges for bytes kept and for every request Line of the training price sheet Price storage 0.09 SAR per GiB-month PUT requests 0.02 SAR per 1,000 GET requests 0.004 SAR per 1,000 What goes wrong. A layout of one object per record turns every nightly read into millions of requests. Requests are priced per call, whatever their size.",
+      "href": "../slides/day1.html#object-storage-bill"
+    },
+    {
+      "deck": "day1",
+      "id": "choose-a-layout",
+      "n": 28,
+      "session": 3,
+      "title": "Choose a layout from how the data is read, not from how it was written",
+      "text": "Deciding Choose a layout from how the data is read, not from how it was written Read all, in order Few large files, compressed. The nightly job's case. Read one record by key A database or an index, not a file per record. Read a slice by date One file per day or month, so a query skips the rest. A question to ask the owner. \"How is this read, how often, and by whom?\" The answer decides the layout and the bill.",
+      "href": "../slides/day1.html#choose-a-layout"
+    },
+    {
+      "deck": "day1",
+      "id": "check-layout",
+      "n": 29,
+      "session": 3,
+      "title": "What will speed up this archive read?",
+      "text": "Checkpoint What will speed up this archive read? The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most? Pack the captions into a few large files A disk with twice the throughput of the current one Compress each caption file A machine with more cores",
+      "href": "../slides/day1.html#check-layout"
+    },
+    {
+      "deck": "day1",
+      "id": "lab-1-3",
+      "n": 30,
+      "session": 3,
+      "title": "Three layouts, one dataset",
+      "text": "Lab 1.3 · 30 min Three layouts, one dataset Profile a batch job, then compare threads and processes (part 3 of 4: storage). Time three layouts of the notes and price each in object storage D1_3.html Estimate which layout reads fastest, AI off 4 min Write the three layouts 6 min Read each layout back and time it 10 min Explain the gaps: per-file work and compression 5 min Price each layout of the archive per month 5 min ✱ Stretch: Write the small files into one zip archive and time reading it",
+      "href": "../slides/day1.html#lab-1-3"
+    },
+    {
+      "deck": "day1",
+      "id": "s4",
+      "n": 31,
+      "session": 4,
+      "title": "Processes, threads and the global interpreter lock",
+      "text": "Session 4 Processes, threads and the global interpreter lock Distinguish a process from a thread by memory and scheduling Explain the global interpreter lock and when it matters Read a speed-up and an efficiency from a measurement table 04",
+      "href": "../slides/day1.html#s4"
+    },
+    {
+      "deck": "day1",
+      "id": "process-vs-thread",
+      "n": 32,
+      "session": 4,
+      "title": "A process has its own memory; threads share their process's memory",
+      "text": "Two ways to run work at once A process has its own memory; threads share their process's memory Process Thread memory its own; data is copied between processes shared with the other threads start-up a new interpreter: tens of milliseconds cheap a crash stays inside the process takes the process down in Python runs Python in parallel takes turns on Python code",
+      "href": "../slides/day1.html#process-vs-thread"
+    },
+    {
+      "deck": "day1",
+      "id": "gil",
+      "n": 33,
+      "session": 4,
+      "title": "In standard Python, only one thread runs Python code at a time",
+      "text": "The global interpreter lock In standard Python, only one thread runs Python code at a time CPython keeps a global interpreter lock: a thread must hold it to execute Python bytecode The lock is released while a thread waits for input or output, and by some extensions during heavy work such as hashing or compression Since Python 3.13 a separate free-threaded build can run without it; this course uses the standard build So. Threads help a Python program that waits or calls code that releases the lock. Processes help a Python program that computes.",
+      "href": "../slides/day1.html#gil"
+    },
+    {
+      "deck": "day1",
+      "id": "threads-that-help",
+      "n": 34,
+      "session": 4,
+      "title": "Four threads hashed 3.7 times faster; on a Python loop they gave 1.2",
+      "text": "A parallel example Four threads hashed 3.7 times faster; on a Python loop they gave 1.2 Hashing, 1 thread 0.23 s Hashing, 4 threads 0.06 s Python loop, 1 thread 3.09 s Python loop, 4 threads 2.53 s Eight 32 MiB buffers hashed, and eight pure Python loops; the build laptop; labs/_tools/slide_examples.py day1.",
+      "href": "../slides/day1.html#threads-that-help"
+    },
+    {
+      "deck": "day1",
+      "id": "pools",
+      "n": 35,
+      "session": 4,
+      "title": "A pool hands chunks of work to workers and collects the results",
+      "text": "The tool A pool hands chunks of work to workers and collects the results from concurrent.futures import ProcessPoolExecutor def run_processes(notes, workers, chunk=500): with ProcessPoolExecutor(max_workers=workers) as ex: parts = ex.map(tag_chunk, chunks(notes, chunk)) return [r for part in parts for r in part] Swap the class for ThreadPoolExecutor and the same code runs threads Each chunk is copied to a worker process and each result copied back: the overhead grows with what you send",
+      "href": "../slides/day1.html#pools"
+    },
+    {
+      "deck": "day1",
+      "id": "speedup-terms",
+      "n": 36,
+      "session": 4,
+      "title": "Speed-up compares with the serial run; efficiency compares with the ideal",
+      "text": "Reading the table Speed-up compares with the serial run; efficiency compares with the ideal speed_up = serial_s / wall_s efficiency = speed_up / workers busy_cores = processor_s / wall_s Efficiency 1.0: every worker did a full share Below 1: start-up, copying, a serial part, unequal cores, other programs A part that cannot be split caps the speed-up however many workers you add Example. Serial 12 s, 4 workers 4 s: speed-up 3, efficiency 0.75.",
+      "href": "../slides/day1.html#speedup-terms"
+    },
+    {
+      "deck": "day1",
+      "id": "parallel-costs",
+      "n": 37,
+      "session": 4,
+      "title": "Parallel work buys time, not money",
+      "text": "The bill Parallel work buys time, not money A machine with twice the cores costs twice the rate. With efficiency below 1, the faster run on the bigger machine costs more per night. Choose by the window. Pay for speed only when the job must finish inside a time window; otherwise run the cheapest configuration that fits.",
+      "href": "../slides/day1.html#parallel-costs"
+    },
+    {
+      "deck": "day1",
+      "id": "check-parallel",
+      "n": 38,
+      "session": 4,
+      "title": "What explains this measurement table?",
+      "text": "Checkpoint What explains this measurement table? A pure Python job that scores parts against suppliers: serial 20 s. 4 threads: 21 s, busy cores 1.0. 4 processes: 7 s, busy cores 3.6, peak memory three times the serial run. What explains it? The machine has only one working core The processes leaked memory The lock serialises the threads; the processes run in parallel with copying and start-up overhead The job waits on input and output",
+      "href": "../slides/day1.html#check-parallel"
+    },
+    {
+      "deck": "day1",
+      "id": "lab-1-4",
+      "n": 39,
+      "session": 4,
+      "title": "Threads against processes",
+      "text": "Lab 1.4 · 35 min Threads against processes Profile a batch job, then compare threads and processes (part 4 of 4: compare). Build the measurement table that explains the speed-up and the cost of a night D1_4.html Estimate the speed-up of 4 threads and 4 processes, AI off 5 min Run serially and with threads 8 min Run with processes 8 min Build the measurement table and explain the speed-up 9 min Choose the nightly configuration by time and cost 5 min ✱ Stretch: Change the chunk size of the process pool and see what the overhead costs",
+      "href": "../slides/day1.html#lab-1-4"
+    },
+    {
+      "deck": "day1",
+      "id": "wrap-up",
+      "n": 40,
+      "session": 4,
+      "title": "Three things to keep",
+      "text": "Day 1 Three things to keep Estimate, then measure Write the number first; the gap is what you learn from. Name the limit Processor, memory, storage or network, with the counter that shows it. Price it Time multiplied by rate. Faster is not always cheaper.",
+      "href": "../slides/day1.html#wrap-up"
+    },
+    {
+      "deck": "day1",
+      "id": "next",
+      "n": 41,
+      "session": 4,
+      "title": "Thirty minutes of guided study",
+      "text": "Before Day 2 Thirty minutes of guided study Finish any lab that did not pass its check; uv run lab.py check 1.4 must say PASS Read data/model_cards.json: two small model shapes for tomorrow Revise powers of two: KiB, MiB, GiB, and 2, 4 and 8 bytes per number",
+      "href": "../slides/day1.html#next"
+    },
+    {
+      "deck": "day2",
+      "id": "title",
+      "n": 1,
+      "session": 0,
+      "title": "Models in memory, and waiting well",
+      "text": "SDAIA Academy · Computer Systems and Cloud Essentials for AI Work Models in memory, and waiting well Day 2: Model weights, number formats, asynchronous waiting and the limit of a workload Data & AI Foundations Track4 teaching days + capstone day4 sessions · 4 labsFND-PRG-105",
+      "href": "../slides/day2.html#title"
+    },
+    {
+      "deck": "day2",
+      "id": "agenda",
+      "n": 2,
+      "session": 0,
+      "title": "Models in memory, and waiting well",
+      "text": "Today Models in memory, and waiting well Session 1 · Model memory from parameter count and number format Counting a model's parameters from its shapes and turning them into bytes Session 2 · Loading weights: what the process really holds File size, resident memory, memory mapping and the copy that doubles a model Session 3 · Asynchronous input and output Waiting for a network without blocking: the event loop and a limit on concurrency Session 4 · What limits a workload Reading a monitor to name the resource that runs out first",
+      "href": "../slides/day2.html#agenda"
+    },
+    {
+      "deck": "day2",
+      "id": "review-day1",
+      "n": 3,
+      "session": 0,
+      "title": "Which run would you put on the nightly schedule?",
+      "text": "Review of Day 1 Which run would you put on the nightly schedule? A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet? 4 processes on the s4: 3 minutes against 8 4 threads on the s4: four workers for the price of one machine Serially on the s1: about 0.013 SAR against 0.020 SAR Either: about 0.013 SAR each way",
+      "href": "../slides/day2.html#review-day1"
+    },
+    {
+      "deck": "day2",
+      "id": "s1",
+      "n": 4,
+      "session": 1,
+      "title": "Model memory from parameter count and number format",
+      "text": "Session 1 Model memory from parameter count and number format Count the parameters of a small transformer from its card Convert parameters to bytes at fp32, fp16, int8 and 4-bit formats Say whether a model fits a machine's memory with room to run 01",
+      "href": "../slides/day2.html#s1"
+    },
+    {
+      "deck": "day2",
+      "id": "weights-are-numbers",
+      "n": 5,
+      "session": 1,
+      "title": "A model's weights are numbers: count them, then multiply by the bytes per number",
+      "text": "The first estimate A model's weights are numbers: count them, then multiply by the bytes per number 1 · Parameters from the model's shapes → 2 · Bytes each from the number format → 3 · Weights parameters x bytes → 4 · Machine weights plus working memory Why first. It takes a minute with a card and a calculator, and it tells you whether a machine can hold the model before you pay for one.",
+      "href": "../slides/day2.html#weights-are-numbers"
+    },
+    {
+      "deck": "day2",
+      "id": "number-formats",
+      "n": 6,
+      "session": 1,
+      "title": "The format decides the bytes per number, and what is lost",
+      "text": "Number formats The format decides the bytes per number, and what is lost Format Bytes Used for fp32, 32-bit floating point 4 training, reference results fp16 and bf16, 16-bit floating point 2 most inference; bf16 keeps fp32's range int8, 8-bit integers with a scale 1 compressed inference 4-bit, with a scale per block about 0.5 small machines, some quality lost Not free. Fewer bits per number means less precision; how much quality a model keeps at 4 bits is measured per model, not assumed. Depth in DEV-INF-201.",
+      "href": "../slides/day2.html#number-formats"
+    },
+    {
+      "deck": "day2",
+      "id": "count-model-p",
+      "n": 7,
+      "session": 1,
+      "title": "Model P: 5,212,416 parameters, 9.94 MiB at fp16",
+      "text": "A worked example Model P: 5,212,416 parameters, 9.94 MiB at fp16 Part of model P Parameters embedding 4,000 x 256 1,024,000 each layer: 4 x 256 x 256 + 3 x 256 x 688 + 2 x 256 791,040 4 layers 3,164,160 final norm 256 output head 4,000 x 256 1,024,000 total 5,212,416 fp32: x 4 bytes = 19.88 MiB fp16: x 2 bytes = 9.94 MiB int8: 4.97 MiB Model P is a teaching shape, not one of the lab's cards; labs/_tools/slide_examples.py day2.",
+      "href": "../slides/day2.html#count-model-p"
+    },
+    {
+      "deck": "day2",
+      "id": "working-memory",
+      "n": 8,
+      "session": 1,
+      "title": "A running model needs working memory and a runtime beside its weights",
+      "text": "More than the weights A running model needs working memory and a runtime beside its weights Intermediate results of each step, and for text generation a cache of what was already read The runtime itself and the operating system The course's rule of thumb: weights x 1.2, plus 1 GiB A rule of thumb, not a law. Long inputs and many requests at once grow the working memory far beyond 20%. Measure it before you rely on it; DEV-INF-201 sizes it properly.",
+      "href": "../slides/day2.html#working-memory"
+    },
+    {
+      "deck": "day2",
+      "id": "accelerator-memory",
+      "n": 9,
+      "session": 1,
+      "title": "On an accelerator, the model must fit in the accelerator's own memory",
+      "text": "On an accelerator On an accelerator, the model must fit in the accelerator's own memory The rule Weights plus working memory must fit in the accelerator's memory, not the machine's. A model that does not fit is split, offloaded or not run. On the price sheet g1: one accelerator with 16 GiB, 32 GiB of machine memory, 4.00 SAR an hour, Region A only. Ask first. Does the job need an accelerator at all? A small model over 1,200 short notes may finish on processors before an accelerator machine has started.",
+      "href": "../slides/day2.html#accelerator-memory"
+    },
+    {
+      "deck": "day2",
+      "id": "check-model-memory",
+      "n": 10,
+      "session": 1,
+      "title": "How much memory do the weights need?",
+      "text": "Checkpoint How much memory do the weights need? A model card says 1.5 billion parameters, stored at fp16. Roughly how much memory do the weights alone take? About 2.8 GiB About 5.6 GiB About 1.4 GiB About 1.5 GB",
+      "href": "../slides/day2.html#check-model-memory"
+    },
+    {
+      "deck": "day2",
+      "id": "lab-2-1",
+      "n": 11,
+      "session": 1,
+      "title": "Estimate two models at two formats",
+      "text": "Lab 2.1 · 35 min Estimate two models at two formats Estimate, then measure, the memory to load small models at two number formats (part 1 of 2: estimate). Count two synthetic models' parameters and size them at fp32 and fp16 D2_1.html Count model S's parameters by hand, AI off 10 min Write the parameter counter and compare 10 min Convert to memory at four formats 5 min Check which machine holds each model 5 min Price the cheapest machine for each 5 min ✱ Stretch: Count what tying the input and output embeddings saves",
+      "href": "../slides/day2.html#lab-2-1"
+    },
+    {
+      "deck": "day2",
+      "id": "s2",
+      "n": 12,
+      "session": 2,
+      "title": "Loading weights: what the process really holds",
+      "text": "Session 2 Loading weights: what the process really holds Measure the resident memory a load adds Explain memory mapping and why untouched pages cost nothing yet Find a hidden conversion that doubles memory 02",
+      "href": "../slides/day2.html#s2"
+    },
+    {
+      "deck": "day2",
+      "id": "file-size-first",
+      "n": 13,
+      "session": 2,
+      "title": "The file's size is the first estimate of what the weights take in memory",
+      "text": "From estimate to measurement The file's size is the first estimate of what the weights take in memory A weight file is a short header and then the numbers, in the format they are stored in Loaded as stored, the weights take about the file's size in resident memory Anything more is a copy, a conversion or working memory: each has a cause you can find The measurement. Resident memory just before and just after the load, in a fresh process, so that nothing else is mixed in.",
+      "href": "../slides/day2.html#file-size-first"
+    },
+    {
+      "deck": "day2",
+      "id": "conversion-copies",
+      "n": 14,
+      "session": 2,
+      "title": "Converting on load builds a second array beside the first",
+      "text": "A parallel example Converting on load builds a second array beside the first Price matrix file, float64 305 MiB Added by loading it 305 MiB Added by astype(float32) 153 MiB more The parts team's 2,000 by 20,000 price matrix. After the conversion the process holds both arrays until the first is released. The build laptop; labs/_tools/slide_examples.py day2.",
+      "href": "../slides/day2.html#conversion-copies"
+    },
+    {
+      "deck": "day2",
+      "id": "memory-map",
+      "n": 15,
+      "session": 2,
+      "title": "A memory map makes a file look like an array and reads pages only when touched",
+      "text": "Memory maps A memory map makes a file look like an array and reads pages only when touched import numpy as np w = np.load(\"prices.npy\", mmap_mode=\"r\") # resident memory: +0.1 MiB total = float(w.sum()) # now every page has been read Mapping is almost free; touching reads the pages from disk or the page cache Several processes mapping one file share the same pages Runtimes for small models use this to start quickly",
+      "href": "../slides/day2.html#memory-map"
+    },
+    {
+      "deck": "day2",
+      "id": "peak-during-load",
+      "n": 16,
+      "session": 2,
+      "title": "During a conversion both copies exist, so the peak is higher than the end",
+      "text": "Peak, not end During a conversion both copies exist, so the peak is higher than the end 1 · Read the stored copy arrives → 2 · Convert the new copy is built: both are held → 3 · Release the stored copy is freed What goes wrong. A machine sized for the end state fails at step 2. Size for the peak.",
+      "href": "../slides/day2.html#peak-during-load"
+    },
+    {
+      "deck": "day2",
+      "id": "loading-is-storage",
+      "n": 17,
+      "session": 2,
+      "title": "Loading weights is a storage workload first, then a memory one",
+      "text": "Time to load Loading weights is a storage workload first, then a memory one Where the file is read from What limits the load a fresh machine's disk the disk's throughput object storage the network and the store, per request and per byte the page cache, a second time copying in memory: fast For your measurements. A load right after writing the file comes from the page cache. Report it as such; a cold start on a cloud machine is slower.",
+      "href": "../slides/day2.html#loading-is-storage"
+    },
+    {
+      "deck": "day2",
+      "id": "fresh-process",
+      "n": 18,
+      "session": 2,
+      "title": "Measure each load in a fresh process",
+      "text": "Method Measure each load in a fresh process A process rarely gives freed memory back to the system at once, so a second load in the same process is measured against a memory that already grew A fresh process per measurement starts from the same baseline every time Record the file, the way of loading, the format in memory and the memory added",
+      "href": "../slides/day2.html#fresh-process"
+    },
+    {
+      "deck": "day2",
+      "id": "check-load",
+      "n": 19,
+      "session": 2,
+      "title": "Why did loading this file add twice its size?",
+      "text": "Checkpoint Why did loading this file add twice its size? A 600 MiB file of int8 weights adds 1,200 MiB of resident memory when the team's script loads it. The file has no padding. What is the likely cause? The page cache holds a second copy of the whole weight file The script uses a memory map Working memory is always as large as the weights It converts the weights to a two-byte format on load",
+      "href": "../slides/day2.html#check-load"
+    },
+    {
+      "deck": "day2",
+      "id": "lab-2-2",
+      "n": 20,
+      "session": 2,
+      "title": "Measure the load",
+      "text": "Lab 2.2 · 35 min Measure the load Estimate, then measure, the memory to load small models at two number formats (part 2 of 2: measure). Load locally written weights four ways, find the hidden conversion and compare with your estimate D2_2.html Predict the memory of loading model S at fp16, AI off 5 min Write the weight files 5 min Measure four ways of loading 10 min Fix the loader's conversion and measure again 8 min Price the machine each loader needs 7 min ✱ Stretch: Measure peak memory during the load, not only after it",
+      "href": "../slides/day2.html#lab-2-2"
+    },
+    {
+      "deck": "day2",
+      "id": "s3",
+      "n": 21,
+      "session": 3,
+      "title": "Asynchronous input and output",
+      "text": "Session 3 Asynchronous input and output Explain why waiting on a network leaves the processor idle Overlap many waits with an event loop and a semaphore Pick a concurrency limit a server can bear 03",
+      "href": "../slides/day2.html#s3"
+    },
+    {
+      "deck": "day2",
+      "id": "waiting-is-idle",
+      "n": 22,
+      "session": 3,
+      "title": "A program waiting for an answer leaves its processor idle",
+      "text": "Input and output A program waiting for an answer leaves its processor idle A call to another machine is mostly waiting: for the request to travel, for the other side to work, for the answer to return. The processor has nothing to do meanwhile. The invoice export of Day 1's checkpoint: 300 seconds of wall time, 7.5 of processor. 0.025 busy cores while waiting on 3,000 calls",
+      "href": "../slides/day2.html#waiting-is-idle"
+    },
+    {
+      "deck": "day2",
+      "id": "blocking",
+      "n": 23,
+      "session": 3,
+      "title": "A blocking call holds the program until its answer arrives",
+      "text": "Blocking calls A blocking call holds the program until its answer arrives Call 1 send, wait, receive → Call 2 send, wait, receive → Call 3 send, wait, receive Total time is the sum of the waits. A hundred waits of 0.1 s took 10.06 s. The build laptop; labs/_tools/slide_examples.py day2.",
+      "href": "../slides/day2.html#blocking"
+    },
+    {
+      "deck": "day2",
+      "id": "event-loop",
+      "n": 24,
+      "session": 3,
+      "title": "An event loop runs other tasks while one waits: a hundred waits in 0.13 s",
+      "text": "The event loop An event loop runs other tasks while one waits: a hundred waits in 0.13 s import asyncio async def lookup(i): await asyncio.sleep(0.1) # gives the loop back while waiting return i async def all_at_once(): return await asyncio.gather(*(lookup(i) for i in range(100))) asyncio.run(all_at_once()) # 0.13 s, against 10.06 s one after another",
+      "href": "../slides/day2.html#event-loop"
+    },
+    {
+      "deck": "day2",
+      "id": "semaphore",
+      "n": 25,
+      "session": 3,
+      "title": "A semaphore caps how many calls are in flight at once",
+      "text": "A limit on calls in flight A semaphore caps how many calls are in flight at once gate = asyncio.Semaphore(10) async def careful_lookup(i): async with gate: # at most 10 tasks inside at once await asyncio.sleep(0.1) return i Without a limit, a thousand tasks open a thousand connections at once With a limit, the waits overlap and the server sees a steady load",
+      "href": "../slides/day2.html#semaphore"
+    },
+    {
+      "deck": "day2",
+      "id": "choose-concurrency",
+      "n": 26,
+      "session": 3,
+      "title": "Choose the tool by what the program waits for",
+      "text": "Choosing Choose the tool by what the program waits for The program mostly Use Because computes in Python processes each has its own interpreter lock waits on many calls asyncio, or threads the waits overlap; a waiting thread releases the lock calls a library that releases the lock threads shared memory, real parallelism does one thing at a time, quickly nothing the overhead would cost more",
+      "href": "../slides/day2.html#choose-concurrency"
+    },
+    {
+      "deck": "day2",
+      "id": "limit-is-a-promise",
+      "n": 27,
+      "session": 3,
+      "title": "A concurrency limit is a promise to the people who run the server",
+      "text": "Responsibility A concurrency limit is a promise to the people who run the server Every call in flight is work on someone else's machine Agree the limit with the API's owner, and stay under it Day 3 meets servers that enforce their limit with refusals What goes wrong. A client that opens hundreds of connections looks like an attack, and may be blocked for everyone in the company.",
+      "href": "../slides/day2.html#limit-is-a-promise"
+    },
+    {
+      "deck": "day2",
+      "id": "overlap-saves-time",
+      "n": 28,
+      "session": 3,
+      "title": "Overlapping waits saves machine time, not calls",
+      "text": "The bill Overlapping waits saves machine time, not calls A priced API charges per call, whatever your concurrency. Overlap shortens the run, so the machine costs less; the calls cost the same. So. To cut a per-call bill, make fewer calls: cache answers that do not change, and ask for many items in one call when the API allows it.",
+      "href": "../slides/day2.html#overlap-saves-time"
+    },
+    {
+      "deck": "day2",
+      "id": "check-async",
+      "n": 29,
+      "session": 3,
+      "title": "What will make this refresh faster?",
+      "text": "Checkpoint What will make this refresh faster? A script checks 1,000 building alarms through a status service. Each call waits about 0.2 s for its answer; the run takes 205 s with 0.04 busy cores. The service allows 25 calls in flight. What helps most? A machine with more cores Asynchronous calls with a limit of 25 One process per call Asynchronous calls with no limit on how many are open",
+      "href": "../slides/day2.html#check-async"
+    },
+    {
+      "deck": "day2",
+      "id": "lab-2-3",
+      "n": 30,
+      "session": 3,
+      "title": "Overlap the waiting",
+      "text": "Lab 2.3 · 30 min Overlap the waiting Addition to the catalog's lab list. Fetch 200 prices one after another, then with asyncio and a limit, and price a night of each D2_3.html Estimate both times, AI off 4 min Start the mock API in a second terminal 3 min Run the sequential fetch 5 min Write the asynchronous fetch with a limit 10 min Compare limits and price a night 8 min ✱ Stretch: Do the same with a pool of 20 threads and compare memory",
+      "href": "../slides/day2.html#lab-2-3"
+    },
+    {
+      "deck": "day2",
+      "id": "s4",
+      "n": 31,
+      "session": 4,
+      "title": "What limits a workload",
+      "text": "Session 4 What limits a workload Name the evidence that points to each limit Treat loading model weights as storage, then memory Defend a limit with numbers, not a feeling 04",
+      "href": "../slides/day2.html#s4"
+    },
+    {
+      "deck": "day2",
+      "id": "four-signatures",
+      "n": 32,
+      "session": 4,
+      "title": "Each limit leaves its own signature in the counters",
+      "text": "Reading a monitor Each limit leaves its own signature in the counters Limit Busy cores Other evidence processor near the number of workers time grows with the work, not with the data's size on disk memory near the workers, yet slow large resident memory; time per item far above the in-order time storage well below one many files or bytes read; time per file or per MiB network well below one calls in the log; time per call near the other side's latency",
+      "href": "../slides/day2.html#four-signatures"
+    },
+    {
+      "deck": "day2",
+      "id": "busy-cores-separate",
+      "n": 33,
+      "session": 4,
+      "title": "Busy cores separate computing from waiting",
+      "text": "The first question Busy cores separate computing from waiting Near one per worker The program computes or reaches memory. Look next at the time per item. Well below one The program waits: on files, on a disk, on another machine. Look next at what it waits for.",
+      "href": "../slides/day2.html#busy-cores-separate"
+    },
+    {
+      "deck": "day2",
+      "id": "time-per-item",
+      "n": 34,
+      "session": 4,
+      "title": "Time per item separates waiting on memory from arithmetic",
+      "text": "The second question Time per item separates waiting on memory from arithmetic Day 1's rows-and-columns example: the same additions, 0.020 s by rows and 0.416 s by columns. Both kept a core busy; only the time per number showed the waiting on memory. Habit. Compare the time per item with the same work in order. A large ratio is memory; a small one is arithmetic.",
+      "href": "../slides/day2.html#time-per-item"
+    },
+    {
+      "deck": "day2",
+      "id": "weights-two-limits",
+      "n": 35,
+      "session": 4,
+      "title": "Loading weights meets storage first, and memory decides whether it fits at all",
+      "text": "Model weights Loading weights meets storage first, and memory decides whether it fits at all Time to load follows the read speed of where the file is: disk, object storage or page cache Whether the load succeeds follows the memory: weights in their format, plus any copy Name the limit you are asked about: speed of loading, or ability to load",
+      "href": "../slides/day2.html#weights-two-limits"
+    },
+    {
+      "deck": "day2",
+      "id": "limit-with-number",
+      "n": 36,
+      "session": 4,
+      "title": "Write the limit with the number that shows it",
+      "text": "Writing it down Write the limit with the number that shows it Weak \"The invoice export is slow because of the network.\" Strong \"Network: 0.025 busy cores over 300 s, 3,000 calls in the log at about 0.1 s each; 4 MiB read.\" Why it matters. A sentence with its number can be checked by someone else and compared after a change. That is the evidence the outcome asks for.",
+      "href": "../slides/day2.html#limit-with-number"
+    },
+    {
+      "deck": "day2",
+      "id": "check-workload",
+      "n": 37,
+      "session": 4,
+      "title": "What limits the route planner's nightly pass?",
+      "text": "Checkpoint What limits the route planner's nightly pass? For 5 million planned visits, the route planner follows links from building to lift to part through a 9 GiB index loaded at the start. Busy cores 1.0; each hop takes about 110 ns, a pass in stored order 3 ns a record. No disk reads after the start. What limits it? The processor's arithmetic on each record Storage Memory: each hop waits on main memory The network",
+      "href": "../slides/day2.html#check-workload"
+    },
+    {
+      "deck": "day2",
+      "id": "lab-2-4",
+      "n": 38,
+      "session": 4,
+      "title": "Name the limit of four workloads",
+      "text": "Lab 2.4 · 35 min Name the limit of four workloads Addition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost D2_4.html Name each limit from the cards, AI off 8 min Run the four small workloads under the monitor 12 min Write each limit with its evidence 10 min Price a night of each 5 min ✱ Stretch: Make one workload change its limit, and show it",
+      "href": "../slides/day2.html#lab-2-4"
+    },
+    {
+      "deck": "day2",
+      "id": "wrap-up",
+      "n": 39,
+      "session": 4,
+      "title": "Three things to keep",
+      "text": "Day 2 Three things to keep Parameters x bytes Then working memory and a runtime: estimate before you load. Peak, copies, maps What a process holds is a choice: keep the stored format. Name the limit with a number Busy cores first, then time per item, then what it waits for.",
+      "href": "../slides/day2.html#wrap-up"
+    },
+    {
+      "deck": "day2",
+      "id": "next",
+      "n": 40,
+      "session": 4,
+      "title": "Thirty minutes of guided study",
+      "text": "Before Day 3 Thirty minutes of guided study Finish any lab whose check does not say PASS Run uv run python -m liftlab.mockapi --profile flaky and read its first lines: the failures tomorrow's client must survive Read data/trace_3_2.txt once, without labelling it yet",
+      "href": "../slides/day2.html#next"
+    },
+    {
+      "deck": "day3",
+      "id": "title",
+      "n": 1,
+      "session": 0,
+      "title": "Networks and APIs",
+      "text": "SDAIA Academy · Computer Systems and Cloud Essentials for AI Work Networks and APIs Day 3: From name lookup to status code, then a client that survives failures and limits Data & AI Foundations Track4 teaching days + capstone day4 sessions · 4 labsFND-PRG-105",
+      "href": "../slides/day3.html#title"
+    },
+    {
+      "deck": "day3",
+      "id": "agenda",
+      "n": 2,
+      "session": 0,
+      "title": "Networks and APIs",
+      "text": "Today Networks and APIs Session 1 · Addresses, ports and name lookup How a name becomes an address and a port becomes a conversation Session 2 · Transport encryption, methods, status codes and headers What a certificate proves, and what each line of a request and a response says Session 3 · Timeouts and retries Deciding what to retry, how long to wait and when to stop Session 4 · Rate limits Honouring 429 and Retry-After, and pacing a client so it rarely sees them",
+      "href": "../slides/day3.html#agenda"
+    },
+    {
+      "deck": "day3",
+      "id": "review-day2",
+      "n": 3,
+      "session": 0,
+      "title": "Which machine does this model need?",
+      "text": "Review of Day 2 Which machine does this model need? A summarising model has 1.8 billion parameters, stored and kept at fp16. Using the course's allowances (weights x 1.2, plus 1 GiB), what is the smallest memory that holds it? About 3.4 GiB About 5.0 GiB About 9.0 GiB About 1.8 GB",
+      "href": "../slides/day3.html#review-day2"
+    },
+    {
+      "deck": "day3",
+      "id": "s1",
+      "n": 4,
+      "session": 1,
+      "title": "Addresses, ports and name lookup",
+      "text": "Session 1 Addresses, ports and name lookup Explain addresses, ports and sockets Describe what name lookup does and how it fails Time the phases of one request 01",
+      "href": "../slides/day3.html#s1"
+    },
+    {
+      "deck": "day3",
+      "id": "address-port",
+      "n": 5,
+      "session": 1,
+      "title": "An address finds the machine; a port finds the program on it",
+      "text": "Where a call goes An address finds the machine; a port finds the program on it Address : the machine, such as 203.0.113.24 (a documentation address) Port : a number from 0 to 65,535; a server program listens on one Socket : one end of a conversation, an address and a port In the case The parts team's price API listens on port 443 of its machine. In the labs, the mock listens on port 8765 of your own computer, address 127.0.0.1.",
+      "href": "../slides/day3.html#address-port"
+    },
+    {
+      "deck": "day3",
+      "id": "open-closed",
+      "n": 6,
+      "session": 1,
+      "title": "Open, refused or no answer: three different stories",
+      "text": "Knocking on a port Open, refused or no answer: three different stories Result What it means Look next at open a program accepted the connection what it answers refused the machine is there; nothing listens on that port the port number, whether the server runs no answer (timeout) nothing replied at all the address, a firewall, the machine Varies by system. Some systems retry a refused connection before reporting it, so \"refused\" can take seconds. Lab 3.1 shows what yours does.",
+      "href": "../slides/day3.html#open-closed"
+    },
+    {
+      "deck": "day3",
+      "id": "name-lookup",
+      "n": 7,
+      "session": 1,
+      "title": "Before connecting, the client turns a name into an address",
+      "text": "Name lookup Before connecting, the client turns a name into an address 1 · Name parts-api.lift.test → 2 · Lookup the system's resolver asks → 3 · Address or an error: no such name Answers are cached, so the second lookup is usually faster A name that does not exist will not exist a second later: report it, do not retry it many times",
+      "href": "../slides/day3.html#name-lookup"
+    },
+    {
+      "deck": "day3",
+      "id": "phases",
+      "n": 8,
+      "session": 1,
+      "title": "One call to a local alarm status service: 25.4 ms, almost all of it waiting",
+      "text": "The phases of one call One call to a local alarm status service: 25.4 ms, almost all of it waiting Phase Median, ms name lookup 1.4 connect 1.2 send, then wait for the first byte (the service works 20 ms) 22.5 read the rest 0.4 Twenty calls on the build laptop to a small service started for the slide, not the lab's mock; labs/_tools/slide_examples.py day3. Yours will differ.",
+      "href": "../slides/day3.html#phases"
+    },
+    {
+      "deck": "day3",
+      "id": "check-phases",
+      "n": 9,
+      "session": 1,
+      "title": "Where does the time go?",
+      "text": "Checkpoint Where does the time go? A building's access-log service, in the same data centre as the client, answers in 140 ms. The trace shows lookup 2 ms, connect 1 ms, first byte 135 ms, rest 2 ms. What would shorten the call most? Caching the name lookup Moving the client to a machine nearer the service's region Compressing the answer Faster work at the service, or fewer calls to it",
+      "href": "../slides/day3.html#check-phases"
+    },
+    {
+      "deck": "day3",
+      "id": "lab-3-1",
+      "n": 10,
+      "session": 1,
+      "title": "Time the phases of one call",
+      "text": "Lab 3.1 · 35 min Time the phases of one call Addition to the catalog's lab list. Find ports, look up names and time each phase of a call to the mock API, then price a thousand calls D3_1.html Estimate each phase of a call, AI off 5 min Find an open and a closed port 7 min Time the phases of twenty calls 13 min Look up three names, one that cannot resolve 5 min Price a thousand calls 5 min ✱ Stretch: Keep the connection open for all twenty calls and compare",
+      "href": "../slides/day3.html#lab-3-1"
+    },
+    {
+      "deck": "day3",
+      "id": "s2",
+      "n": 11,
+      "session": 2,
+      "title": "Transport encryption, methods, status codes and headers",
+      "text": "Session 2 Transport encryption, methods, status codes and headers Describe the handshake and what the certificate check proves Read a method, a status code and its class Use headers for authentication, content and waiting 02",
+      "href": "../slides/day3.html#s2"
+    },
+    {
+      "deck": "day3",
+      "id": "tls-three",
+      "n": 12,
+      "session": 2,
+      "title": "An encrypted connection gives three things: who, secret, unchanged",
+      "text": "Transport encryption An encrypted connection gives three things: who, secret, unchanged Authentication The server proves it is the name you asked for, with its certificate. Confidentiality Only the two ends can read what passes, the key included. Integrity Nothing can be changed on the way without being noticed. TLS 1.3, RFC 8446 (in course sources).",
+      "href": "../slides/day3.html#tls-three"
+    },
+    {
+      "deck": "day3",
+      "id": "handshake",
+      "n": 13,
+      "session": 2,
+      "title": "The handshake agrees keys and shows the certificate before any request",
+      "text": "The handshake The handshake agrees keys and shows the certificate before any request 1 · Hellos versions and ciphers offered and chosen → 2 · Certificate the server's, signed by an issuer → 3 · Finished both sides confirm the keys → 4 · Request only now A cost per connection. The handshake adds round trips. Reusing one connection for many calls pays it once.",
+      "href": "../slides/day3.html#handshake"
+    },
+    {
+      "deck": "day3",
+      "id": "certificate",
+      "n": 14,
+      "session": 2,
+      "title": "The client checks the name, the dates and the issuer, and stops if any fails",
+      "text": "The certificate check The client checks the name, the dates and the issuer, and stops if any fails The name in the certificate matches the host the client asked for Today is between its start and expiry dates It is signed by an issuer the client trusts Never switch the check off. \"Verify = false\" makes the error go away and removes the authentication: the key then goes to whoever answers.",
+      "href": "../slides/day3.html#certificate"
+    },
+    {
+      "deck": "day3",
+      "id": "request-anatomy",
+      "n": 15,
+      "session": 2,
+      "title": "A request is a method, a path and headers",
+      "text": "A request A request is a method, a path and headers POST /v1/alarms/B-0217/acknowledge HTTP/1.1 Host: alarms.lift.test Authorization: Bearer [hidden] Content-Type: application/json {\"by\": \"TC-07\"} GET reads; POST asks the server to act; PUT and DELETE set or remove Headers carry who you are, what you send and what you accept",
+      "href": "../slides/day3.html#request-anatomy"
+    },
+    {
+      "deck": "day3",
+      "id": "status-classes",
+      "n": 16,
+      "session": 2,
+      "title": "The first digit of the status says who should act",
+      "text": "Status codes The first digit of the status says who should act Class Meaning Examples 2xx success 200 OK, 201 Created 3xx look elsewhere, or reuse your copy 301 Moved, 304 Not Modified 4xx the client's request is the problem 401, 404, 429 5xx the server failed 500, 503 RFC 9110, section 15; 429 from RFC 6585 (in course sources).",
+      "href": "../slides/day3.html#status-classes"
+    },
+    {
+      "deck": "day3",
+      "id": "headers-wait",
+      "n": 17,
+      "session": 2,
+      "title": "Some headers tell the client how long to wait",
+      "text": "Headers that matter today Some headers tell the client how long to wait HTTP/1.1 503 Service Unavailable Retry-After: 30 Content-Type: application/json {\"error\": \"maintenance\", \"detail\": \"back at 02:15\"} Retry-After : seconds, or a date, before trying again Cache-Control: max-age : how long an answer may be reused",
+      "href": "../slides/day3.html#headers-wait"
+    },
+    {
+      "deck": "day3",
+      "id": "key-in-env",
+      "n": 18,
+      "session": 2,
+      "title": "The key lives in the environment, never in the code, the log or a trace",
+      "text": "The key The key lives in the environment, never in the code, the log or a trace Where it leaks Committed in code, printed in a log line, pasted into a trace or into a chat with an assistant. Where it lives A .env file outside git, or the tenancy's secret store; the program reads it at start. The company's rule. Only Public data goes into a generative AI tool. A key, a trace with a key, or Restricted notes never do.",
+      "href": "../slides/day3.html#key-in-env"
+    },
+    {
+      "deck": "day3",
+      "id": "check-trace",
+      "n": 19,
+      "session": 2,
+      "title": "What should the client do with this answer?",
+      "text": "Checkpoint What should the client do with this answer? A client asks the alarm service for a building's status and gets HTTP/1.1 401 Unauthorized. What should it do? Stop and report it: the key is missing, wrong or expired Retry three times with back-off Switch off certificate verification and send the call again Wait for the server to recover",
+      "href": "../slides/day3.html#check-trace"
+    },
+    {
+      "deck": "day3",
+      "id": "lab-3-2",
+      "n": 20,
+      "session": 2,
+      "title": "Annotate a captured trace",
+      "text": "Lab 3.2 · 30 min Annotate a captured trace Addition to the catalog's lab list. Label each part of a captured trace of one API call, check the labels and price the refused call D3_2.html Read the trace and mark where time goes, AI off 5 min Label the fourteen parts of the trace 15 min Answer five questions on the trace 5 min Price the refused call and its wait 5 min ✱ Stretch: Capture a trace of your own against the mock API and label it",
+      "href": "../slides/day3.html#lab-3-2"
+    },
+    {
+      "deck": "day3",
+      "id": "s3",
+      "n": 21,
+      "session": 3,
+      "title": "Timeouts and retries",
+      "text": "Session 3 Timeouts and retries Set connect and read timeouts Retry only what can succeed, with exponential back-off and jitter Keep the key in the environment and the log free of it 03",
+      "href": "../slides/day3.html#s3"
+    },
+    {
+      "deck": "day3",
+      "id": "timeouts",
+      "n": 22,
+      "session": 3,
+      "title": "Without a timeout, one stalled call holds the whole night",
+      "text": "Timeouts Without a timeout, one stalled call holds the whole night Many libraries wait for ever unless you give them a timeout A connect timeout bounds the wait for a connection; a read timeout bounds the wait for each answer Choose it from the service's normal times: a few times its slow answers, not a guess A timeout turns a stall into an error , and an error can be retried, logged and counted.",
+      "href": "../slides/day3.html#timeouts"
+    },
+    {
+      "deck": "day3",
+      "id": "what-to-retry",
+      "n": 23,
+      "session": 3,
+      "title": "Retry what a later attempt may fix, and nothing else",
+      "text": "What to retry Retry what a later attempt may fix, and nothing else Retry Timeouts, dropped connections, 5xx answers, and 429 after waiting. Do not retry 400, 401, 403, 404: the same request gets the same answer. Report them.",
+      "href": "../slides/day3.html#what-to-retry"
+    },
+    {
+      "deck": "day3",
+      "id": "idempotent",
+      "n": 24,
+      "session": 3,
+      "title": "Repeat a request blindly only if repeating it changes nothing",
+      "text": "Safe to repeat? Repeat a request blindly only if repeating it changes nothing GET, HEAD, PUT and DELETE are idempotent: two are the same as one POST is not: a lost answer to \"acknowledge this alarm\" may hide a success For a POST, retry only with an idempotency key the server honours, or check first Idempotent methods: RFC 9110, section 9.2.2 (in course sources).",
+      "href": "../slides/day3.html#idempotent"
+    },
+    {
+      "deck": "day3",
+      "id": "backoff",
+      "n": 25,
+      "session": 3,
+      "title": "Exponential back-off doubles the longest wait after each failure, up to a cap",
+      "text": "How long to wait Exponential back-off doubles the longest wait after each failure, up to a cap Attempt Wait up to, s 1 0.5 2 1 3 2 4 4 5 8 Base 0.5 s, cap 8 s: the bound doubles after each failure until it meets the cap. Full jitter : wait a random time between 0 and that bound. Stop after a fixed number of attempts and report.",
+      "href": "../slides/day3.html#backoff"
+    },
+    {
+      "deck": "day3",
+      "id": "herd",
+      "n": 26,
+      "session": 3,
+      "title": "500 clients retrying after the same second arrive together; jitter spreads them",
+      "text": "Why random 500 clients retrying after the same second arrive together; jitter spreads them 500 calls in the busiest 50 ms, fixed 1 s wait 35 calls in the busiest 50 ms, full jitter up to 1 s A simulation, seed 3; labs/_tools/slide_examples.py day3.",
+      "href": "../slides/day3.html#herd"
+    },
+    {
+      "deck": "day3",
+      "id": "retry-log",
+      "n": 27,
+      "session": 3,
+      "title": "Log each attempt: what was asked, what came back, how long, what next",
+      "text": "The log Log each attempt: what was asked, what came back, how long, what next {\"item\": \"B-0217\", \"attempt\": 2, \"outcome\": \"timeout\", \"ms\": 1001, \"wait_s\": 0.41} Enough to count retries and price them the next morning Never the headers, so never the key",
+      "href": "../slides/day3.html#retry-log"
+    },
+    {
+      "deck": "day3",
+      "id": "check-retry",
+      "n": 28,
+      "session": 3,
+      "title": "Which failures should the client retry?",
+      "text": "Checkpoint Which failures should the client retry? A nightly job reads 5,000 building statuses. Overnight it met: 12 timeouts, 30 answers of 503, 4 answers of 404 for demolished buildings, and 1 answer of 401 when a key expired during the night. Which should it retry? All 47 Only the 30 answers of 503 The 12 timeouts and the 30 answers of 503 The 503s and the 404s",
+      "href": "../slides/day3.html#check-retry"
+    },
+    {
+      "deck": "day3",
+      "id": "lab-3-3",
+      "n": 29,
+      "session": 3,
+      "title": "Survive a failing API",
+      "text": "Lab 3.3 · 35 min Survive a failing API A resilient client for a failing, rate-limited mock API (part 1 of 2: failures). Add a key from the environment, timeouts and retries with back-off, and log each retry D3_3.html Estimate failures and time, AI off 5 min Run the naive client and watch it fail 5 min Add the key and timeouts 8 min Add retries with back-off and the retry log 12 min Report and price the run 5 min ✱ Stretch: Add a circuit breaker that stops calling after five failures in a row",
+      "href": "../slides/day3.html#lab-3-3"
+    },
+    {
+      "deck": "day3",
+      "id": "s4",
+      "n": 30,
+      "session": 4,
+      "title": "Rate limits",
+      "text": "Session 4 Rate limits Read 429, Retry-After and rate-limit headers Pace requests with a token bucket Count the cost of wasted calls 04",
+      "href": "../slides/day3.html#s4"
+    },
+    {
+      "deck": "day3",
+      "id": "limit-429",
+      "n": 31,
+      "session": 4,
+      "title": "A 429 says \"too many requests\": wait as long as the server asks",
+      "text": "Rate limits A 429 says \"too many requests\": wait as long as the server asks HTTP/1.1 429 Too Many Requests Retry-After: 2 X-RateLimit-Limit: 10 X-RateLimit-Remaining: 0 Retry-After wins over the client's own back-off: the server knows its window The X-RateLimit headers are common but not standard: read the API's documentation",
+      "href": "../slides/day3.html#limit-429"
+    },
+    {
+      "deck": "day3",
+      "id": "token-bucket",
+      "n": 32,
+      "session": 4,
+      "title": "A token bucket lets a call leave only when a token is there",
+      "text": "Pacing A token bucket lets a call leave only when a token is there Refill tokens arrive at the rate → Hold at most the capacity → Spend one token per call, or wait One bucket is shared by every thread of the client, under a lock, so the rate holds for the whole program.",
+      "href": "../slides/day3.html#token-bucket"
+    },
+    {
+      "deck": "day3",
+      "id": "capacity",
+      "n": 33,
+      "session": 4,
+      "title": "At 3 a second, a capacity of 3 lets 5 calls through in the first second",
+      "text": "Capacity At 3 a second, a capacity of 3 lets 5 calls through in the first second Bucket First sends, s Calls in the first second rate 3, capacity 1 0, 0.33, 0.67, 1.0 3 rate 3, capacity 3 0, 0, 0, 0.33, 0.67 5 A simulation; labs/_tools/slide_examples.py day3.",
+      "href": "../slides/day3.html#capacity"
+    },
+    {
+      "deck": "day3",
+      "id": "threads-rate",
+      "n": 34,
+      "session": 4,
+      "title": "Under a rate limit, threads cover slow calls; they do not raise the rate",
+      "text": "More threads? Under a rate limit, threads cover slow calls; they do not raise the rate The shortest night is the calls divided by the rate, whatever the threads Enough threads to keep the bucket busy while some calls wait or time out More threads than that only queue at the bucket, or, without one, collect refusals Estimate first. 1,200 calls at 3 a second: at least 400 s. A deadline of 300 s cannot be met without a higher limit or fewer calls.",
+      "href": "../slides/day3.html#threads-rate"
+    },
+    {
+      "deck": "day3",
+      "id": "wasted-calls",
+      "n": 35,
+      "session": 4,
+      "title": "Count wasted calls: on the training sheet, refusals and retries are billed like answers",
+      "text": "The bill Count wasted calls: on the training sheet, refusals and retries are billed like answers Cost of the night = calls x the price per call, refused ones included The share of 429s in the log is the share of the API bill wasted Plus the machine's time spent waiting, by the second",
+      "href": "../slides/day3.html#wasted-calls"
+    },
+    {
+      "deck": "day3",
+      "id": "check-limit",
+      "n": 36,
+      "session": 4,
+      "title": "How does the client meet the limit?",
+      "text": "Checkpoint How does the client meet the limit? The access-log service allows 10 calls a second. A client with 16 threads gets 40% of its calls refused with 429 and Retry-After: 1. What should change first? 32 threads, to finish the retries sooner One shared token bucket a little under 10 a second, and wait as Retry-After asks A bucket of 10 a second in each thread Retry the 429s at once",
+      "href": "../slides/day3.html#check-limit"
+    },
+    {
+      "deck": "day3",
+      "id": "lab-3-4",
+      "n": 37,
+      "session": 4,
+      "title": "Finish within the limit",
+      "text": "Lab 3.4 · 35 min Finish within the limit A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). Honour Retry-After and pace the client to finish within the limit and the deadline D3_4.html Estimate the shortest possible run, AI off 5 min Burst the API and count the 429s 5 min Honour Retry-After 8 min Pace the client and finish within the deadline 12 min Price the run and its wasted calls 5 min ✱ Stretch: Share one pacer between two clients",
+      "href": "../slides/day3.html#lab-3-4"
+    },
+    {
+      "deck": "day3",
+      "id": "wrap-up",
+      "n": 38,
+      "session": 4,
+      "title": "Three things to keep",
+      "text": "Day 3 Three things to keep Phases Lookup, connect, handshake, wait, read: time them before blaming the network. Retry with judgement A timeout on every call; retry only what may succeed, with jitter. Inside the limit One shared bucket, Retry-After honoured, wasted calls priced.",
+      "href": "../slides/day3.html#wrap-up"
+    },
+    {
+      "deck": "day3",
+      "id": "next",
+      "n": 39,
+      "session": 4,
+      "title": "Thirty minutes of guided study",
+      "text": "Before Day 4 Thirty minutes of guided study Finish any lab whose check does not say PASS Run uv run liftcloud --help in the workspace and read the commands of the stand-in tenancy Read the capstone brief in capstone/BRIEF.md once",
+      "href": "../slides/day3.html#next"
+    },
+    {
+      "deck": "day4",
+      "id": "title",
+      "n": 1,
+      "session": 0,
+      "title": "Containers and the cloud",
+      "text": "SDAIA Academy · Computer Systems and Cloud Essentials for AI Work Containers and the cloud Day 4: An image, a region, a role and a bill: the batch job in a capped tenancy Data & AI Foundations Track4 teaching days + capstone day4 sessions · 4 labsFND-PRG-105",
+      "href": "../slides/day4.html#title"
+    },
+    {
+      "deck": "day4",
+      "id": "agenda",
+      "n": 2,
+      "session": 0,
+      "title": "Containers and the cloud",
+      "text": "Today Containers and the cloud Session 1 · Pushing an image to a registry and running it remotely An image is the job and its environment; a registry is where the machine fetches it Session 2 · Compute, object storage and managed services; regions and residency Where the job runs and where its data may live Session 3 · Identity, roles and least privilege A role that can do exactly what the job needs, and nothing it does not Session 4 · Cost basics, idle resources and teardown Pricing units, what idle things cost, budgets and the record that nothing is left",
+      "href": "../slides/day4.html#agenda"
+    },
+    {
+      "deck": "day4",
+      "id": "review-day3",
+      "n": 3,
+      "session": 0,
+      "title": "What should the client do next?",
+      "text": "Review of Day 3 What should the client do next? The client of the inspection-booking service gets HTTP/1.1 429 Too Many Requests with Retry-After: 4 on its third attempt. Its own back-off would wait 0.8 s. What should it do? Wait 0.8 s, as its own back-off says Wait 4 s, then retry Stop and report it as a client error Open a second connection and retry there at once",
+      "href": "../slides/day4.html#review-day3"
+    },
+    {
+      "deck": "day4",
+      "id": "s1",
+      "n": 4,
+      "session": 1,
+      "title": "Pushing an image to a registry and running it remotely",
+      "text": "Session 1 Pushing an image to a registry and running it remotely Complete a container file and keep secrets and data out of the image Tell a tag, which can move, from a digest, which cannot Push an image and run it on a remote machine under a role 01",
+      "href": "../slides/day4.html#s1"
+    },
+    {
+      "deck": "day4",
+      "id": "image-what",
+      "n": 5,
+      "session": 1,
+      "title": "An image is the job and everything it needs to run, frozen into layers",
+      "text": "What an image is An image is the job and everything it needs to run, frozen into layers Base an operating system and Python, from a version tag → Dependencies what the job imports → Code the job's own files A container is an image running: the same files on any machine with an engine The container file lists the steps; FND-PRG-102 wrote one, today we ship it",
+      "href": "../slides/day4.html#image-what"
+    },
+    {
+      "deck": "day4",
+      "id": "tag-digest",
+      "n": 6,
+      "session": 1,
+      "title": "A tag is a name that can move; a digest is a fingerprint of the bytes",
+      "text": "Tag and digest A tag is a name that can move; a digest is a fingerprint of the bytes Context of the quote job Digest, first 12 characters quote job, build 1 9a170f4d495c quote job, build 1 (one more space) c0cf7e780ed6 Push again under quotes:1 and the tag points to the new bytes The digest names exactly what ran: log it, and pin by it when it matters SHA-256 of two strings; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#tag-digest"
+    },
+    {
+      "deck": "day4",
+      "id": "ignore",
+      "n": 7,
+      "session": 1,
+      "title": "Everything in the build folder goes into the image unless an ignore file keeps it out",
+      "text": "What stays out Everything in the build folder goes into the image unless an ignore file keeps it out Never in an image Secrets (.env, keys), data of any class above public, caches, test copies. How A .containerignore (Docker reads .dockerignore) beside the container file, one pattern per line. A pushed image is a copy. Anyone who can pull it can read every file in it, and the registry keeps it until someone deletes it.",
+      "href": "../slides/day4.html#ignore"
+    },
+    {
+      "deck": "day4",
+      "id": "run-remote",
+      "n": 8,
+      "session": 1,
+      "title": "The machine pulls the image from the registry and runs it under a role",
+      "text": "Running it remotely The machine pulls the image from the registry and runs it under a role 1 · Build the container file into an image → 2 · Push to the tenancy's registry → 3 · Run a machine pulls it and starts it with its role → 4 · Log the digest, the exit code, the seconds Takeaway. The machine runs what was pushed, not what is in your folder now.",
+      "href": "../slides/day4.html#run-remote"
+    },
+    {
+      "deck": "day4",
+      "id": "registry-cost",
+      "n": 9,
+      "session": 1,
+      "title": "A registry bills by the GiB-month, for every image it keeps",
+      "text": "What an image costs A registry bills by the GiB-month, for every image it keeps Image A month in the registry, SAR 50 MiB 0.0195 500 MiB 0.1953 2 GiB 0.80 The course's training price sheet, 0.40 SAR per GiB-month; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#registry-cost"
+    },
+    {
+      "deck": "day4",
+      "id": "check-image",
+      "n": 10,
+      "session": 1,
+      "title": "What do you tell the auditor?",
+      "text": "Checkpoint What do you tell the auditor? The quote job ran last Tuesday from quotes:1. Since then the team pushed quotes:1 twice more. An auditor asks which code produced Tuesday's letters. What answers it? The image tagged quotes:1 in the registry today The job's folder on the developer's laptop The newest image built before Tuesday The digest written in Tuesday's run log",
+      "href": "../slides/day4.html#check-image"
+    },
+    {
+      "deck": "day4",
+      "id": "lab-4-1",
+      "n": 11,
+      "session": 1,
+      "title": "Package the job",
+      "text": "Lab 4.1 · 35 min Package the job A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record D4_1.html Estimate the image's size and its monthly cost, AI off 5 min Complete the container file and push the job as it is 8 min Write the ignore file, push again and watch the tag move 8 min Run the image on a machine; read the digest 7 min Tear down, record and price 7 min ✱ Stretch: Build the same container file with Podman or Docker and run tag_job.py --self-test inside it",
+      "href": "../slides/day4.html#lab-4-1"
+    },
+    {
+      "deck": "day4",
+      "id": "s2",
+      "n": 12,
+      "session": 2,
+      "title": "Compute, object storage and managed services; regions and residency",
+      "text": "Session 2 Compute, object storage and managed services; regions and residency Contrast a virtual machine, object storage and a managed service Treat classification and residency as inputs to placement Split the duties of provider and customer 02",
+      "href": "../slides/day4.html#s2"
+    },
+    {
+      "deck": "day4",
+      "id": "three-primitives",
+      "n": 13,
+      "session": 2,
+      "title": "Compute, storage and managed services differ in what you look after",
+      "text": "Cloud primitives Compute, storage and managed services differ in what you look after Primitive You get You still look after Virtual machine processors, memory, a disk, by the second the system, its updates, turning it off Object storage buckets of objects, by the GiB-month who may read, where it is, how long it stays Managed service a database, a queue, a model endpoint your data in it, access, the bill",
+      "href": "../slides/day4.html#three-primitives"
+    },
+    {
+      "deck": "day4",
+      "id": "object-storage",
+      "n": 14,
+      "session": 2,
+      "title": "A bucket holds objects by key; a prefix is only the start of a key",
+      "text": "Object storage A bucket holds objects by key; a prefix is only the start of a key quotes-a/open/Q-000102.json quotes-a/open/Q-000103.json quotes-a/letters/Q-000102.txt No folders: open/ is a prefix that roles and lists can target Billed by the bytes kept per month and by the number of requests",
+      "href": "../slides/day4.html#object-storage"
+    },
+    {
+      "deck": "day4",
+      "id": "regions",
+      "n": 15,
+      "session": 2,
+      "title": "A region is where the data physically sits, and the price differs by region",
+      "text": "Regions A region is where the data physically sits, and the price differs by region The inspection-photo archive, 40 GiB SAR a month in Region A (in the Kingdom) 3.60 a month in Region B (outside the Kingdom) 3.06 copying it out of its region once 14.00 The course's training price sheet; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#regions"
+    },
+    {
+      "deck": "day4",
+      "id": "classification",
+      "n": 16,
+      "session": 2,
+      "title": "The data's class decides where a job may run, before the price does",
+      "text": "Classification as an input The data's class decides where a job may run, before the price does The national Data Classification Policy has four levels: Top Secret, Secret, Restricted, Public Data that mixes levels takes the highest of them (its Principle 4) It is written for public entities In the case The company, a private contractor, adopted the four names by its own rule: notes with building access codes are restricted and stay in Region A. National Data Management Office: Data Classification Policy (in course sources). The company's rule is the course's own.",
+      "href": "../slides/day4.html#classification"
+    },
+    {
+      "deck": "day4",
+      "id": "residency",
+      "n": 17,
+      "session": 2,
+      "title": "Personal data outside the Kingdom is a question for the data protection officer first",
+      "text": "Residency Personal data outside the Kingdom is a question for the data protection officer first The Personal Data Protection Law and its Regulation on Personal Data Transfer Outside the Kingdom govern such transfers A pseudonym the company can link to a person, such as a technician code, may still be personal data Ask before the placement, not after the bill Both texts are in the course sources; read them there, not in a summary.",
+      "href": "../slides/day4.html#residency"
+    },
+    {
+      "deck": "day4",
+      "id": "shared-responsibility",
+      "n": 18,
+      "session": 2,
+      "title": "The provider secures the cloud; the customer secures what it puts in it",
+      "text": "Shared responsibility The provider secures the cloud; the customer secures what it puts in it The provider Buildings, hardware, the network between regions, the service software it runs. The company Its data and its class, who may reach it, its keys, the region it chose, what it leaves running.",
+      "href": "../slides/day4.html#shared-responsibility"
+    },
+    {
+      "deck": "day4",
+      "id": "check-place",
+      "n": 19,
+      "session": 2,
+      "title": "Where may this dataset go?",
+      "text": "Checkpoint Where may this dataset go? Under the lift company's rule, a file of 9,000 inspection results names one building per row; 300 rows also hold an access code. Region B is 15% cheaper. Where may it be stored? Region A, private bucket: it is restricted as a whole Region B for the 8,700 rows without a code Region B, since the saving is 15% Region A, in the public bucket that is shared with clients",
+      "href": "../slides/day4.html#check-place"
+    },
+    {
+      "deck": "day4",
+      "id": "lab-4-2",
+      "n": 20,
+      "session": 2,
+      "title": "Place the data",
+      "text": "Lab 4.2 · 35 min Place the data A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Place a synthetic restricted dataset in a permitted region, record why and tear down D4_2.html Classify three datasets and pick regions, AI off 5 min Read the placement rule and the starting plan 5 min Run the plan, read the refusals and fix it 10 min Record each placement and why 8 min Price the placements, tear down and record 7 min ✱ Stretch: Price a monthly copy of the public counts to Region B, transfer included",
+      "href": "../slides/day4.html#lab-4-2"
+    },
+    {
+      "deck": "day4",
+      "id": "s3",
+      "n": 21,
+      "session": 3,
+      "title": "Identity, roles and least privilege",
+      "text": "Session 3 Identity, roles and least privilege Read a policy: principal, action, resource, effect Write a minimal policy and test it in simulation Protect keys and split duties between people and roles 03",
+      "href": "../slides/day4.html#s3"
+    },
+    {
+      "deck": "day4",
+      "id": "principals",
+      "n": 22,
+      "session": 3,
+      "title": "Every call is made by a principal, and a role says what that principal may do",
+      "text": "Identity Every call is made by a principal, and a role says what that principal may do Principal a person or a machine → Role given to the principal → Policy statements of effect, action, resource A machine running the job takes the job's role: the job itself holds no key.",
+      "href": "../slides/day4.html#principals"
+    },
+    {
+      "deck": "day4",
+      "id": "policy-anatomy",
+      "n": 23,
+      "session": 3,
+      "title": "A statement allows or denies actions on resources",
+      "text": "A policy A statement allows or denies actions on resources {\"statements\": [ {\"effect\": \"allow\", \"actions\": [\"object:get\", \"object:list\"], \"resources\": [\"quotes-a/open/*\"]}, {\"effect\": \"allow\", \"actions\": [\"object:put\"], \"resources\": [\"quotes-a/letters/*\"]}, {\"effect\": \"deny\", \"actions\": [\"object:delete\"], \"resources\": [\"quotes-a/*\"]} ]}",
+      "href": "../slides/day4.html#policy-anatomy"
+    },
+    {
+      "deck": "day4",
+      "id": "evaluation",
+      "n": 24,
+      "session": 3,
+      "title": "Deny by default; an explicit deny beats any allow",
+      "text": "How it is decided Deny by default; an explicit deny beats any allow Action Resource Decision object:get quotes-a/open/Q-000102.json allow object:put quotes-a/open/Q-000102.json deny object:put quotes-a/letters/Q-000102.txt allow object:delete quotes-a/letters/Q-000102.txt deny object:get lift-notes-a/notes/part-000.jsonl deny The quote job's role evaluated by the stand-in's rule; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#evaluation"
+    },
+    {
+      "deck": "day4",
+      "id": "least-privilege",
+      "n": 25,
+      "session": 3,
+      "title": "Grant the narrowest action on the narrowest resource that lets the job finish",
+      "text": "Least privilege Grant the narrowest action on the narrowest resource that lets the job finish Too wide \"actions\": [\"*\"], \"resources\": [\"*\"]: one bug or one stolen role reaches every bucket and every action. Narrow One statement per need, on a prefix: what the job reads, what it writes, and nothing it never does. The usual path. A wide role \"to get it working\", never narrowed afterwards.",
+      "href": "../slides/day4.html#least-privilege"
+    },
+    {
+      "deck": "day4",
+      "id": "simulate",
+      "n": 26,
+      "session": 3,
+      "title": "Simulate a policy against what must be allowed and what must be denied",
+      "text": "Test before attaching Simulate a policy against what must be allowed and what must be denied Must allow: each need of the job, one test each Must deny: deleting input, other teams' buckets, changing roles Then run the job: a denial in the log names what is missing, or what the job should not do",
+      "href": "../slides/day4.html#simulate"
+    },
+    {
+      "deck": "day4",
+      "id": "keys-roles",
+      "n": 27,
+      "session": 3,
+      "title": "Machines get roles; people's keys live in a secret store and are rotated",
+      "text": "Keys Machines get roles; people's keys live in a secret store and are rotated No key in an image, a log or a chat A leaked key is rotated first, then the history cleaned (FND-PRG-102) The company's rule for assistants: only Public data goes into a generative AI tool",
+      "href": "../slides/day4.html#keys-roles"
+    },
+    {
+      "deck": "day4",
+      "id": "segregation",
+      "n": 28,
+      "session": 3,
+      "title": "The one who writes a role is not the one who approves the data, and the job changes neither",
+      "text": "Segregation of duties The one who writes a role is not the one who approves the data, and the job changes neither Role Does Never does Platform engineer writes roles, creates buckets, runs retention approves placements Data protection officer classifies, approves placements writes roles The job's role reads input, writes output deletes data, changes any role Finance analyst reads the meter, sets budgets creates resources",
+      "href": "../slides/day4.html#segregation"
+    },
+    {
+      "deck": "day4",
+      "id": "check-role",
+      "n": 29,
+      "session": 3,
+      "title": "The job was denied. What now?",
+      "text": "Checkpoint The job was denied. What now? The quote job, under the role on the policy slide, ends with \"denied: object:delete on quotes-a/open/Q-000102.json\" after writing every letter. What is the right next step? Add object:delete on quotes-a/* to the role Run the job with the wide first-draft role Remove the delete from the job; old quotes go by a retention rule run under another role Delete the deny statement so the allow applies",
+      "href": "../slides/day4.html#check-role"
+    },
+    {
+      "deck": "day4",
+      "id": "lab-4-3",
+      "n": 30,
+      "session": 3,
+      "title": "A role with only what the job needs",
+      "text": "Lab 4.3 · 30 min A role with only what the job needs A containerised cloud batch job with a least-privilege role, then teardown (part 3 of 4: role). Write the minimal policy, run the job under it and tear down with a record D4_3.html List the actions the job needs, AI off 4 min Simulate the wide policy against the tests 4 min Write the minimal policy and add the tests it must pass 10 min Run the job with the role and read the denial 7 min Tear down, record and price the runs 5 min ✱ Stretch: Add an explicit deny that would survive a later wide allow",
+      "href": "../slides/day4.html#lab-4-3"
+    },
+    {
+      "deck": "day4",
+      "id": "s4",
+      "n": 31,
+      "session": 4,
+      "title": "Cost basics, idle resources and teardown",
+      "text": "Session 4 Cost basics, idle resources and teardown Price compute, storage, transfer and tokens in their units Find and price idle resources Write a teardown record and a budget guard 04",
+      "href": "../slides/day4.html#s4"
+    },
+    {
+      "deck": "day4",
+      "id": "pricing-units",
+      "n": 32,
+      "session": 4,
+      "title": "Each resource is billed in its own unit",
+      "text": "Pricing units Each resource is billed in its own unit Resource Unit on the training price sheet Compute per hour, billed by the second, one-minute minimum Disks and object storage per GiB-month Requests per 1,000 puts or gets Transfer out of a region per GiB A hosted model per 1,000 tokens in, and per 1,000 out",
+      "href": "../slides/day4.html#pricing-units"
+    },
+    {
+      "deck": "day4",
+      "id": "minimum",
+      "n": 33,
+      "session": 4,
+      "title": "Under the minimum, a faster job costs the same",
+      "text": "Small jobs Under the minimum, a faster job costs the same An s2 run of SAR 90 s 0.0050 20 s 0.0033 The course's training price sheet, 0.20 SAR an hour and a 60 s minimum; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#minimum"
+    },
+    {
+      "deck": "day4",
+      "id": "idle",
+      "n": 34,
+      "session": 4,
+      "title": "What is left running costs more than what runs",
+      "text": "Idle resources What is left running costs more than what runs An accelerator machine forgotten A g1 left from a Thursday evening run to Sunday morning, 60 hours: 240.00 SAR. A month: 2,920.00 SAR. The usual leftovers Stopped jobs with machines still on, unattached disks, old images, buckets of exports nobody owns. The course's training price sheet, g1 at 4.00 SAR an hour; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#idle"
+    },
+    {
+      "deck": "day4",
+      "id": "budgets",
+      "n": 35,
+      "session": 4,
+      "title": "An alert tells you, a cap stops the tenancy, a guard stops a run before it starts",
+      "text": "Budgets An alert tells you, a cap stops the tenancy, a guard stops a run before it starts Alert A message at a share of the budget; nothing stops. Cap The tenancy refuses new resources past it. Guard Your job checks spent plus its estimate first. Spent stays spent. Deleting a resource stops its cost; it does not refund what it already cost.",
+      "href": "../slides/day4.html#budgets"
+    },
+    {
+      "deck": "day4",
+      "id": "teardown",
+      "n": 36,
+      "session": 4,
+      "title": "A teardown record shows what was deleted, what it cost and that nothing remains",
+      "text": "Teardown A teardown record shows what was deleted, what it cost and that nothing remains {\"deleted\": [{\"name\": \"quote-vm\", \"kind\": \"vm\", \"hours\": 0.031, \"cost_sar\": 0.0062}, ...], \"remaining\": [], \"total_cost_sar\": 0.0071} Then look again: an empty inventory is the proof, not the command The course's pass rule asks for one for every cloud lab",
+      "href": "../slides/day4.html#teardown"
+    },
+    {
+      "deck": "day4",
+      "id": "tokens",
+      "n": 37,
+      "session": 4,
+      "title": "A hosted model bills tokens; a model you run bills machine time",
+      "text": "Towards the capstone A hosted model bills tokens; a model you run bills machine time 3,000 quotes summarised by a hosted model, 250 tokens in and 20 out each: 1.86 SAR on the training price sheet. The course's training price sheet; labs/_tools/slide_examples.py day4.",
+      "href": "../slides/day4.html#tokens"
+    },
+    {
+      "deck": "day4",
+      "id": "check-cost",
+      "n": 38,
+      "session": 4,
+      "title": "Where does the money go?",
+      "text": "Checkpoint Where does the money go? The quote job runs 40 s a night on an s2 (one-minute minimum, 0.20 SAR an hour). Beside it, an s4 in Region A (0.40 SAR an hour) has been idle for a month. Which is the larger monthly cost? The quote job, because it runs every night The idle s4, by more than two thousand times Neither: an idle machine is not billed They are about the same once the minimum is counted",
+      "href": "../slides/day4.html#check-cost"
+    },
+    {
+      "deck": "day4",
+      "id": "lab-4-4",
+      "n": 39,
+      "session": 4,
+      "title": "Run, price and tear down",
+      "text": "Lab 4.4 · 35 min Run, price and tear down A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing D4_4.html Estimate the night's cost and the leftovers' monthly cost, AI off 5 min Find and price the idle leftovers 8 min Run the night end to end under the budget guard 10 min Tear down everything and record 7 min Price the night from the meter and open your capstone sizing note 5 min ✱ Stretch: Set the guard from the tenancy's cap and show it stopping a run",
+      "href": "../slides/day4.html#lab-4-4"
+    },
+    {
+      "deck": "day4",
+      "id": "wrap-up",
+      "n": 40,
+      "session": 4,
+      "title": "Three things to keep",
+      "text": "Day 4 Three things to keep By digest An image holds only what the job needs; the run log names the digest that ran. Class first The data's class decides the region and the bucket; the role allows only what the job does. Nothing left Price what runs, find what idles, and end with an empty inventory and a record.",
+      "href": "../slides/day4.html#wrap-up"
+    },
+    {
+      "deck": "day4",
+      "id": "next",
+      "n": 41,
+      "session": 4,
+      "title": "Two hours of guided preparation",
+      "text": "Before the capstone day Two hours of guided preparation Finish any Day 4 lab whose check does not say PASS, with its teardown record Read capstone/BRIEF.md; measure a sample with run_batch.py --limit 50 and draft sizing_note.md Commit the sizing note before any full run: the timestamps are inspected",
+      "href": "../slides/day4.html#next"
+    },
+    {
+      "deck": "capstone",
+      "id": "title",
+      "n": 1,
+      "session": 0,
+      "title": "Capstone: size, price and run a batch inference job",
+      "text": "SDAIA Academy · Computer Systems and Cloud Essentials for AI Work Capstone: size, price and run a batch inference job Capstone: Ten-minute defences: six minutes of talk, four of questions, including a re-estimate for a model size the assessor chooses Data & AI Foundations Track4 teaching days + capstone day6 min talk and demo · 4 min Q&AFND-PRG-105",
+      "href": "../slides/capstone.html#title"
+    },
+    {
+      "deck": "capstone",
+      "id": "agenda",
+      "n": 2,
+      "session": 0,
+      "title": "How the day runs",
+      "text": "Capstone day How the day runs The estimation check and the brief on paper and AI-off, then the opening: the budget, the rules, the rubric Size, run and compare the run against your sizing note, peer review of the notes, the room's cost comparison Defences, review and closing teardown verified, ten-minute defences in two panels, the trainer's review, the follow-up task",
+      "href": "../slides/capstone.html#agenda"
+    },
+    {
+      "deck": "capstone",
+      "id": "estimation-check",
+      "n": 3,
+      "session": 0,
+      "title": "The estimation check · 30 minutes",
+      "text": "Supervised, AI off The estimation check · 30 minutes Memory, time and cost, estimated on paper. A calculator is allowed; notes, assistants and the workspace are not.",
+      "href": "../slides/capstone.html#estimation-check"
+    },
+    {
+      "deck": "capstone",
+      "id": "brief",
+      "n": 4,
+      "session": 0,
+      "title": "Size, price and run a batch inference job, then defend it",
+      "text": "The brief Size, price and run a batch inference job, then defend it A small open-weight model over 1,200 unseen synthetic notes A budget of 5.00 SAR on the training price sheet, rehearsals included The sizing note committed before the full run Quality of the tags is not assessed; time, memory and cost are AI policy AI-full for capstone scripts, defended live. The re-estimate in the defence is AI-off. Only synthetic data goes into an assistant.",
+      "href": "../slides/capstone.html#brief"
+    },
+    {
+      "deck": "capstone",
+      "id": "rubric",
+      "n": 5,
+      "session": 0,
+      "title": "The rubric",
+      "text": "How the sizing note and cost comparison are scored (30% of the course) The rubric Sizing note written before the run 25% Run logs: timestamped, complete, matching the plan 20% Measured cost set against the estimate 20% The gap explained, each cause with its number 20% Placement and teardown 15% A gap is not a failure. An estimate that missed by a factor of three, with the cause found and measured, scores better than one that matched by luck.",
+      "href": "../slides/capstone.html#rubric"
+    },
+    {
+      "deck": "capstone",
+      "id": "authenticity",
+      "n": 6,
+      "session": 0,
+      "title": "The logs and the defence show the work is yours",
+      "text": "Authenticity The logs and the defence show the work is yours Timestamped run logs are inspected; in the defence the participant re-estimates memory and cost for a model size the assessor chooses. A sizing note committed after the run, or a log that does not match the summary, is a finding The re-estimate is aloud, without an assistant: parameters, number format, memory, time, cost",
+      "href": "../slides/capstone.html#authenticity"
+    },
+    {
+      "deck": "capstone",
+      "id": "format",
+      "n": 7,
+      "session": 0,
+      "title": "10 minutes for each defence: six of talk, four of questions",
+      "text": "Format 10 minutes for each defence: six of talk, four of questions 1 · The plan The sizing note: memory, time, cost, machine and region, and why. 2 · The run The logs and the measured cost against the estimate. Show the numbers, not the code. 3 · The gap Each difference and its cause, then placement and teardown. Then four minutes of questions, including the assessor's model size for a re-estimate aloud. During peer review earlier, everyone wrote one strength, one question and one suggestion on two sizing notes.",
+      "href": "../slides/capstone.html#format"
+    },
+    {
+      "deck": "capstone",
+      "id": "running-order",
+      "n": 8,
+      "session": 0,
+      "title": "Who defends when",
+      "text": "Running order Who defends when # Participant Model and machine 1 2 3 4 5 6 7 8",
+      "href": "../slides/capstone.html#running-order"
+    },
+    {
+      "deck": "capstone",
+      "id": "final-prep",
+      "n": 9,
+      "session": 0,
+      "title": "Teardown verified · 25 minutes",
+      "text": "Before the first defence Teardown verified · 25 minutes Tear everything down, show an empty inventory and commit the record. Then rehearse your six minutes once.",
+      "href": "../slides/capstone.html#final-prep"
+    },
+    {
+      "deck": "capstone",
+      "id": "now-presenting",
+      "n": 10,
+      "session": 0,
+      "title": "Talk",
+      "text": "Now defending Talk Questions and the re-estimate",
+      "href": "../slides/capstone.html#now-presenting"
+    },
+    {
+      "deck": "capstone",
+      "id": "review",
+      "n": 11,
+      "session": 0,
+      "title": "What the defences showed",
+      "text": "Trainer review What the defences showed Strongest patterns What several sizing notes got right. Common gaps What most estimates missed, and why. One surprise Something nobody expected.",
+      "href": "../slides/capstone.html#review"
+    },
+    {
+      "deck": "capstone",
+      "id": "follow-up",
+      "n": 12,
+      "session": 0,
+      "title": "Repeat the run with one change and report its effect on time and cost",
+      "text": "The tracked follow-up task Repeat the run with one change and report its effect on time and cost One change: the number format, the machine size, the concurrency, the tokens or the model Predict first, then measure, in follow_up.md Same budget rules, same teardown record",
+      "href": "../slides/capstone.html#follow-up"
+    },
+    {
+      "deck": "capstone",
+      "id": "what-next",
+      "n": 13,
+      "session": 0,
+      "title": "Keep going",
+      "text": "After the course Keep going Your repository stays yours: keep the logs and the record with it Next Academy courses: DEV-OPS-201 Deploying AI Services: Containers, Serving and Monitoring; DEV-INF-201 Machine Learning Systems on One Machine; DEV-INF-302 AI Infrastructure and Capacity Planning",
+      "href": "../slides/capstone.html#what-next"
+    },
+    {
+      "deck": "capstone",
+      "id": "thanks",
+      "n": 14,
+      "session": 0,
+      "title": "Thank you",
+      "text": "SDAIA Academy Thank you Computer Systems and Cloud Essentials for AI Work",
+      "href": "../slides/capstone.html#thanks"
+    }
+  ]
+}

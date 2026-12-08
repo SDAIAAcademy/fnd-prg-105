@@ -1,0 +1,2 @@
+uv run python workloads.py
+uv run python cost.py

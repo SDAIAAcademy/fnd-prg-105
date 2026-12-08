@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4.1 · Package the job · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D4_1.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day4.html#lab-4-1">Back to the slides</a></nav></div>
+<span class="tag">Lab 4.1</span>
+<h1>Package the job</h1>
+<p>A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record</p>
+<div class="meta"><span>35 minutes</span><span>Day 4</span><span>Session 1: Pushing an image to a registry and running it remotely</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="4.1">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Complete the job's container file, push the job as a colleague left it and see what went in, keep secrets and data out with an ignore file, run the image on a machine of the tenancy, then tear everything down with a record and price the image and the run.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>4.1</code>: <code>prepare.py</code>, <code>job/</code> (the job, its <code>Containerfile</code>), <code>role_policy.json</code>, <code>estimate.md</code>, <code>cost.py</code> and <code>findings.md</code></li>
+    <li>The stand-in tenancy, <code>uv run liftcloud</code>, or the training tenancy with your trainer's sheet: the steps are the same</li>
+    <li>No container engine is needed. With Podman or Docker installed, the stretch builds a real image from the same file</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain a line of the container file or an error, not write the ignore file</li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate the image's size and its monthly cost, AI off <span class="min">5 min</span></h3>
+    <p>Set up the lab, then look at what is in <code>job/</code> and fill <code>estimate.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 4.1
+uv run python prepare.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Complete the container file and push the job as it is <span class="min">8 min</span></h3>
+    <p>The two TODO lines of <code>job/Containerfile</code>: an ordinary user, and the command in exec form. Then push the folder as it is and look inside the image.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud image push tagger:1 --context job
+uv run liftcloud image inspect tagger:1</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Write the ignore file, push again and watch the tag move <span class="min">8 min</span></h3>
+    <p>Write <code>job/.containerignore</code> so that only what the job needs goes in. Push the same tag again, inspect it, and read the inventory: where is the first image now?</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud image push tagger:1 --context job
+uv run liftcloud image inspect tagger:1
+uv run liftcloud inventory</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Run the image on a machine; read the digest <span class="min">7 min</span></h3>
+    <p>Create a small machine in Region A with the job's role and run the image on it. The machine runs what was pushed, not your folder. Find the digest in <code>run_log.jsonl</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud vm create tagger-vm --size s2 --region A --role tagger-role
+uv run liftcloud vm run tagger-vm --image tagger:1 --log run_log.jsonl -- python tag_job.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Tear down, record and price <span class="min">7 min</span></h3>
+    <p>Delete everything and keep the record. Write <code>month_in_registry</code> and <code>run_cost</code> in <code>cost.py</code>, run it and write <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py
+cd ..
+uv run lab.py check 4.1</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Build the same container file with Podman or Docker and run <code>tag_job.py --self-test</code> inside it (<code>podman build -t tagger:1 job</code>, then <code>podman run --rm tagger:1 python tag_job.py --self-test</code>; Docker needs <code>-f job/Containerfile</code> and a copy of the ignore file named <code>.dockerignore</code>). Compare the engine's image size with the stand-in's: what do the base layers add?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>Which two files of the first push must never be in an image, and what could someone who pulls it do with each?</li>
+    <li>After the second push, what does <code>tagger:1</code> point to, and what does the digest in the run log prove?</li>
+    <li>Why did the meter for the lab cost more than the run itself?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (the build laptop, full mode): the first push is 13.66 MiB in eight files, nearly all of it <code>data/notes_copy.jsonl</code>, plus <code>.env</code>. After the ignore file: 0.05 MiB in seven files, the tag moves, and the first image stays, untagged, at 0.0053 SAR a month until deleted. The run tags 60,000 notes in about 6 s and is billed the one-minute minimum on an s2, 0.0033 SAR; the meter for the lab is 0.0036 SAR. The stand-in's image holds the build context only: a real image adds its base layers, which the stretch shows.</p>
+    <p>The check reads the container file (a version tag, a USER that is not root, CMD in exec form), the run log (the machine ran a pushed image with no <code>.env</code> and no data in it), the teardown record (nothing remaining) and recomputes the costs. Common faults: a shell-form CMD, an ignore line <code>data</code> written as <code>/data</code>, forgetting that the old image still holds the key. On the training tenancy, use its registry and the sheet's names; the record is the tenancy's own list of deletions. Reference: <code>labs/solutions/4.1/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D3_4.html" rel="prev">← Previous lab</a><a href="D4_2.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"4.1","title":"Package the job","summary":"A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Build the job's image, push it, run it on a machine and tear down with a record","minutes":35,"day":4,"unit":"Day 4","session":1,"deck":"../slides/day4.html#lab-4-1","prev":"D3_4.html","next":"D4_2.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

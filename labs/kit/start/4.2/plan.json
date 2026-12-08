@@ -1,0 +1,12 @@
+{
+  "_note": "The platform engineer's first plan: the cheapest region for everything, and one public bucket to share results with client buildings. Change it until it meets RULE.md; then run place.py again.",
+  "buckets": {
+    "lift-notes-b": {"region": "B", "public": false},
+    "lift-share-b": {"region": "B", "public": true}
+  },
+  "datasets": {
+    "restricted_extract.jsonl": {"bucket": "lift-notes-b", "class": "restricted"},
+    "tagged_sample.jsonl": {"bucket": "lift-share-b", "class": "public"},
+    "counts_by_category.json": {"bucket": "lift-share-b", "class": "public"}
+  }
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4.4 · Run, price and tear down · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D4_4.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day4.html#lab-4-4">Back to the slides</a></nav></div>
+<span class="tag">Lab 4.4</span>
+<h1>Run, price and tear down</h1>
+<p>A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing</p>
+<div class="meta"><span>35 minutes</span><span>Day 4</span><span>Session 4: Cost basics, idle resources and teardown</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="4.4">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find and price what an earlier project left running, run the night end to end under a budget guard, tear down everything with a record, price the night from the meter and open your capstone sizing note.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>4.4</code>: <code>prepare.py</code>, <code>job/</code>, <code>role_policy.json</code>, <code>leftovers.json</code>, <code>guard.py</code>, <code>run_night.py</code>, <code>estimate.md</code> and <code>cost.py</code></li>
+    <li>The stand-in tenancy, or the training tenancy with your trainer's sheet; the capstone folder of the workspace</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain an inventory line or an error, not write the guard</li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate the night's cost and the leftovers' monthly cost, AI off <span class="min">5 min</span></h3>
+    <p>Set up the lab and fill <code>estimate.md</code> before you look at the inventory.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 4.4
+uv run python prepare.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Find and price the idle leftovers <span class="min">8 min</span></h3>
+    <p>Read the inventory and the meter. In <code>leftovers.json</code>, one entry per resource the earlier project left: why it is idle or a risk, what it costs a month if left, and your decision with the role that takes it.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud inventory
+uv run liftcloud meter</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Run the night end to end under the budget guard <span class="min">10 min</span></h3>
+    <p>Write <code>allowed</code> in <code>guard.py</code>: a run starts only if what is spent plus its estimate stays within 80% of the cap. Then run the night: it times a sample, asks the guard, creates the machine, runs the image and deletes the machine.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python run_night.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Tear down everything and record <span class="min">7 min</span></h3>
+    <p>Delete what is left, the earlier project's resources included, once your decisions in <code>leftovers.json</code> say so, and keep the record.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud teardown --all --record teardown.json
+uv run liftcloud inventory</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Price the night from the meter and open your capstone sizing note <span class="min">5 min</span></h3>
+    <p>Write <code>leftovers_month</code> in <code>cost.py</code> and run it. Then open <code>capstone/sizing_note.md</code> and write its first heading from what you measured this week.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 4.4</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Show the guard stopping a run: <code>uv run python run_night.py --cap 3.2</code> before the teardown. What is the smallest cap at which tonight's run would still start?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>What did the night cost against the leftovers' monthly cost, and what does the ratio say about where money goes?</li>
+    <li>Why does the guard count money already spent on resources that are now deleted?</li>
+    <li>Which leftover was a risk rather than a cost, and who should act on it?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (full mode): the meter starts at 3.05 SAR of a cap of 5.00 (61%): an idle s4 in Region B, 2.72 SAR so far and 248.20 SAR a month if left; an unattached 200 GiB disk, 30.00 SAR a month; a public-read bucket holding a tagged export, almost free and the real risk. The night is estimated at about 10 s and runs in under 7 s, both billed the one-minute minimum on an s2, 0.0033 SAR: about one eighty-thousandth of what the leftovers cost in a month. With <code>--cap 3.2</code> the guard refuses (3.05 spent is past 80% of 3.20).</p>
+    <p>The check recomputes the leftovers' monthly costs from the price sheet, tests the guard on four cases, needs the night to have run and nothing left in the teardown record. Deleting another project's machine is a decision for its owner and the operations lead: accept "confirm, then delete" with named roles. The capstone sizing note is not checked here and has no reference in this repository. Reference: <code>labs/solutions/4.4/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D4_3.html" rel="prev">← Previous lab</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"4.4","title":"Run, price and tear down","summary":"A containerised cloud batch job with a least-privilege role, then teardown (part 4 of 4: run and teardown). Find idle leftovers, run under a budget guard, tear down and start the capstone sizing","minutes":35,"day":4,"unit":"Day 4","session":4,"deck":"../slides/day4.html#lab-4-4","prev":"D4_3.html","next":null,"alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# The tagging job's image. The stand-in tenancy packs this folder as it is; a container engine
+# builds this file into a real image:
+#   podman build -t tagger:1 .
+#   docker build -f Containerfile -t tagger:1 .   (Docker reads .dockerignore: copy .containerignore to it)
+#   podman run --rm tagger:1 python tag_job.py --self-test
+# The job needs nothing beyond the Python standard library and the liftlab package copied here.
+FROM python:3.12-slim
+WORKDIR /app
+COPY . /app
+# TODO: run as an ordinary user, not as root (one line)
+# TODO: the command, in exec form: a JSON list, not a shell string (one line)

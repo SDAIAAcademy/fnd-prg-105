@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3.2 · Annotate a captured trace · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D3_2.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day3.html#lab-3-2">Back to the slides</a></nav></div>
+<span class="tag">Lab 3.2</span>
+<h1>Annotate a captured trace</h1>
+<p>Addition to the catalog's lab list. Label each part of a captured trace of one API call, check the labels and price the refused call</p>
+<div class="meta"><span>30 minutes</span><span>Day 3</span><span>Session 2: Transport encryption, methods, status codes and headers</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="3.2">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>An addition to the catalog's lab list: read a captured trace of one call to the parts API, from the name lookup through the encrypted handshake and the certificate check to a refused request and its successful retry, label each part, answer five questions on what it shows, and price the refused calls of a month.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>3.2</code>: <code>annotations.json</code>, <code>answers.md</code>, <code>cost.py</code> and <code>estimate.md</code>; the trace in <code>data/trace_3_2.txt</code></li>
+    <li>The trace is synthetic: a documentation address, a host name that exists nowhere and a hidden key</li>
+    <li>AI policy: <b>off</b> for the estimate and the labels; a tutor may explain a header or a status code you name, not label the trace</li>
+  </ul>
+
+  <div class="step">
+    <h3>Read the trace and mark where time goes, AI off <span class="min">5 min</span></h3>
+    <p>Read <code>data/trace_3_2.txt</code> once, top to bottom, and fill <code>estimate.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Label the fourteen parts of the trace <span class="min">15 min</span></h3>
+    <p>In <code>annotations.json</code>, give each group of line numbers one label from <code>_labels</code> and a note of a few words. Start from the ends you are sure of (the status lines, the body) and work inwards.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run lab.py check 3.2</code></pre>
+    <p>The check says how many labels agree with the reference, not which. Twelve of fourteen passes.</p>
+  </div>
+
+  <div class="step">
+    <h3>Answer five questions on the trace <span class="min">5 min</span></h3>
+    <p>Write your answers in <code>answers.md</code>, a few sentences each, citing line numbers.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price the refused call and its wait <span class="min">5 min</span></h3>
+    <p>Write <code>refused_call_cost</code> in <code>cost.py</code>: 400 refusals a night for 30 nights, each billed as a call and each holding an s1 for the wait of line 33.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 3.2
+uv run python cost.py
+cd ..
+uv run lab.py check 3.2</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Capture a trace of your own: run the mock and call it with a verbose command-line client (<code>curl -v</code> with the header from <code>.env</code>). Label it the same way. Which labels have no lines, and why?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>Which lines would be missing from a trace of a second call on the same connection?</li>
+    <li>What would stop the call at line 19, and why must the client not carry on?</li>
+    <li>Which status classes appear, and which of them is worth a retry?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>The reference labels are in <code>labs/solutions/3.2/annotations.json</code>; the check holds only salted hashes of them and prints a count. Commonly confused: line 12 (the agreed protocol and cipher, still the handshake) and lines 13 to 19 (the certificate check); line 33 is the client waiting, not the server. Cost: 12,000 refusals a month, 0.60 SAR for the API and 0.67 SAR of s1 time.</p>
+    <p>For question 5, accept an idempotency key the server honours, or a check that the order exists before a retry; do not accept "retry the same way". Question 2: the answer is that verification fails and no request is sent; never accept turning verification off. Reference: <code>labs/solutions/3.2/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D3_1.html" rel="prev">← Previous lab</a><a href="D3_3.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"3.2","title":"Annotate a captured trace","summary":"Addition to the catalog's lab list. Label each part of a captured trace of one API call, check the labels and price the refused call","minutes":30,"day":3,"unit":"Day 3","session":2,"deck":"../slides/day3.html#lab-3-2","prev":"D3_1.html","next":"D3_3.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

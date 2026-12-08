@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 1.1 · Profile the tagging job · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D1_1.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day1.html#lab-1-1">Back to the slides</a></nav></div>
+<span class="tag">Lab 1.1</span>
+<h1>Profile the tagging job</h1>
+<p>Profile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs</p>
+<div class="meta"><span>35 minutes</span><span>Day 1</span><span>Session 1: Cores, threads and accelerators</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="1.1">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>Know what the lift maintenance company's nightly tagging job asks of this machine before you change it: estimate it, measure it under a resource monitor, find in a profile the work it repeats for every note, do it once without changing a single answer, and say what the change saves per month.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The lab workspace (built once in the pre-work with <code>uv run labs/kit/setup.py</code>) and its folder <code>1.1</code>: <code>tagger.py</code> (the job as the operations team runs it tonight), <code>run_job.py</code>, <code>profile_job.py</code>, <code>cost.py</code> and <code>estimate.md</code></li>
+    <li>The synthetic notes in <code>data/notes.jsonl</code>: 60,000 technicians' visit notes</li>
+    <li>AI policy: <b>off</b> for the estimate; an AI tutor may explain the profile's columns and any error message, but not write <code>monthly_cost</code></li>
+  </ul>
+
+  <div class="step">
+    <h3>Estimate time, memory and the limit, AI off <span class="min">5 min</span></h3>
+    <p>Read <code>tagger.py</code> and what this machine has, then fill every <code>?</code> in <code>estimate.md</code>. A guess with a reason is the point: you will compare it with the measurement in three minutes.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run lab.py machine
+cd 1.1</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Run the job under the monitor <span class="min">8 min</span></h3>
+    <p>The monitor samples this process ten times a second: processor seconds, resident memory, bytes read and written. Busy cores is processor seconds divided by wall seconds.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python run_job.py --label before</code></pre>
+    <p>Which of the four resources is busy, and which is idle? Write it next to your estimate.</p>
+  </div>
+
+  <div class="step">
+    <h3>Profile it and find the work repeated per note <span class="min">10 min</span></h3>
+    <p>A profiler counts calls and the time spent in each function. Read the <code>ncalls</code> column against the number of notes profiled.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python profile_job.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Do that work once and run again with the same answers <span class="min">7 min</span></h3>
+    <p>Change <code>tagger.py</code> so that the work that is the same for every note is done once, before the notes. The run records a digest of the categories: it must not change.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python run_job.py --label after</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Price both runs per month <span class="min">5 min</span></h3>
+    <p>Every night the job tags the whole archive again, 2.4 million notes. Write <code>monthly_cost</code> in <code>cost.py</code>: scale your measured time to a night, price the night on an s2 machine with <code>vm_cost</code>, and multiply by 30.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 1.1</code></pre>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Open a second terminal and watch the same run with <code>htop</code> (macOS, Linux) or the task manager's processes tab, or sample it with <code>py-spy top -- python run_job.py --label watch</code> if you have py-spy. What do they show that the monitor's row does not?</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>How many busy cores did the job use, on a machine with how many?</li>
+    <li>Which function was called far more often than there were notes, and why?</li>
+    <li>By what factor did the fix change the monthly cost, and why is it the same factor as the time?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference run (full size, the build laptop while other jobs were running, so slower than a quiet machine; every machine differs): before 28.7 s for 60,000 notes, after 11.1 s, about 0.98 busy cores, peak memory about 110 MiB, nothing read from disk (the notes were in the page cache) and 7 MiB written. The profile of 20,000 notes shows <code>trigrams</code> with 740,000 calls, 37 per note: one for the note and 36 for the reference phrases, which <code>score</code> rebuilds for every note although they never change. The fix uses the <code>PROFILES</code> built once at import. Processor seconds fell from 28.0 to 10.9. Monthly cost on s2 for 2.4 million notes a night: 1.91 SAR before, 0.74 SAR after; the cost falls by the time ratio because the bill is time times rate.</p>
+    <p>Traps: profiling numbers are inflated by the profiler (read shares, not seconds); a participant who changes the category threshold also changes the digest, and the check refuses it. The check compares processor seconds, which move less than wall seconds when other programs compete. On macOS the read and write columns are empty: the operating system gives no per-process counters there. Reference: <code>labs/solutions/1.1/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><span></span><a href="D1_2.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"1.1","title":"Profile the tagging job","summary":"Profile a batch job, then compare threads and processes (part 1 of 4: profile). Measure the nightly job, find the work it repeats for every note, fix it and price both runs","minutes":35,"day":1,"unit":"Day 1","session":1,"deck":"../slides/day1.html#lab-1-1","prev":null,"next":"D1_2.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>

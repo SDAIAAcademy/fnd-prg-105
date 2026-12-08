@@ -1,0 +1,4 @@
+{
+  "_how": "After 'uv run liftcloud inventory': one entry per resource an earlier project left behind. Write why it is idle or a risk, what it costs a month if nobody deletes it (from the inventory), and your decision with the role that should take it.",
+  "example-name": {"why": "?", "per_month_if_left_sar": 0, "decision": "?"}
+}

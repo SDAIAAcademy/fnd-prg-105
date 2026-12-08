@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-ax="lab" data-track="foundations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2.4 · Name the limit of four workloads · Computer Systems and Cloud Essentials for AI Work</title>
+<meta name="generator" content="SDAIA Academy engine 1.0.0">
+<link rel="icon" href="../_engine/icon.svg">
+<link rel="alternate" type="text/markdown" href="D2_4.md">
+<link rel="describedby" href="../llms.txt">
+<link rel="stylesheet" href="../_engine/academy.css">
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="logo"></div><nav><a href="../index.html">Course page</a><a href="../slides/day2.html#lab-2-4">Back to the slides</a></nav></div>
+<span class="tag">Lab 2.4</span>
+<h1>Name the limit of four workloads</h1>
+<p>Addition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost</p>
+<div class="meta"><span>35 minutes</span><span>Day 2</span><span>Session 4: What limits a workload</span></div>
+</div>
+</header>
+<main class="wrap">
+<article class="lab" data-lab="2.4">
+  <div class="box goal">
+    <h3>Goal</h3>
+    <p>An addition to the catalog's lab list, which rehearses outcome LO1: name the limiting resource of four described workloads, one of them loading model weights, first from the cards alone with the assistant off, then from a monitor's evidence, and say what a thousand runs of each would cost.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>The folder <code>2.4</code>: <code>workloads.py</code>, <code>limits.json</code>, <code>cost.py</code> and <code>estimate.md</code>; the cards in <code>data/workloads.json</code></li>
+    <li>About 700 MiB of free memory for W2 (quick mode: 200 MiB)</li>
+    <li>AI policy: <b>off</b> for the first names; a tutor may explain a counter, not name the limit</li>
+  </ul>
+
+  <div class="step">
+    <h3>Name each limit from the cards, AI off <span class="min">8 min</span></h3>
+    <p>Read the four cards and write processor, memory, storage or network for each in <code>estimate.md</code>, with the counter you expect to show it.</p>
+  </div>
+
+  <div class="step">
+    <h3>Run the four small workloads under the monitor <span class="min">12 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 2.4
+uv run python workloads.py</code></pre>
+    <p>On some laptops W3 takes a minute or more: the file system and its scanner do work for every file. While it runs, write down what you would look at to tell waiting from computing.</p>
+  </div>
+
+  <div class="step">
+    <h3>Write each limit with its evidence <span class="min">10 min</span></h3>
+    <p>Fill <code>limits.json</code>: the resource and a sentence of evidence with numbers from <code>workloads.json</code>: busy cores, peak memory, time per item. Change a first name where the evidence says otherwise.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price a night of each <span class="min">5 min</span></h3>
+    <p>Write <code>thousand_runs</code> in <code>cost.py</code>: 1,000 runs at the s2 rate, by the second.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 2.4</code></pre>
+    <p>The check says how many of your four names agree with the reference, not which.</p>
+  </div>
+
+  <div class="step stretch">
+    <h3>✱ Stretch</h3>
+    <p>Change one workload so that its limit changes (sort W2's lookups, or read W3's notes from one file) and run it again. Show the counter that moved.</p>
+  </div>
+
+  <h2>Check yourself</h2>
+  <ol class="checks">
+    <li>Which counter separates W1 from W3, though both take seconds?</li>
+    <li>Which measure shows that W2 waits on memory and not on arithmetic?</li>
+    <li>Why can W4 be called a storage workload and a memory workload, and which matters first on a fresh machine?</li>
+  </ol>
+
+  <details class="instructor">
+    <summary>For the trainer</summary>
+    <p>Reference names: W1 processor; W2 memory; W3 storage; W4 storage, with memory accepted (reading the file is the first limit on a fresh machine, holding it the second). Reference run (the build laptop, Windows, busy): W1 4.2 s for 20,000 notes, 0.96 busy cores, 66 MiB; W2 74 ns per random lookup against 10 ns in order in a 512 MiB table, peak 661 MiB; W3 77 s for 3,000 files, 39 files per second, 0.26 busy cores; W4 128 MiB loaded at about 790 MiB/s from the page cache. Cost of 1,000 runs on s2: about 0.23, 0.02, 4.25 and 0.009 SAR.</p>
+    <p>W3's time varies most between machines (often under a second on Linux); the evidence that matters is busy cores well below one. The check holds only salted hashes of the accepted names and prints a count. This lab rehearses the supervised check, whose four workloads are different. Reference: <code>labs/solutions/2.4/</code>.</p>
+  </details>
+</article>
+<nav class="pager"><a href="D2_3.html" rel="prev">← Previous lab</a><a href="D3_1.html" rel="next">Next lab →</a></nav>
+</main>
+<footer><div class="wrap">SDAIA Academy · Data &amp; AI Foundations Track · Computer Systems and Cloud Essentials for AI Work<br><span class="muted">Course version 2027.1.0 · engine 1.0.0 · built 2026-12-08 · commit 2a67952</span></div></footer>
+<script type="application/json" id="academy-data">{"v":1,"engine":"1.0.0","build":{"at":"2026-12-08T14:34:01Z","version":"2027.1.0","commit":"2a67952"},"course":{"id":"fnd-prg-105","code":"FND-PRG-105","title":"Computer Systems and Cloud Essentials for AI Work","track":"foundations","lang":"en","dir":"ltr","url":"https://sdaiaacademy.github.io/fnd-prg-105/","repo":"SDAIAAcademy/fnd-prg-105","home":"../index.html"},"lab":{"id":"2.4","title":"Name the limit of four workloads","summary":"Addition to the catalog's lab list. Name the limit of four workloads from their cards, then confirm each with a monitor and a cost","minutes":35,"day":2,"unit":"Day 2","session":4,"deck":"../slides/day2.html#lab-2-4","prev":"D2_3.html","next":"D3_1.html","alt":{}},"ai":{"context":{"course":"../context/course.md","courseJs":"../context/course.js","day":null,"llms":"../llms.txt"},"tasks":[],"tools":[]},"features":{},"strings":{}}</script>
+<script src="../_engine/academy.js"></script>
+</body>
+</html>
