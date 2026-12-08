@@ -63,8 +63,9 @@ def vm_cost(root: Path, size: str, seconds: float) -> float:
     return max(seconds, p["vm_minimum_seconds"]) / 3600 * p["vm"][size]["per_hour"]
 
 
-def near(a: float, b: float, rel: float = 0.02) -> bool:
-    return abs(a - b) <= rel * max(abs(a), abs(b), 1e-9)
+def near(a: float, b: float, rel: float = 0.02, slack: float = 0.0) -> bool:
+    """Equal within a relative share, or within slack (the rounding of a printed value)."""
+    return abs(a - b) <= max(rel * max(abs(a), abs(b), 1e-9), slack)
 
 
 def filled(folder: Path, name: str, problems: list[str], min_words: int = 25) -> str:
@@ -174,10 +175,10 @@ def check_1_4(f: Path, root: Path) -> list[str]:
     if runs and res:
         serial = next((r for r in runs["runs"] if r["mode"] == "serial"), None)
         for x in res["rows"]:
-            if serial and not near(x["speed_up"], serial["wall_s"] / x["wall_s"], 0.02):
+            if serial and not near(x["speed_up"], serial["wall_s"] / x["wall_s"], 0.02, 0.006):
                 pr.append(f"the speed-up of {x['mode']} x{x['workers']} is not the serial time divided by its time")
                 break
-            if not near(x["efficiency"], x["speed_up"] / x["workers"], 0.03):
+            if not near(x["efficiency"], x["speed_up"] / x["workers"], 0.03, 0.006):
                 pr.append(f"the efficiency of {x['mode']} x{x['workers']} is not the speed-up divided by the workers")
                 break
             if not x["same_answers"]:
@@ -303,7 +304,7 @@ def check_2_4(f: Path, root: Path) -> list[str]:
     if wl and res:
         rate = prices(root)["vm"]["s2"]["per_hour"]
         for w, c in res.items():
-            if not near(c, 1000 * wl[w]["wall_s"] / 3600 * rate, 0.02):
+            if not near(c, 1000 * wl[w]["wall_s"] / 3600 * rate, 0.02, 0.00006):
                 pr.append(f"the cost of {w} is not 1,000 runs at the s2 rate")
                 break
     return pr
