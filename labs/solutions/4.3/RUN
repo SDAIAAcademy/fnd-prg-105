@@ -1,0 +1,11 @@
+uv run python prepare.py
+! uv run liftcloud simulate --policy wide_policy.json --tests tests.json
+uv run liftcloud simulate --policy policy.json --tests tests.json
+uv run liftcloud role create tagger-role --policy policy.json
+uv run liftcloud vm create tagger-vm --size s2 --region A --role tagger-role
+! uv run liftcloud vm run tagger-vm --image tagger:1 --log run_log.jsonl -- python tag_job.py
+uv run python -c "import shutil; shutil.copy('tag_job_fixed.py', 'job/tag_job.py')"
+uv run liftcloud image push tagger:1 --context job
+uv run liftcloud vm run tagger-vm --image tagger:1 --log run_log.jsonl -- python tag_job.py
+uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py

@@ -7,12 +7,18 @@ your laptop, so that every lab has a reference state, a solution that runs anywh
 fallback when the tenancy is unreachable. It keeps its state in .liftcloud/ in the workspace.
 
 What it models: buckets of objects in Region A (in the Kingdom) or Region B (outside it);
-roles with policies (deny by default, an explicit deny wins); container images in a registry;
-virtual machines that run a command under a role; a meter on the course's training price
-sheet; a spending cap; and the company's own placement rule: data classified restricted may be
-stored only in Region A and never in a public bucket. What it does not model: networks, real
-isolation, real images. "vm run" runs the command on this computer, as a stand-in for running
-the image on the machine.
+roles with policies (deny by default, an explicit deny wins); images in a registry, addressed by
+a tag that can move and a digest that cannot; virtual machines that run a command from an image
+under a role; a meter on the course's training price sheet; a spending cap; and the company's
+own placement rule (its classes follow the four levels of the national Data Classification
+Policy by the company's own decision): restricted data is stored only in Region A and never in a
+public bucket, and secret or top-secret data is not stored in the training tenancy at all.
+
+What it does not model: networks, real isolation, real container images. "image push" packs the
+build context (minus what .containerignore excludes) into an archive; "vm run --image" unpacks
+that archive into a folder of its own and runs the command there, on this computer, as a
+stand-in for running the image on the machine. A real container engine (Podman, Docker) builds
+the same container file into a real image.
 """
 from __future__ import annotations
 
@@ -20,16 +26,18 @@ import argparse
 import datetime as dt
 import fnmatch
 import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 from .common import now, prices, sar, workspace
 
-CLASSES = ("public", "internal", "restricted")
+CLASSES = ("public", "restricted", "secret", "top-secret")
 CAP_SAR = 5.00
 
 
@@ -103,6 +111,21 @@ def spent(st: dict) -> float:
     return round(sum(cost_of(r, st) for r in st["resources"].values()), 6)
 
 
+def state() -> dict:
+    """The stand-in tenancy as it stands: resources (deleted ones kept, with their cost) and objects."""
+    return _load()
+
+
+def meter_total() -> float:
+    """What the tenancy has cost so far, deleted resources included: money spent stays spent."""
+    return spent(_load())
+
+
+def cap() -> float:
+    """The tenancy's spending cap in SAR."""
+    return _load().get("cap_sar", CAP_SAR)
+
+
 def _new(st: dict, name: str, kind: str, **fields) -> dict:
     if name in live(st):
         raise SystemExit(f"refused: a {live(st)[name]['kind']} named {name} already exists")
@@ -134,6 +157,9 @@ def _placement_rule(st: dict, bucket: str, cls: str) -> str | None:
         return f"refused: no bucket named {bucket}"
     if cls not in CLASSES:
         return f"refused: --class must be one of {', '.join(CLASSES)}"
+    if cls in ("secret", "top-secret"):
+        return (f"refused by the company's placement rule: data classified {cls} is not stored in the "
+                "training tenancy at all")
     if cls == "restricted" and b["region"] != "A":
         return ("refused by the company's placement rule: data classified restricted is stored only in "
                 f"Region A; bucket {bucket} is in Region {b['region']}")
@@ -239,6 +265,7 @@ def cmd_role(a, st):
 def cmd_simulate(a, st):
     pol = json.loads(Path(a.policy).read_text(encoding="utf-8"))
     tests = json.loads(Path(a.tests).read_text(encoding="utf-8"))
+    tests = [t for t in tests if "action" in t]  # entries without an action are notes
     bad = 0
     for t in tests:
         got = decide(pol, t["action"], t["resource"])
@@ -249,26 +276,75 @@ def cmd_simulate(a, st):
     return 0 if bad == 0 else 1
 
 
-def _digest_of(path: Path) -> tuple[str, float]:
-    h = hashlib.sha256()
-    size = 0
-    files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
-    for f in files:
-        b = f.read_bytes()
-        size += len(b)
-        h.update(f.name.encode())
-        h.update(b)
-    return "sha256:" + h.hexdigest(), size / 2**20
+def _ignored(rel: str, patterns: list[str]) -> bool:
+    parts = rel.split("/")
+    for p in patterns:
+        p = p.strip().rstrip("/")
+        if not p or p.startswith("#"):
+            continue
+        if fnmatch.fnmatchcase(rel, p) or any(fnmatch.fnmatchcase(x, p) for x in parts) or rel.startswith(p + "/"):
+            return True
+    return False
+
+
+def _pack(context: Path) -> tuple[bytes, list[dict]]:
+    """The build context as an uncompressed archive, minus what .containerignore (or
+    .dockerignore) excludes, with fixed timestamps so the same files give the same digest."""
+    pats: list[str] = ["__pycache__"]
+    for name in (".containerignore", ".dockerignore"):
+        if (context / name).exists():
+            pats += (context / name).read_text(encoding="utf-8").splitlines()
+            break
+    files = []
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        for p in sorted(context.rglob("*")):
+            rel = p.relative_to(context).as_posix()
+            if not p.is_file() or _ignored(rel, pats):
+                continue
+            data = p.read_bytes()
+            if p.suffix in (".py", ".txt", ".md", ".json", ".toml", "") or p.name.startswith("."):
+                data = data.replace(b"\r\n", b"\n")  # the same digest on every system
+            info = tarfile.TarInfo(rel)
+            info.size, info.mtime, info.mode = len(data), 0, 0o644
+            tar.addfile(info, io.BytesIO(data))
+            files.append({"path": rel, "bytes": len(data)})
+    return buf.getvalue(), files
 
 
 def cmd_image(a, st):
     if a.op == "push":
-        src = Path(a.archive or a.context)
-        digest, mib = _digest_of(src)
-        _new(st, a.ref, "image", digest=digest, mib=round(mib, 2), source="archive" if a.archive else "context")
-        print(f"pushed {a.ref} {digest[:19]}… {mib:.2f} MiB ({'image archive' if a.archive else 'build context only: no container engine'})")
-    else:
-        _delete(st, a.ref)
+        src = Path(a.context)
+        if not src.is_dir():
+            raise SystemExit(f"refused: no folder {a.context} to push")
+        archive, files = _pack(src)
+        digest = "sha256:" + hashlib.sha256(archive).hexdigest()
+        mib = len(archive) / 2**20
+        reg = _root() / "registry"
+        reg.mkdir(exist_ok=True)
+        (reg / (digest.split(":")[1] + ".tar")).write_bytes(archive)
+        old = live(st).get(a.ref)
+        if old and old["kind"] == "image":
+            if old["digest"] == digest:
+                print(f"{a.ref} is already {digest[:19]}...: nothing new to push")
+                return 0
+            # the tag moves to the new digest; the old image stays in the registry, untagged, and is still billed
+            st["resources"][f"{a.ref}@{old['digest'][7:19]}"] = {**old, "name": f"{a.ref}@{old['digest'][7:19]}", "untagged": True}
+            del st["resources"][a.ref]
+            print(f"tag {a.ref} moved from {old['digest'][:19]}... to {digest[:19]}...; the old image stays in the registry, untagged")
+        _new(st, a.ref, "image", digest=digest, mib=round(mib, 3), files=files)
+        print(f"pushed {a.ref} {digest[:19]}... {mib:.2f} MiB, {len(files)} files")
+        return 0
+    if a.op == "inspect":
+        r = live(st).get(a.ref)
+        if not r or r["kind"] != "image":
+            raise SystemExit(f"refused: no image {a.ref} in the registry")
+        print(f"{a.ref}  {r['digest']}  {r['mib']:.2f} MiB")
+        for f in r.get("files", []):
+            note = "   <- a secrets file" if Path(f["path"]).name in (".env",) else ""
+            print(f"  {f['bytes'] / 2**10:10.1f} KiB  {f['path']}{note}")
+        return 0
+    _delete(st, a.ref)
 
 
 def cmd_vm(a, st):
@@ -290,18 +366,32 @@ def cmd_vm(a, st):
         image = live(st).get(a.image) if a.image else None
         if a.image and not image:
             raise SystemExit(f"refused: no image {a.image} in the registry")
-        cmd = a.command[1:] if a.command and a.command[0] == "--" else a.command
+        cmd = list(a.command)
+        if not cmd:
+            raise SystemExit("give the command to run after --")
+        if cmd and cmd[0] in ("python", "python3"):
+            cmd[0] = sys.executable  # the workspace's Python, on every system
         log = Path(a.log)
         env = dict(os.environ, LIFTCLOUD_ROLE=vm.get("role") or "", LIFTCLOUD_VM=a.name, LIFTCLOUD_RUNLOG=str(log.resolve()))
+        cwd = None
+        if image:
+            # the machine runs what was pushed, not the working folder: unpack the image's archive
+            cwd = _root() / "run" / a.name
+            shutil.rmtree(cwd, ignore_errors=True)
+            cwd.mkdir(parents=True)
+            with tarfile.open(_root() / "registry" / (image["digest"].split(":")[1] + ".tar")) as tar:
+                for m in tar.getmembers():
+                    if m.isfile() and ".." not in Path(m.name).parts:
+                        target = cwd / m.name
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(tar.extractfile(m).read())
         start = now()
         with log.open("a", encoding="utf-8") as f:
             f.write(json.dumps({"at": start, "event": "run_start", "vm": a.name, "size": vm["size"], "region": vm["region"],
                                 "role": vm.get("role"), "image": a.image, "digest": image["digest"] if image else None,
                                 "command": " ".join(cmd)}) + "\n")
         _save(st)
-        if not cmd:
-            raise SystemExit("give the command to run after --")
-        code = subprocess.call(cmd, env=env)
+        code = subprocess.call(cmd, env=env, cwd=cwd)
         st = _load()
         st["resources"][a.name]["runs"] = st["resources"][a.name].get("runs", 0) + 1
         st["resources"][a.name]["last_run"] = now()
@@ -342,6 +432,10 @@ def _flags(r: dict, st: dict) -> list[str]:
         f.append("public read")
     if r["kind"] == "bucket" and not st["objects"].get(r["name"]):
         f.append("empty")
+    if r["kind"] == "image" and r.get("untagged"):
+        f.append("untagged: no tag points to it")
+    if r.get("owner"):
+        f.append(f"left by {r['owner']}")
     return f
 
 
@@ -371,8 +465,8 @@ def cmd_meter(a, st):
 def cmd_scenario(a, st):
     if a.name != "idle":
         raise SystemExit("the only scenario is: idle")
-    old = {"simulated_age_h": 72.0, "owner": "an earlier project"}
-    _new(st, "old-batch-vm", "vm", size="s8", region="B", role=None, runs=0, **old)
+    old = {"simulated_age_h": 8.0, "owner": "an earlier project"}
+    _new(st, "old-batch-vm", "vm", size="s4", region="B", role=None, runs=0, **old)
     _new(st, "scratch-disk", "disk", gib=200, region="B", attached_to=None, **old)
     _new(st, "tmp-export", "bucket", region="B", public=True, **old)
     _store_object(st, "tmp-export", "export/tagged_sample.jsonl", b'{"note_id": "N-000001", "category": "POWER"}\n' * 400, "internal")
@@ -412,23 +506,26 @@ def main(argv=None) -> int:
     l = sub.add_parser("ls"); l.add_argument("bucket"); l.add_argument("prefix", nargs="?")
     r = sub.add_parser("role"); r.add_argument("op", choices=["create", "delete"]); r.add_argument("name"); r.add_argument("--policy")
     s = sub.add_parser("simulate"); s.add_argument("--policy", required=True); s.add_argument("--tests", required=True)
-    i = sub.add_parser("image"); i.add_argument("op", choices=["push", "delete"]); i.add_argument("ref")
-    i.add_argument("--archive"); i.add_argument("--context")
+    i = sub.add_parser("image"); i.add_argument("op", choices=["push", "inspect", "delete"]); i.add_argument("ref")
+    i.add_argument("--context", default="job")
     v = sub.add_parser("vm"); v.add_argument("op", choices=["create", "run", "delete"]); v.add_argument("name")
     v.add_argument("--size", default="s2"); v.add_argument("--region", choices=["A", "B"], default="A"); v.add_argument("--role")
     v.add_argument("--image"); v.add_argument("--log", default="run_log.jsonl"); v.add_argument("--keep-disk", action="store_true")
-    v.add_argument("command", nargs=argparse.REMAINDER)
     sub.add_parser("inventory"); sub.add_parser("meter")
     sc = sub.add_parser("scenario"); sc.add_argument("op", choices=["load"]); sc.add_argument("name")
     t = sub.add_parser("teardown"); t.add_argument("names", nargs="*"); t.add_argument("--all", action="store_true"); t.add_argument("--record")
     sub.add_parser("reset")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    rest = argv[argv.index("--") + 1:] if "--" in argv else []
+    argv = argv[:argv.index("--")] if "--" in argv else argv
     a = ap.parse_args(argv)
+    a.command = rest  # what "vm run NAME ... -- COMMAND" runs on the machine
     st = _load()
     fn = {"bucket": cmd_bucket, "put": cmd_put, "ls": cmd_ls, "role": cmd_role, "simulate": cmd_simulate, "image": cmd_image,
           "vm": cmd_vm, "inventory": cmd_inventory, "meter": cmd_meter, "scenario": cmd_scenario, "teardown": cmd_teardown,
           "reset": cmd_reset}[a.cmd]
     code = fn(a, st) or 0
-    if a.cmd not in ("reset", "simulate") and not (a.cmd == "vm" and a.op == "run"):
+    if a.cmd not in ("reset", "simulate") and not (a.cmd == "vm" and a.op == "run") and not (a.cmd == "image" and a.op == "inspect"):
         _save(st)
     return code
 

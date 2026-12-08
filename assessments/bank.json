@@ -594,6 +594,440 @@
       "level": "analyse",
       "pool": "practice",
       "weight": 1
+    },
+    {
+      "id": "d4-ignore",
+      "type": "single",
+      "prompt": "The inspection-report job's folder holds its code, a .env file and a 300 MiB folder of sample photos. The team pushes it with no ignore file. What is in the image?",
+      "options": [
+        "Only the code: the engine skips large files by itself",
+        "Nothing until the container file names each file",
+        "The code and the photos; the engine always leaves .env out",
+        "The code, the .env file and the photos"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "Without an ignore file, everything in the build folder goes into the image, the key and the photos included.",
+      "misconceptions": [
+        "Assumes a size rule that engines do not have",
+        "Confuses COPY . with a list of named files: COPY . takes the whole folder",
+        "Assumes a default that the engines do not apply",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-tag",
+      "type": "single",
+      "prompt": "A team pushed reports:2 on Monday and again on Wednesday with a fix. A machine started on Thursday from reports:2. Which image did it run?",
+      "options": [
+        "Monday's, because the first push owns the tag",
+        "Either one, chosen at random by the registry",
+        "Wednesday's, because the tag moved to the newest push",
+        "Neither: pushing the same tag twice fails"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "A tag is a name that moves to the latest push; the digest in the run log says exactly which bytes ran.",
+      "misconceptions": [
+        "Treats a tag as fixed to its first image",
+        "Registries are deterministic about tags",
+        "",
+        "Most registries accept a repeated tag and move it"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 1,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-old-image",
+      "type": "tf",
+      "prompt": "An image with a key inside was pushed, then pushed again under the same tag without the key. The key is now gone from the registry.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "False. The first image stays in the registry, untagged, until someone deletes it; the key must be rotated as well.",
+      "misconceptions": [
+        "Assumes a new push replaces the old bytes",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-class-mix",
+      "type": "single",
+      "prompt": "Under the lift company's rule, a monthly report holds counts by fault category and an appendix listing five buildings with their repeat faults. What class is the report?",
+      "options": [
+        "Restricted: it takes the highest class of what it holds",
+        "Public: most of it is counts",
+        "Public once the appendix is ignored by readers",
+        "Secret: any list of buildings is secret"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "A dataset that mixes levels takes the highest of them; rows naming buildings make the report restricted.",
+      "misconceptions": [
+        "",
+        "Classifies by the majority of the content",
+        "Readers ignoring a part does not change what the file holds",
+        "Over-classifies: the rule makes building records restricted, not secret"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-region-price",
+      "type": "single",
+      "prompt": "A 100 GiB archive of public counts may go to Region B, 15% cheaper for storage, but a copy must come back to Region A each month for a report. On the training price sheet (0.09 SAR per GiB-month, transfer out 0.35 SAR per GiB), which is cheaper?",
+      "options": [
+        "Region B: 7.65 SAR a month in all",
+        "Region B: the transfer is free between the company's own regions",
+        "Region A: 9.00 SAR against 7.65 + 35.00 in Region B",
+        "They cost the same once rounded"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Region A: 100 x 0.09 = 9.00 SAR. Region B: 7.65 for storage plus 100 x 0.35 = 35.00 for the monthly copy out, 42.65 SAR.",
+      "misconceptions": [
+        "Forgets the transfer out of the region",
+        "Assumes transfer between regions is free",
+        "",
+        "Rounds away a difference of more than 30 SAR"
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": "day4",
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-shared",
+      "type": "single",
+      "prompt": "A bucket of restricted notes was set to public read by a team member. Under shared responsibility, whose failure is it?",
+      "options": [
+        "The provider's, because it allowed the setting",
+        "The provider's and the company's equally",
+        "Nobody's, since the data is synthetic",
+        "The company's: who may read its data is the customer's part"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "The provider secures the service; the company decides who can read its data, and a public bucket is its setting.",
+      "misconceptions": [
+        "Expects the provider to choose the customer's access settings",
+        "The split is clear for access settings: they are the customer's",
+        "The habit is the point even on synthetic data",
+        ""
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-deny",
+      "type": "single",
+      "prompt": "A policy allows object:* on reports-a/* and denies object:delete on reports-a/final/*. Can the role delete reports-a/final/R-0042.pdf?",
+      "options": [
+        "Yes: the allow is wider",
+        "Yes: the statement listed first wins",
+        "No: an explicit deny wins over any allow",
+        "No: nothing was ever allowed"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "Deny by default, and an explicit deny beats any allow, whatever the order.",
+      "misconceptions": [
+        "Thinks the widest statement wins",
+        "Thinks order decides",
+        "",
+        "Misses that object:* on reports-a/* allows the other actions"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-least",
+      "type": "single",
+      "prompt": "A job reads invoices/in/* and writes invoices/out/* in one bucket. Which grant is least privilege?",
+      "options": [
+        "object:get and object:list on invoices/in/*, and object:put on invoices/out/*",
+        "object:get and object:put on invoices/*",
+        "object:* on the bucket's whole content",
+        "object:put on everything, so that retries never fail"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "One statement per need on the narrowest prefix: read the input, write the output, nothing else.",
+      "misconceptions": [
+        "",
+        "Lets the job overwrite its own input",
+        "Grants delete and every other action the job never takes",
+        "Grants writes to every bucket"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-sod",
+      "type": "single",
+      "prompt": "The nightly job's role can also edit its own policy \"to save the platform engineer time\". What principle does this break?",
+      "options": [
+        "Segregation of duties",
+        "Open by default",
+        "Highest level of protection",
+        "Timely classification"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "The job that uses a role must not be able to change it; writing roles belongs to another person.",
+      "misconceptions": [
+        "",
+        "Is a classification principle about access to data, not about who changes roles",
+        "Is about mixed datasets",
+        "Is about when data is classified"
+      ],
+      "lo": [
+        "LO5"
+      ],
+      "day": "day4",
+      "session": 3,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-minimum",
+      "type": "single",
+      "prompt": "A 15 s job runs 30 nights a month on an s1 (0.10 SAR an hour, billed by the second, one-minute minimum). What does a month cost?",
+      "options": [
+        "0.0125 SAR",
+        "3.00 SAR",
+        "0.10 SAR",
+        "0.05 SAR"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "30 x 60 s (the minimum, not 15 s) = 0.5 h; 0.5 x 0.10 = 0.05 SAR.",
+      "misconceptions": [
+        "Bills 15 s, ignoring the one-minute minimum",
+        "Bills a whole hour per night",
+        "Doubles the rate",
+        ""
+      ],
+      "lo": [
+        "LO6"
+      ],
+      "day": "day4",
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-idle",
+      "type": "single",
+      "prompt": "A g1 machine (4.00 SAR an hour) finished its job at the start of a 48-hour weekend and was not deleted. What did the weekend cost?",
+      "options": [
+        "Nothing, because no job ran",
+        "4.00 SAR, the first hour only",
+        "96.00 SAR",
+        "192.00 SAR"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "48 h x 4.00 = 192.00 SAR: a machine bills for every hour it exists, busy or not.",
+      "misconceptions": [
+        "Thinks idle machines are free",
+        "Thinks billing stops after the first hour",
+        "Halves the hours",
+        ""
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": "day4",
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-spent",
+      "type": "single",
+      "prompt": "After the leftovers are deleted, the meter still shows 3.05 SAR spent of a 5.00 SAR cap. A run estimated at 1.20 SAR asks a guard set at 80% of the cap. May it start?",
+      "options": [
+        "Yes: deleted resources no longer count",
+        "No: 3.05 + 1.20 = 4.25 is past 4.00",
+        "Yes: 1.20 is under 80% of 5.00",
+        "No: the cap is already reached"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "Money spent stays spent; the guard adds the estimate to it and compares with 0.8 x 5.00 = 4.00.",
+      "misconceptions": [
+        "Forgets that deleting stops future cost only",
+        "",
+        "Compares the estimate alone with the threshold",
+        "3.05 is under the cap of 5.00"
+      ],
+      "lo": [
+        "LO5",
+        "LO6"
+      ],
+      "day": "day4",
+      "session": 4,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d4-tokens",
+      "type": "single",
+      "prompt": "A hosted model bills 0.002 SAR per 1,000 tokens in and 0.006 per 1,000 out. A batch sends 2,000 requests of 400 tokens in and 10 out. What does it cost?",
+      "options": [
+        "0.12 SAR",
+        "1.60 SAR",
+        "1.72 SAR",
+        "4.92 SAR"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "In: 800,000 tokens = 1.60 SAR. Out: 20,000 = 0.12 SAR. Total 1.72 SAR.",
+      "misconceptions": [
+        "Counts only the output tokens",
+        "Counts only the input tokens",
+        "",
+        "Prices every token at the output rate"
+      ],
+      "lo": [
+        "LO6"
+      ],
+      "day": "day4",
+      "session": 4,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-trace-order",
+      "type": "single",
+      "prompt": "In a verbose trace of an encrypted call, which comes first?",
+      "options": [
+        "The request line, GET /v1/...",
+        "The certificate check",
+        "The status line, HTTP/1.1 200",
+        "The response headers"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "The certificate is checked during the handshake; no request is sent until the handshake ends.",
+      "misconceptions": [
+        "Thinks the request goes before the connection is secured",
+        "",
+        "The status line answers a request that has not been sent",
+        "Headers come after the status line"
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": "day3",
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-lookup-fail",
+      "type": "single",
+      "prompt": "A call fails with \"name or service not known\" before any connection is tried. Which phase failed?",
+      "options": [
+        "Name lookup",
+        "The handshake",
+        "The status code",
+        "The rate limit"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "The client could not turn the name into an address, so nothing was connected or sent.",
+      "misconceptions": [
+        "",
+        "The handshake needs a connection first",
+        "There is no response yet",
+        "A rate limit needs a server answer"
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": "day3",
+      "session": 1,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
     }
   ]
 }

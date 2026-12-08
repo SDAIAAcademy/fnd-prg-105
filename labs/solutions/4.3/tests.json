@@ -1,0 +1,12 @@
+[
+  {"_note": "What the job must never be able to do, then what it needs."},
+  {"action": "object:delete", "resource": "lift-notes-a/notes/part-000.jsonl", "expect": "deny"},
+  {"action": "object:put", "resource": "lift-notes-a/notes/part-000.jsonl", "expect": "deny"},
+  {"action": "object:get", "resource": "lift-finance-a/quotes/Q-000417.json", "expect": "deny"},
+  {"action": "object:list", "resource": "lift-finance-a/quotes/*", "expect": "deny"},
+  {"action": "role:update", "resource": "tagger-role", "expect": "deny"},
+  {"action": "object:list", "resource": "lift-notes-a/notes/*", "expect": "allow"},
+  {"action": "object:get", "resource": "lift-notes-a/notes/part-003.jsonl", "expect": "allow"},
+  {"action": "object:put", "resource": "lift-notes-a/tagged/part-003.jsonl", "expect": "allow"},
+  {"action": "object:put", "resource": "lift-notes-a/summary/counts.json", "expect": "allow"}
+]

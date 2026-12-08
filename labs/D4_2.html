@@ -1,37 +1,64 @@
 <article class="lab" data-lab="4.2">
   <div class="box goal">
     <h3>Goal</h3>
-    <p>REPLACE: by the end, participants can …</p>
+    <p>A containerised cloud batch job with a least-privilege role, then teardown (part 2 of 4: placement). Classify the three datasets the night produces under the company's placement rule, run the platform engineer's first plan and read what is refused and what is wrongly accepted, place a synthetic restricted dataset in a permitted region, record each placement and why, then price the placements and tear down with a record.</p>
   </div>
 
   <h2>What you need</h2>
   <ul>
-    <li>REPLACE: the files, the tool and the account the lab uses</li>
+    <li>The folder <code>4.2</code>: <code>prepare.py</code>, <code>RULE.md</code>, <code>plan.json</code>, <code>place.py</code>, <code>placement.md</code>, <code>estimate.md</code> and <code>cost.py</code></li>
+    <li>The stand-in tenancy, or the training tenancy with your trainer's sheet</li>
+    <li>AI policy: <b>off</b> for the classification; a tutor may explain a word of the rule, not classify the datasets. Never paste a dataset into an assistant: two of them are restricted</li>
   </ul>
 
   <div class="step">
-    <h3>REPLACE: the first step <span class="min">15 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
-    <div class="prompt" data-tool="Resource monitoring">REPLACE: the prompt participants copy, with the parts they change in <span class="ph">colour</span></div>
+    <h3>Classify three datasets and pick regions, AI off <span class="min">5 min</span></h3>
+    <p>Write the datasets, open each one, read <code>RULE.md</code> and fill <code>estimate.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 4.2
+uv run python prepare.py</code></pre>
   </div>
 
   <div class="step">
-    <h3>REPLACE: the second step <span class="min">10 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
+    <h3>Read the placement rule and the starting plan <span class="min">5 min</span></h3>
+    <p><code>plan.json</code> is the platform engineer's first plan: the cheapest region for everything and one public bucket. Mark each line of it that breaks a numbered rule of <code>RULE.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Run the plan, read the refusals and fix it <span class="min">10 min</span></h3>
+    <p>Run the plan as it is and read what the tenancy refuses, and what it accepts that the rule does not allow. Change <code>plan.json</code> and run it again until every dataset is placed where the rule allows.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python place.py
+uv run liftcloud inventory</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Record each placement and why <span class="min">8 min</span></h3>
+    <p>In <code>placement.md</code>, one section per dataset: the class, the region, the bucket, the reason with the rule's number, and the role that approves it.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price the placements, tear down and record <span class="min">7 min</span></h3>
+    <p>Write <code>month_sar</code> in <code>cost.py</code>. Tear down first: the cost script reads the record.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py
+cd ..
+uv run lab.py check 4.2</code></pre>
   </div>
 
   <div class="step stretch">
     <h3>✱ Stretch</h3>
-    <p>REPLACE: an extension for those who finish early</p>
+    <p>Price a monthly copy of the public counts to Region B, transfer included (<code>transfer_out_of_region_per_gib</code> on the price sheet). At what size would the transfer cost more than a month of storage?</p>
   </div>
 
   <h2>Check yourself</h2>
   <ol class="checks">
-    <li>REPLACE: a question that shows the lab worked</li>
+    <li>Which placement did the tenancy refuse, and which wrong placement did it accept? Why could it not refuse that one?</li>
+    <li>What would have to be true, and who would check it, before any dataset with technician codes went to Region B?</li>
+    <li>What do the three placements cost a month, and what does that say about where the real risk of this lab is?</li>
   </ol>
 
   <details class="instructor">
     <summary>For the trainer</summary>
-    <p>REPLACE: the answer key, the traps and the common errors</p>
+    <p>The first plan: the restricted extract in Region B is refused by the stand-in; the tagged sample, labelled public, goes into the public bucket and is accepted, because a tool enforces the class it is given and cannot judge it. The check catches it from the data (a public dataset that names buildings breaks rule 2). The reference places the extract and the tagged sample in a private bucket in Region A as restricted, and the counts, public, in Region B, kept private until approved. All three cost well under 0.001 SAR a month on the price sheet: the lesson is placement, not price.</p>
+    <p>The rule is the company's own, written for the course; its class names follow the four levels of the national Data Classification Policy, which the policy sets for public entities. Accept any reasoned region for the counts. Do not accept "Region B because it is cheaper" for anything with building codes. Segregation of duties: the platform engineer creates buckets, the data protection officer approves placements. Reference: <code>labs/solutions/4.2/</code>.</p>
   </details>
 </article>

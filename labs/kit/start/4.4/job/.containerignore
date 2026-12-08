@@ -1,0 +1,6 @@
+# never in an image: secrets, data, caches, the container file's own outputs
+.env
+*.env
+data/
+__pycache__/
+*.jsonl

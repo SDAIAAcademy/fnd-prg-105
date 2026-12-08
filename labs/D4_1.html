@@ -1,37 +1,70 @@
 <article class="lab" data-lab="4.1">
   <div class="box goal">
     <h3>Goal</h3>
-    <p>REPLACE: by the end, participants can …</p>
+    <p>A containerised cloud batch job with a least-privilege role, then teardown (part 1 of 4: image). Complete the job's container file, push the job as a colleague left it and see what went in, keep secrets and data out with an ignore file, run the image on a machine of the tenancy, then tear everything down with a record and price the image and the run.</p>
   </div>
 
   <h2>What you need</h2>
   <ul>
-    <li>REPLACE: the files, the tool and the account the lab uses</li>
+    <li>The folder <code>4.1</code>: <code>prepare.py</code>, <code>job/</code> (the job, its <code>Containerfile</code>), <code>role_policy.json</code>, <code>estimate.md</code>, <code>cost.py</code> and <code>findings.md</code></li>
+    <li>The stand-in tenancy, <code>uv run liftcloud</code>, or the training tenancy with your trainer's sheet: the steps are the same</li>
+    <li>No container engine is needed. With Podman or Docker installed, the stretch builds a real image from the same file</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain a line of the container file or an error, not write the ignore file</li>
   </ul>
 
   <div class="step">
-    <h3>REPLACE: the first step <span class="min">15 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
-    <div class="prompt" data-tool="Resource monitoring">REPLACE: the prompt participants copy, with the parts they change in <span class="ph">colour</span></div>
+    <h3>Estimate the image's size and its monthly cost, AI off <span class="min">5 min</span></h3>
+    <p>Set up the lab, then look at what is in <code>job/</code> and fill <code>estimate.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 4.1
+uv run python prepare.py</code></pre>
   </div>
 
   <div class="step">
-    <h3>REPLACE: the second step <span class="min">10 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
+    <h3>Complete the container file and push the job as it is <span class="min">8 min</span></h3>
+    <p>The two TODO lines of <code>job/Containerfile</code>: an ordinary user, and the command in exec form. Then push the folder as it is and look inside the image.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud image push tagger:1 --context job
+uv run liftcloud image inspect tagger:1</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Write the ignore file, push again and watch the tag move <span class="min">8 min</span></h3>
+    <p>Write <code>job/.containerignore</code> so that only what the job needs goes in. Push the same tag again, inspect it, and read the inventory: where is the first image now?</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud image push tagger:1 --context job
+uv run liftcloud image inspect tagger:1
+uv run liftcloud inventory</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Run the image on a machine; read the digest <span class="min">7 min</span></h3>
+    <p>Create a small machine in Region A with the job's role and run the image on it. The machine runs what was pushed, not your folder. Find the digest in <code>run_log.jsonl</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud vm create tagger-vm --size s2 --region A --role tagger-role
+uv run liftcloud vm run tagger-vm --image tagger:1 --log run_log.jsonl -- python tag_job.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Tear down, record and price <span class="min">7 min</span></h3>
+    <p>Delete everything and keep the record. Write <code>month_in_registry</code> and <code>run_cost</code> in <code>cost.py</code>, run it and write <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py
+cd ..
+uv run lab.py check 4.1</code></pre>
   </div>
 
   <div class="step stretch">
     <h3>✱ Stretch</h3>
-    <p>REPLACE: an extension for those who finish early</p>
+    <p>Build the same container file with Podman or Docker and run <code>tag_job.py --self-test</code> inside it (<code>podman build -t tagger:1 job</code>, then <code>podman run --rm tagger:1 python tag_job.py --self-test</code>; Docker needs <code>-f job/Containerfile</code> and a copy of the ignore file named <code>.dockerignore</code>). Compare the engine's image size with the stand-in's: what do the base layers add?</p>
   </div>
 
   <h2>Check yourself</h2>
   <ol class="checks">
-    <li>REPLACE: a question that shows the lab worked</li>
+    <li>Which two files of the first push must never be in an image, and what could someone who pulls it do with each?</li>
+    <li>After the second push, what does <code>tagger:1</code> point to, and what does the digest in the run log prove?</li>
+    <li>Why did the meter for the lab cost more than the run itself?</li>
   </ol>
 
   <details class="instructor">
     <summary>For the trainer</summary>
-    <p>REPLACE: the answer key, the traps and the common errors</p>
+    <p>Reference run (the build laptop, full mode): the first push is 13.66 MiB in eight files, nearly all of it <code>data/notes_copy.jsonl</code>, plus <code>.env</code>. After the ignore file: 0.05 MiB in seven files, the tag moves, and the first image stays, untagged, at 0.0053 SAR a month until deleted. The run tags 60,000 notes in about 6 s and is billed the one-minute minimum on an s2, 0.0033 SAR; the meter for the lab is 0.0036 SAR. The stand-in's image holds the build context only: a real image adds its base layers, which the stretch shows.</p>
+    <p>The check reads the container file (a version tag, a USER that is not root, CMD in exec form), the run log (the machine ran a pushed image with no <code>.env</code> and no data in it), the teardown record (nothing remaining) and recomputes the costs. Common faults: a shell-form CMD, an ignore line <code>data</code> written as <code>/data</code>, forgetting that the old image still holds the key. On the training tenancy, use its registry and the sheet's names; the record is the tenancy's own list of deletions. Reference: <code>labs/solutions/4.1/</code>.</p>
   </details>
 </article>

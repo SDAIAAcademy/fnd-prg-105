@@ -467,3 +467,224 @@ def check_3_4(f: Path, root: Path) -> list[str]:
                 pr.append(f"results.json: the {name} costs do not follow from {name}.json and the price sheet")
     filled(f, "findings.md", pr, 110)
     return pr
+
+
+# ------------------------------------------------------------------ Day 4
+
+def _tenancy(root: Path) -> dict:
+    p = root / ".liftcloud" / "state.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"resources": {}, "objects": {}}
+
+
+def _teardown(f: Path, pr: list[str]) -> dict | None:
+    td = load(f, "teardown.json", pr)
+    if td is not None and td.get("remaining"):
+        names = ", ".join(r["name"] for r in td["remaining"])
+        pr.append(f"teardown.json: still running or stored: {names}; tear everything down and write the record again")
+    return td
+
+
+def _run(f: Path, pr: list[str], name: str = "run_log.jsonl") -> tuple[dict | None, dict | None]:
+    log = lines(f, name, pr)
+    starts = [e for e in log if e.get("event") == "run_start"]
+    ends = [e for e in log if e.get("event") == "run_end"]
+    return (starts[-1] if starts else None), (ends[-1] if ends else None)
+
+
+def _region_rate(root: Path, size: str, region: str = "A") -> float:
+    p = prices(root)
+    return p["vm"][size]["per_hour"] * p["region_factor"][region]
+
+
+def check_4_1(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    cf = f / "job" / "Containerfile"
+    if not cf.exists():
+        pr.append("job/Containerfile is missing")
+    else:
+        rows = [x.strip() for x in cf.read_text(encoding="utf-8").splitlines() if x.strip() and not x.strip().startswith("#")]
+        frm = next((x for x in rows if x.upper().startswith("FROM ")), "")
+        if ":" not in frm or frm.endswith(":latest"):
+            pr.append("Containerfile: name the base image with a version tag, not latest and not bare")
+        users = [x.split(None, 1)[1].strip() if " " in x else "" for x in rows if x.upper().startswith("USER")]
+        if not users or users[-1] in ("root", "0", "0:0"):
+            pr.append("Containerfile: the TODO for an ordinary user is still open (a USER line that is not root)")
+        cmds = [x for x in rows if x.upper().startswith("CMD")]
+        if not cmds or not re.match(r"CMD\s*\[", cmds[-1], re.I):
+            pr.append("Containerfile: the command is not in exec form (CMD [\"python\", ...])")
+        if any(re.search(r"\.env\b", x) for x in rows if x.upper().startswith(("COPY", "ADD"))):
+            pr.append("Containerfile: it copies the .env file into the image")
+    ig = f / "job" / ".containerignore"
+    if not ig.exists():
+        pr.append("job/.containerignore is missing: the image takes everything in the folder")
+    st = _tenancy(root)
+    start, end = _run(f, pr)
+    if start:
+        img = next((r for r in st["resources"].values() if r["kind"] == "image" and r.get("digest") == start.get("digest")), None)
+        if not start.get("digest") or not img:
+            pr.append("run_log.jsonl: the run did not start from a pushed image (vm run --image tagger:1)")
+        else:
+            bad = [x["path"] for x in img.get("files", []) if x["path"].endswith(".env") or x["path"].startswith("data/") or x["path"].endswith(".jsonl")]
+            if bad:
+                pr.append(f"the image the machine ran still holds {len(bad)} file(s) that must not be in an image: push again after the ignore file")
+    if end and end.get("exit_code") != 0:
+        pr.append(f"the run ended with exit code {end.get('exit_code')}: read the run log")
+    _teardown(f, pr)
+    res = load(f, "results.json", pr)
+    if res and start and end:
+        p = prices(root)
+        for i in res.get("images", []):
+            if not near(i["month_sar"], i["mib"] / 1024 * p["registry_per_gib_month"]):
+                pr.append("results.json: a month in the registry does not follow from the image's MiB and the price sheet")
+                break
+        if not near(res["run_sar"], max(end["seconds"], p["vm_minimum_seconds"]) / 3600 * _region_rate(root, start["size"], start.get("region", "A"))):
+            pr.append("results.json: the run's cost does not follow from its seconds, the minimum and the size's rate")
+    filled(f, "findings.md", pr, 70)
+    return pr
+
+
+LEVELS = ("public", "restricted", "secret", "top-secret")
+
+
+def _names_a_building(path: Path) -> bool:
+    """True when any record of the dataset carries a building code (rule 2 of RULE.md)."""
+    t = path.read_text(encoding="utf-8")
+    return bool(re.search(r'"building"\s*:', t))
+
+
+def check_4_2(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    placed = load(f, "placed.json", pr)
+    if placed:
+        names = {r["dataset"] for r in placed}
+        for ds in ("restricted_extract.jsonl", "tagged_sample.jsonl", "counts_by_category.json"):
+            if ds not in names:
+                pr.append(f"placed.json: {ds} is not in the plan")
+        for r in placed:
+            if r["status"] != "placed":
+                pr.append(f"placed.json: {r['dataset']} was refused: change plan.json and run place.py again")
+            if r["class"] not in LEVELS:
+                pr.append(f"placed.json: {r['dataset']} has a class that is not one of {', '.join(LEVELS)}")
+            ds = f / "datasets" / r["dataset"]
+            if ds.exists() and r["class"] == "public" and _names_a_building(ds):
+                pr.append(f"{r['dataset']} names buildings, so RULE.md does not let it be public")
+            if r["dataset"] == "restricted_extract.jsonl" and r["class"] != "restricted":
+                pr.append("the restricted extract must keep its class")
+            if r["class"] == "restricted" and (r["region"] != "A" or r["public"]):
+                pr.append(f"{r['dataset']} is restricted yet placed in Region {r['region']}{' and public' if r['public'] else ''}")
+    rec = filled(f, "placement.md", pr, 90)
+    if rec:
+        for ds in ("restricted_extract", "tagged_sample", "counts_by_category"):
+            part = rec.split(ds, 1)[1].split("##", 1)[0] if ds in rec else ""
+            if len(part.split()) < 15:
+                pr.append(f"placement.md: the section on {ds} needs the class, the region and the reason (15 words or more)")
+        if not re.search(r"data protection officer", rec, re.I):
+            pr.append("placement.md: name the role that approves each placement")
+    _teardown(f, pr)
+    res = load(f, "results.json", pr)
+    if res and placed:
+        p = prices(root)
+        for r in placed:
+            if r["status"] == "placed":
+                want = r["bytes"] / 2**30 * p["object_storage_per_gib_month"] * p["region_factor"][r["region"]] + p["object_requests"]["put_per_1000"] / 1000
+                if not near(res.get(r["dataset"], -1), want):
+                    pr.append(f"results.json: the month for {r['dataset']} does not follow from its bytes, its region and the price sheet")
+    return pr
+
+
+def _policy_tests(f: Path, pr: list[str]) -> None:
+    """The given deny tests, run against policy.json with the tenancy's own decision rule."""
+    import importlib.util
+
+    pol = load(f, "policy.json", pr)
+    tests = load(f, "tests.json", pr)
+    if not pol or tests is None:
+        return
+    spec = importlib.util.find_spec("liftlab.cloud")
+    if spec is None:
+        pr.append("liftlab is not importable: run uv sync in the workspace")
+        return
+    from liftlab.cloud import decide
+
+    tests = [t for t in tests if "action" in t]
+    if not any(t["expect"] == "allow" for t in tests):
+        pr.append("tests.json: add one test with expect allow for each action the job needs")
+    for t in tests:
+        if decide(pol, t["action"], t["resource"]) != t["expect"]:
+            pr.append(f"policy.json: {t['action']} on {t['resource']} should be {t['expect']}")
+    for s in pol.get("statements", []):
+        if s.get("effect") == "allow":
+            if any(a in ("*", "object:*") for a in s.get("actions", [])):
+                pr.append("policy.json: an allow with a wildcard action grants actions the job never takes")
+            if any(r in ("*", "lift-notes-a/*") for r in s.get("resources", [])):
+                pr.append("policy.json: an allow on a whole bucket or on everything is wider than the job needs")
+
+
+def check_4_3(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    _policy_tests(f, pr)
+    log = lines(f, "run_log.jsonl", pr)
+    ends = [e for e in log if e.get("event") == "run_end"]
+    if log and not any(e.get("event") == "access" and e.get("decision") == "deny" for e in log):
+        pr.append("run_log.jsonl: no denial yet: run the job with the minimal role before you change the job")
+    if ends and ends[-1].get("exit_code") != 0:
+        pr.append("the last run did not finish: read the denial in run_log.jsonl, fix what needs fixing and run again")
+    if any(e.get("event") == "access" and e.get("action") == "object:delete" and e.get("decision") == "allow" for e in log):
+        pr.append("run_log.jsonl: the job was allowed to delete objects")
+    _teardown(f, pr)
+    res = load(f, "results.json", pr)
+    if res:
+        p = prices(root)
+        starts = [e for e in log if e.get("event") == "run_start"]
+        want = sum(max(e["seconds"], p["vm_minimum_seconds"]) / 3600 * _region_rate(root, s["size"]) for s, e in zip(starts, ends))
+        if not near(res.get("runs_sar", -1), want):
+            pr.append("results.json: the runs' cost does not follow from their seconds, the minimum and the s2 rate")
+    filled(f, "findings.md", pr, 110)
+    return pr
+
+
+def check_4_4(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    p = prices(root)
+    left = load(f, "leftovers.json", pr)
+    if left is not None:
+        want = {"old-batch-vm": p["hours_per_month"] * p["vm"]["s4"]["per_hour"] * p["region_factor"]["B"],
+                "scratch-disk": 200 * p["block_disk_per_gib_month"], "tmp-export": 0.0}
+        for name, month in want.items():
+            e = left.get(name)
+            if not e:
+                pr.append(f"leftovers.json: no entry for {name} (see 'uv run liftcloud inventory')")
+                continue
+            if len(str(e.get("why", "")).split()) < 6 or len(str(e.get("decision", "")).split()) < 4:
+                pr.append(f"leftovers.json: {name} needs why it is idle or a risk, and a decision with the role that takes it")
+            if abs(float(e.get("per_month_if_left_sar", -1)) - month) > max(0.02 * month, 0.01):
+                pr.append(f"leftovers.json: the monthly cost of {name} does not match the inventory")
+    g = f / "guard.py"
+    if g.exists():
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("guard_under_check", g)
+        mod = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(mod)
+            cases = [((0.10, 3.00, 5.00), True), ((1.10, 3.00, 5.00), False), ((1.00, 3.00, 5.00), True), ((0.01, 4.20, 5.00), False)]
+            if any(bool(mod.allowed(*args)) != ok for args, ok in cases):
+                pr.append("guard.py: allowed() does not keep spent plus the estimate within 80% of the cap")
+        except NotImplementedError:
+            pr.append("guard.py: allowed() is not written yet")
+    night = load(f, "night.json", pr)
+    if night:
+        if night.get("decision") != "run" or night.get("exit_code") != 0:
+            pr.append("night.json: the night did not run to the end under the guard: run run_night.py with the tenancy's own cap")
+    _teardown(f, pr)
+    res = load(f, "results.json", pr)
+    td = load(f, "teardown.json", [])
+    if res and td and not near(res.get("meter_total_sar", -1), td["total_cost_sar"]):
+        pr.append("results.json: meter_total_sar is not the teardown record's total")
+    if res and left is not None and not near(res.get("leftovers_month_sar", -1), sum(v.get("per_month_if_left_sar", 0) for k, v in left.items() if not k.startswith("_")), 0.01):
+        pr.append("results.json: leftovers_month_sar is not the sum of leftovers.json")
+    return pr

@@ -220,5 +220,44 @@ def day3() -> None:
               f"first send times {s_[:5]}")
 
 
+
+def day4() -> None:
+    """Parallel examples for Day 4: the inspection-photo archive and the quote job, priced on the
+    course's training price sheet. No container engine and no tenancy needed."""
+    from liftlab.cloud import decide
+    from liftlab.common import prices
+
+    p = prices()
+    # session 1: a digest is a hash of the bytes; a tag is a name that can be moved
+    a, b = b"quote job, build 1", b"quote job, build 1 "
+    print("session 1 digests of two contexts one space apart:",
+          hashlib.sha256(a).hexdigest()[:12], hashlib.sha256(b).hexdigest()[:12])
+    for mib in (50, 500, 2048):
+        print(f"session 1 an image of {mib} MiB for a month in the registry: {mib / 1024 * p['registry_per_gib_month']:.4f} SAR")
+    # session 2: the inspection-photo archive, 40 GiB, in each region, and a monthly copy out
+    gib = 40
+    for r in ("A", "B"):
+        print(f"session 2 {gib} GiB of photos for a month in Region {r}: "
+              f"{gib * p['object_storage_per_gib_month'] * p['region_factor'][r]:.2f} SAR")
+    print(f"session 2 copying the {gib} GiB out of the region once: {gib * p['transfer_out_of_region_per_gib']:.2f} SAR")
+    # session 3: the quote job's role, evaluated
+    pol = {"statements": [
+        {"effect": "allow", "actions": ["object:get", "object:list"], "resources": ["quotes-a/open/*"]},
+        {"effect": "allow", "actions": ["object:put"], "resources": ["quotes-a/letters/*"]},
+        {"effect": "deny", "actions": ["object:delete"], "resources": ["quotes-a/*"]}]}
+    for act, res in (("object:get", "quotes-a/open/Q-000102.json"), ("object:put", "quotes-a/open/Q-000102.json"),
+                     ("object:put", "quotes-a/letters/Q-000102.txt"), ("object:delete", "quotes-a/letters/Q-000102.txt"),
+                     ("object:get", "lift-notes-a/notes/part-000.jsonl")):
+        print(f"session 3 {act:<14} {res:<34} {decide(pol, act, res)}")
+    # session 4: pricing units and an accelerator machine forgotten over a weekend
+    g1 = p["vm"]["g1"]["per_hour"]
+    print(f"session 4 g1 left from a Thursday evening run to Sunday morning, 60 h: {60 * g1:.2f} SAR; a month: {p['hours_per_month'] * g1:.2f} SAR")
+    print(f"session 4 s2 for 90 s: {max(90, p['vm_minimum_seconds']) / 3600 * p['vm']['s2']['per_hour']:.4f} SAR; for 20 s: "
+          f"{max(20, p['vm_minimum_seconds']) / 3600 * p['vm']['s2']['per_hour']:.4f} SAR")
+    tin, tout = 3000 * 250, 3000 * 20
+    print(f"session 4 3,000 quotes summarised by a hosted model, 250 tokens in and 20 out each: "
+          f"{tin / 1000 * p['hosted_model_tokens']['input_per_1000'] + tout / 1000 * p['hosted_model_tokens']['output_per_1000']:.2f} SAR")
+
+
 if __name__ == "__main__":
-    {"day1": day1, "day2": day2, "day3": day3}[sys.argv[1]]()
+    {"day1": day1, "day2": day2, "day3": day3, "day4": day4}[sys.argv[1]]()

@@ -1,0 +1,12 @@
+{
+  "_note": "The plan after the rule: restricted data in a private bucket in Region A; only the counts, which name no building or technician, in the shared bucket, which stays private until the data protection officer approves publishing them.",
+  "buckets": {
+    "lift-notes-a": {"region": "A", "public": false},
+    "lift-share-b": {"region": "B", "public": false}
+  },
+  "datasets": {
+    "restricted_extract.jsonl": {"bucket": "lift-notes-a", "class": "restricted"},
+    "tagged_sample.jsonl": {"bucket": "lift-notes-a", "class": "restricted"},
+    "counts_by_category.json": {"bucket": "lift-share-b", "class": "public"}
+  }
+}

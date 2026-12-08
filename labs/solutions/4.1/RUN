@@ -1,0 +1,11 @@
+uv run python prepare.py
+uv run liftcloud image push tagger:1 --context job
+uv run liftcloud image inspect tagger:1
+uv run python -c "import shutil; shutil.copy('containerignore.txt', 'job/.containerignore')"
+uv run liftcloud image push tagger:1 --context job
+uv run liftcloud image inspect tagger:1
+uv run liftcloud inventory
+uv run liftcloud vm create tagger-vm --size s2 --region A --role tagger-role
+uv run liftcloud vm run tagger-vm --image tagger:1 --log run_log.jsonl -- python tag_job.py
+uv run liftcloud teardown --all --record teardown.json
+uv run python cost.py
