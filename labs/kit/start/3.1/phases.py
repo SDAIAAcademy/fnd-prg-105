@@ -46,6 +46,7 @@ a = ap.parse_args()
 ctx = serve("steady", 0) if a.self_serve else contextlib.nullcontext((a.port, None))
 with ctx as (port, _):
     calls = [one_call("localhost", port, "/v1/parts/P-CT-0003/price") for _ in range(20)]
+calls = [{k: round(v, 3) if isinstance(v, float) else v for k, v in c.items()} for c in calls]  # microseconds are enough
 med = {k: round(statistics.median(c[k] for c in calls), 2) for k in ("lookup", "connect", "first_byte", "rest", "total")}
 write_json(Path("phases.json"), {"at": now(), "calls": calls, "median_ms": med, "statuses": sorted({c["status"] for c in calls})})
 print(json.dumps(med, indent=2))

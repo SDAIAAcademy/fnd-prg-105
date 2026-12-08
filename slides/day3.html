@@ -89,9 +89,9 @@
     <p class="lead">A building's access-log service, in the same data centre as the client, answers in 140 ms. The trace shows lookup 2 ms, connect 1 ms, first byte 135 ms, rest 2 ms. What would shorten the call most?</p>
     <div class="opts">
       <div class="opt" data-why="Saves at most 2 ms of a 140 ms call">Caching the name lookup</div>
-      <div class="opt" data-why="The connection is already 1 ms: the network is not the cost">Moving the client nearer the service</div>
+      <div class="opt" data-why="The connection is already 1 ms: the network is not the cost">Moving the client to a machine nearer the service's region</div>
       <div class="opt" data-why="Reading the rest takes 2 ms: the body is small">Compressing the answer</div>
-      <div class="opt" data-ok>Making the service do its work faster, or asking it less often</div>
+      <div class="opt" data-ok>Faster work at the service, or fewer calls to it</div>
     </div>
     <div class="callout tip why"><b>Why.</b> 135 of 140 ms are the wait for the first byte: the service's own work. Only less work or fewer calls change that.</div>
   </div>
@@ -210,7 +210,7 @@ Content-Type: application/json
     <div class="opts">
       <div class="opt" data-ok>Stop and report it: the key is missing, wrong or expired</div>
       <div class="opt" data-why="Treats a client error as a passing failure: the same key gets the same answer">Retry three times with back-off</div>
-      <div class="opt" data-why="Confuses authentication with the certificate check, which happens before any status">Switch off certificate verification</div>
+      <div class="opt" data-why="Confuses authentication with the certificate check, which happens before any status">Switch off certificate verification and send the call again</div>
       <div class="opt" data-why="A 401 is about the client's credentials, not the server's health">Wait for the server to recover</div>
     </div>
     <div class="callout tip why"><b>Why.</b> 4xx says the request is the problem. A 401 needs a person to fix the key, not a retry.</div>
@@ -263,12 +263,20 @@ Content-Type: application/json
 <section class="slide" id="backoff" data-lo="LO4" data-minutes="4">
   <div class="kicker">How long to wait</div>
   <h2>Exponential back-off doubles the longest wait after each failure, up to a cap</h2>
-  <table class="t small">
-    <tr><th>Attempt</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th></tr>
-    <tr><td>wait up to, s</td><td class="num">0.5</td><td class="num">1</td><td class="num">2</td><td class="num">4</td><td class="num">8</td></tr>
-  </table>
-  <p class="small">Base 0.5 s, cap 8 s.</p>
-  <p class="mt"><b>Full jitter</b>: wait a random time between 0 and that bound. Stop after a fixed number of attempts and report.</p>
+  <div class="cols cols-2">
+    <table class="t small">
+      <tr><th>Attempt</th><th class="num">Wait up to, s</th></tr>
+      <tr><td>1</td><td class="num">0.5</td></tr>
+      <tr><td>2</td><td class="num">1</td></tr>
+      <tr><td>3</td><td class="num">2</td></tr>
+      <tr><td>4</td><td class="num">4</td></tr>
+      <tr><td>5</td><td class="num">8</td></tr>
+    </table>
+    <div class="stack">
+      <p>Base 0.5 s, cap 8 s: the bound doubles after each failure until it meets the cap.</p>
+      <p class="mt"><b>Full jitter</b>: wait a random time between 0 and that bound. Stop after a fixed number of attempts and report.</p>
+    </div>
+  </div>
   <aside class="notes"><p>The lab uses a different base and cap; the formula is the same: min(cap, base x 2 to the power attempt minus 1). Ask: why a cap? Why a limit on attempts?</p></aside>
 </section>
 

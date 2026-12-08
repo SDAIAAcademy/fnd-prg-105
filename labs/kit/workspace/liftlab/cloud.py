@@ -389,7 +389,7 @@ def cmd_vm(a, st):
         with log.open("a", encoding="utf-8") as f:
             f.write(json.dumps({"at": start, "event": "run_start", "vm": a.name, "size": vm["size"], "region": vm["region"],
                                 "role": vm.get("role"), "image": a.image, "digest": image["digest"] if image else None,
-                                "command": " ".join(cmd)}) + "\n")
+                                "command": " ".join(a.command)}) + "\n")  # the command as given: no path of this machine
         _save(st)
         code = subprocess.call(cmd, env=env, cwd=cwd)
         st = _load()

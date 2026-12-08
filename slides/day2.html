@@ -10,7 +10,7 @@
   <div class="quiz" data-type="single" data-lo="LO3">
     <p class="lead">A pure Python export runs 8 minutes serially on an s1. With 4 processes on an s4 it runs 3 minutes. Nobody needs it before the next morning. Which do you schedule, by the training price sheet?</p>
     <div class="opts">
-      <div class="opt" data-why="Chooses speed when no window asks for it: the faster run pays four times the rate">4 processes on the s4: it is faster</div>
+      <div class="opt" data-why="Chooses speed when no window asks for it: the faster run pays four times the rate">4 processes on the s4: it finishes in well under half the time</div>
       <div class="opt" data-why="Reaches for threads for computing work: the interpreter lock keeps them on one core">4 threads on the s4</div>
       <div class="opt" data-ok>Serially on the s1: about 0.013 SAR against 0.020 SAR</div>
       <div class="opt" data-why="Assumes the costs are equal: the speed-up of 2.7 is below the rate's factor of 4">Either: they cost the same</div>
@@ -211,10 +211,10 @@ total = float(w.sum())
   <div class="quiz" data-type="single" data-lo="LO1">
     <p class="lead">A 600 MiB file of int8 weights adds 1,200 MiB of resident memory when the team's script loads it. The file has no padding. What is the likely cause?</p>
     <div class="opts">
-      <div class="opt" data-why="Blames the page cache: cached file pages do not count as the process's own copy here">The page cache holds a second copy</div>
+      <div class="opt" data-why="Blames the page cache: cached file pages do not count as the process's own copy here">The page cache holds a second copy of the whole weight file</div>
       <div class="opt" data-why="Treats memory maps as copies: an untouched map adds almost nothing">The script uses a memory map</div>
       <div class="opt" data-why="Thinks working memory is fixed at twice the weights: the course's allowance is 20%, and nothing ran">Working memory is always as large as the weights</div>
-      <div class="opt" data-ok>The script converts the weights to a two-byte format on load</div>
+      <div class="opt" data-ok>It converts the weights to a two-byte format on load</div>
     </div>
     <div class="callout tip why"><b>Why.</b> 1 byte per number becoming 2 doubles the array: the memory now follows the converted format, not the file.</div>
   </div>
@@ -331,7 +331,7 @@ async def careful_lookup(i):
       <div class="opt" data-why="Buys processor for a program that does not use it: busy cores is 0.04">A machine with more cores</div>
       <div class="opt" data-ok>Asynchronous calls with a limit of 25</div>
       <div class="opt" data-why="Uses processes for waiting work: they would work but cost memory and start-up for nothing gained over asyncio">One process per call</div>
-      <div class="opt" data-why="Ignores the limit the owner set: unlimited calls risk refusals and harm the service">Asynchronous calls with no limit</div>
+      <div class="opt" data-why="Ignores the limit the owner set: unlimited calls risk refusals and harm the service">Asynchronous calls with no limit on how many are open</div>
     </div>
     <div class="callout tip why"><b>Why.</b> The time is waiting. With 25 in flight, 1,000 calls of 0.2 s take about 40 rounds of 0.2 s: near 8 s, within the owner's limit.</div>
   </div>
@@ -405,7 +405,7 @@ async def careful_lookup(i):
   <div class="quiz" data-type="single" data-lo="LO1">
     <p class="lead">The merge joins two price lists in memory by looking up each of 30 million part codes in a 6 GiB table. Busy cores 1.0 for the whole run; a random lookup takes 90 ns, an in-order pass over the same entries 8 ns per entry; nothing is read from disk during the run. What limits it?</p>
     <div class="opts">
-      <div class="opt" data-why="Reads busy cores alone: a core waiting on memory still counts as busy">The processor's arithmetic</div>
+      <div class="opt" data-why="Reads busy cores alone: a core waiting on memory still counts as busy">The processor's arithmetic on each record</div>
       <div class="opt" data-why="Names storage although nothing is read from disk during the run">Storage</div>
       <div class="opt" data-ok>Memory: the lookups wait on main memory</div>
       <div class="opt" data-why="Assumes a merge must talk to another machine: no calls are mentioned">The network</div>

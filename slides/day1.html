@@ -122,7 +122,7 @@ uv run lab.py machine</code></pre>
   <div class="quiz" data-type="single" data-lo="LO1">
     <p class="lead">The company's invoice export runs for 300 s. The monitor shows 7.5 processor seconds, peak memory 90 MiB, 4 MiB read, and the log shows one call to the billing system after each of its 3,000 invoices. What limits it?</p>
     <div class="opts">
-      <div class="opt" data-why="Reads a long wall time as heavy computing: 7.5 processor seconds in 300 is a core busy 2.5% of the time">The processor</div>
+      <div class="opt" data-why="Reads a long wall time as heavy computing: 7.5 processor seconds in 300 is a core busy 2.5% of the time">The processor: the run takes 300 s of wall time</div>
       <div class="opt" data-ok>The network: it waits on 3,000 calls</div>
       <div class="opt" data-why="Takes any data read as a storage limit: 4 MiB in 300 s is a trickle">Storage</div>
       <div class="opt" data-why="Assumes a slow job must be short of memory: 90 MiB is small and the run never grows">Memory</div>
@@ -324,7 +324,7 @@ gib_per_s = bytes_per_element / (ns_per_element * 1e-9) / 2**30
     <p class="lead">The quality team's audit reads 400,000 inspection photos' captions, one 300-byte file each, 120 MB in all. It takes 25 minutes on a disk rated far above 120 MB a minute. What will help most?</p>
     <div class="opts">
       <div class="opt" data-ok>Pack the captions into a few large files</div>
-      <div class="opt" data-why="Blames throughput: the disk is nowhere near its bytes-per-second limit">A disk with twice the throughput</div>
+      <div class="opt" data-why="Blames throughput: the disk is nowhere near its bytes-per-second limit">A disk with twice the throughput of the current one</div>
       <div class="opt" data-why="Treats size as the problem: compressing 300-byte files adds work per file and keeps the file count">Compress each caption file</div>
       <div class="opt" data-why="Assumes the processor is short: the time goes to the operating system's per-file work, which more cores do not remove">A machine with more cores</div>
     </div>
