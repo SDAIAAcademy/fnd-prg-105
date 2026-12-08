@@ -1,0 +1,3 @@
+! uv run python naive.py --self-serve
+uv run python refresh.py --self-serve
+uv run python cost.py

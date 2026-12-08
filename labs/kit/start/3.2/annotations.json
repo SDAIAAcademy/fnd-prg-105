@@ -1,0 +1,18 @@
+{
+  "_labels": ["NAME_LOOKUP", "CONNECT", "TLS_HANDSHAKE", "CERTIFICATE_CHECK", "REQUEST_LINE", "REQUEST_HEADERS", "STATUS_LINE", "RESPONSE_HEADERS", "RESPONSE_BODY", "CLIENT_WAIT"],
+  "_how": "For each group of lines of the trace, write one label from _labels and a note of a few words on what the lines say.",
+  "01-02": {"label": "?", "note": "?"},
+  "03-04": {"label": "?", "note": "?"},
+  "05-11": {"label": "?", "note": "?"},
+  "12": {"label": "?", "note": "?"},
+  "13-19": {"label": "?", "note": "?"},
+  "20": {"label": "?", "note": "?"},
+  "21-24": {"label": "?", "note": "?"},
+  "26": {"label": "?", "note": "?"},
+  "27-30": {"label": "?", "note": "?"},
+  "32": {"label": "?", "note": "?"},
+  "33": {"label": "?", "note": "?"},
+  "38": {"label": "?", "note": "?"},
+  "39-41": {"label": "?", "note": "?"},
+  "43": {"label": "?", "note": "?"}
+}

@@ -9,7 +9,8 @@
 
 It builds a fresh workspace in FOLDER (which must not exist yet), syncs its environment, lays
 each reference answer over the lab's starting state, runs the steps the lab page names
-(solutions/<id>/RUN, one command per line, from the lab's folder) and then the lab's own check.
+(solutions/<id>/RUN, one command per line, from the lab's folder; a line that starts
+with ! is a step the lab runs to watch it fail) and then the lab's own check.
 Labs that call the mock API start it inside their own process (--self-serve), so nothing is
 left running. The cloud labs use the local stand-in tenancy. The last line counts the labs that
 pass.
@@ -66,8 +67,15 @@ def main() -> int:
         ok = True
         for step in (src / "RUN").read_text(encoding="utf-8").splitlines():
             if step.strip() and not step.startswith("#"):
-                print(f"[{lab}] $ {step}", flush=True)
-                if subprocess.run(step, shell=True, cwd=work / lab, env=env).returncode != 0:
+                expect_fail = step.startswith("!")  # a step the lab runs to watch it fail
+                step = step.lstrip("! ")
+                print(f"[{lab}] $ {step}{'   (expected to fail)' if expect_fail else ''}", flush=True)
+                rc = subprocess.run(step, shell=True, cwd=work / lab, env=env).returncode
+                if expect_fail and rc == 0:
+                    print(f"[{lab}] this step should have failed: {step}")
+                    ok = False
+                    break
+                if rc != 0 and not expect_fail:
                     print(f"[{lab}] step failed: {step}")
                     ok = False
                     break

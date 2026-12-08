@@ -1,158 +1,423 @@
-<section class="slide title" id="title" data-auto="title">
-  <aside class="notes">REPLACE: welcome; introduce yourself; one question to the room that calibrates the pace; the rhythm of the day</aside>
+<section class="slide title" id="title" data-auto="title" data-minutes="1">
+  <aside class="notes"><p>Day 3 follows one call from a name to a status code, then builds a client that survives a bad night. Ask: "Who has had a nightly job stop on a network error and found out in the morning?"</p><p>Same rhythm: an estimate with the assistant off, a measurement, a cost.</p></aside>
 </section>
 
-<section class="slide" id="agenda" data-auto="agenda"></section>
+<section class="slide" id="agenda" data-auto="agenda" data-minutes="1"></section>
+
+<section class="slide" id="review-day2" data-lo="LO1" data-minutes="3">
+  <div class="kicker">Review of Day 2</div>
+  <h2>Which machine does this model need?</h2>
+  <div class="quiz" data-type="single" data-lo="LO1">
+    <p class="lead">A summarising model has 2 billion parameters, stored and kept at fp16. Using the course's allowances (weights x 1.2, plus 1 GiB), what is the smallest memory that holds it?</p>
+    <div class="opts">
+      <div class="opt" data-why="Counts the weights alone, with no working memory or runtime">About 3.7 GiB</div>
+      <div class="opt" data-ok>About 5.5 GiB</div>
+      <div class="opt" data-why="Converts to fp32 on load, the copy Day 2 removed">About 9.9 GiB</div>
+      <div class="opt" data-why="Reads parameters as bytes and doubles nothing">About 2 GB</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 2 x 10 to the 9th x 2 bytes = 3.73 GiB; x 1.2 = 4.47; plus 1 = about 5.5 GiB.</div>
+  </div>
+  <aside class="notes"><p>Answer: about 5.5 GiB. Ask the follow-up: which machine of the price sheet? An s4 (8 GiB): the s2 has 4 GiB. Let the room find it on the sheet.</p></aside>
+</section>
 
 <!-- Session 1 -->
 
-<section class="slide section" id="s1" data-auto="section" data-session="1"></section>
+<section class="slide section" id="s1" data-auto="section" data-session="1" data-minutes="1"></section>
 
-<section class="slide" id="s1-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
+<section class="slide" id="address-port" data-lo="LO2" data-minutes="4">
+  <div class="kicker">Where a call goes</div>
+  <h2>An address finds the machine; a port finds the program on it</h2>
   <div class="cols cols-2">
     <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
+      <li><b>Address</b>: the machine, such as 203.0.113.24 (a documentation address)</li>
+      <li><b>Port</b>: a number from 0 to 65,535; a server program listens on one</li>
+      <li><b>Socket</b>: one end of a conversation, an address and a port</li>
     </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
+    <div class="card c-teal"><h4>In the case</h4><p class="small mb0">The parts team's price API listens on port 443 of its machine. In the labs, the mock listens on port 8765 of your own computer, address 127.0.0.1.</p></div>
   </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+  <aside class="notes"><p>127.0.0.1 is the computer itself: nothing leaves the laptop in today's labs. That is why the phases are fast and why the timings are a floor, not what a real network gives.</p></aside>
 </section>
 
-<section class="slide" id="s1-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
+<section class="slide" id="open-closed" data-lo="LO2" data-minutes="4">
+  <div class="kicker">Knocking on a port</div>
+  <h2>Open, refused or no answer: three different stories</h2>
+  <table class="t small">
+    <tr><th>Result</th><th>What it means</th><th>Look next at</th></tr>
+    <tr><td>open</td><td>a program accepted the connection</td><td>what it answers</td></tr>
+    <tr><td>refused</td><td>the machine is there; nothing listens on that port</td><td>the port number, whether the server runs</td></tr>
+    <tr><td>no answer (timeout)</td><td>nothing replied at all</td><td>the address, a firewall, the machine</td></tr>
+  </table>
+  <div class="callout note mt"><b>Varies by system.</b> Some systems retry a refused connection before reporting it, so "refused" can take seconds. Lab 3.1 shows what yours does.</div>
+  <aside class="notes"><p>The distinction saves time in an incident: "refused" sends you to the server, "no answer" to the network. Do not quote lab 3.1's timings here.</p></aside>
+</section>
+
+<section class="slide" id="name-lookup" data-lo="LO2" data-minutes="4">
+  <div class="kicker">Name lookup</div>
+  <h2>Before connecting, the client turns a name into an address</h2>
   <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+    <div class="step c-teal"><b>1 · Name</b>parts-api.lift.test</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>2 · Lookup</b>the system's resolver asks</div>
+    <div class="arrow">→</div>
+    <div class="step c-purple"><b>3 · Address</b>or an error: no such name</div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <ul class="bullets mt">
+    <li>Answers are cached, so the second lookup is usually faster</li>
+    <li>A name that does not exist will not exist a second later: report it, do not retry it many times</li>
+  </ul>
+  <aside class="notes"><p>Names ending in .test are reserved for testing, which is why the case's host name uses it: it can never reach a real machine. Lab 3.1 looks one up and watches it fail.</p></aside>
+</section>
+
+<section class="slide" id="phases" data-lo="LO2" data-minutes="4">
+  <div class="kicker">The phases of one call</div>
+  <h2>One call to a local alarm status service: 25.4 ms, almost all of it waiting</h2>
+  <table class="t small">
+    <tr><th>Phase</th><th class="num">Median, ms</th></tr>
+    <tr><td>name lookup</td><td class="num">1.4</td></tr>
+    <tr><td>connect</td><td class="num">1.2</td></tr>
+    <tr><td>send, then wait for the first byte (the service works 20 ms)</td><td class="num">22.5</td></tr>
+    <tr><td>read the rest</td><td class="num">0.4</td></tr>
+  </table>
+  <p class="caption">Twenty calls on the build laptop to a small service started for the slide, not the lab's mock; <code>labs/_tools/slide_examples.py day3</code>. Yours will differ.</p>
+  <aside class="notes"><p>Each timer starts where the one before stopped, so the phases add up to the total. Across a real network the lookup and the connect each add at least one round trip, and an encrypted connection adds the handshake of session 2.</p></aside>
+</section>
+
+<section class="slide" id="check-phases" data-lo="LO2" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>Where does the time go?</h2>
+  <div class="quiz" data-type="single" data-lo="LO2">
+    <p class="lead">A building's access-log service, in the same data centre as the client, answers in 140 ms. The trace shows lookup 2 ms, connect 1 ms, first byte 135 ms, rest 2 ms. What would shorten the call most?</p>
+    <div class="opts">
+      <div class="opt" data-why="Saves at most 2 ms of a 140 ms call">Caching the name lookup</div>
+      <div class="opt" data-why="The connection is already 1 ms: the network is not the cost">Moving the client nearer the service</div>
+      <div class="opt" data-why="Reading the rest takes 2 ms: the body is small">Compressing the answer</div>
+      <div class="opt" data-ok>Making the service do its work faster, or asking it less often</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 135 of 140 ms are the wait for the first byte: the service's own work. Only less work or fewer calls change that.</div>
+  </div>
+  <aside class="notes"><p>Answer: the service's work, or fewer calls. The scenario is invented. Connect this to Day 2: overlapping such calls hides the wait but does not shorten each one.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-3-1" data-auto="lab" data-lab="3.1">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>Two terminals: the mock with profile steady in one. Anyone whose firewall blocks local ports runs each script with <code>--self-serve</code>. On Windows the refused port takes about 2 s: say so before someone thinks the script hung.</p><p>When the phases do not add up, ask where each timer starts.</p></aside>
 </section>
 
 <!-- Session 2 -->
 
-<section class="slide section" id="s2" data-auto="section" data-session="2"></section>
+<section class="slide section" id="s2" data-auto="section" data-session="2" data-minutes="1"></section>
 
-<section class="slide" id="s2-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
-  <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
+<section class="slide" id="tls-three" data-lo="LO2" data-minutes="4">
+  <div class="kicker">Transport encryption</div>
+  <h2>An encrypted connection gives three things: who, secret, unchanged</h2>
+  <div class="cols cols-3">
+    <div class="card c-teal"><h4>Authentication</h4><p class="small mb0">The server proves it is the name you asked for, with its certificate.</p></div>
+    <div class="card c-cyan"><h4>Confidentiality</h4><p class="small mb0">Only the two ends can read what passes, the key included.</p></div>
+    <div class="card c-purple"><h4>Integrity</h4><p class="small mb0">Nothing can be changed on the way without being noticed.</p></div>
   </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+  <p class="caption">TLS 1.3, RFC 8446 (in course sources).</p>
+  <aside class="notes"><p>These are the three properties RFC 8446 names for the protocol. The bearer key travels inside the encrypted connection: without encryption anyone on the path could copy it.</p></aside>
 </section>
 
-<section class="slide" id="s2-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
+<section class="slide" id="handshake" data-lo="LO2" data-minutes="4">
+  <div class="kicker">The handshake</div>
+  <h2>The handshake agrees keys and shows the certificate before any request</h2>
   <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+    <div class="step c-teal"><b>1 · Hellos</b>versions and ciphers offered and chosen</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>2 · Certificate</b>the server's, signed by an issuer</div>
+    <div class="arrow">→</div>
+    <div class="step c-purple"><b>3 · Finished</b>both sides confirm the keys</div>
+    <div class="arrow">→</div>
+    <div class="step c-coral"><b>4 · Request</b>only now</div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <div class="callout note mt"><b>A cost per connection.</b> The handshake adds round trips. Reusing one connection for many calls pays it once.</div>
+  <aside class="notes"><p>Keep to the order of events; the cryptography is out of scope. Ask: what in lab 3.1's stretch would change with an encrypted connection?</p></aside>
+</section>
+
+<section class="slide" id="certificate" data-lo="LO2" data-minutes="4">
+  <div class="kicker">The certificate check</div>
+  <h2>The client checks the name, the dates and the issuer, and stops if any fails</h2>
+  <ul class="bullets">
+    <li>The name in the certificate matches the host the client asked for</li>
+    <li>Today is between its start and expiry dates</li>
+    <li>It is signed by an issuer the client trusts</li>
+  </ul>
+  <div class="callout warn mt"><b>Never switch the check off.</b> "Verify = false" makes the error go away and removes the authentication: the key then goes to whoever answers.</div>
+  <aside class="notes"><p>The common shortcut under deadline is to disable verification. The right fixes: renew the certificate, install the company's issuer, correct the host name. Lab 3.2 asks what an expired certificate does to the call.</p></aside>
+</section>
+
+<section class="slide" id="request-anatomy" data-lo="LO2 LO4" data-minutes="4">
+  <div class="kicker">A request</div>
+  <h2>A request is a method, a path and headers</h2>
+  <pre class="code" data-file="request"><code class="language-http">POST /v1/alarms/B-0217/acknowledge HTTP/1.1
+Host: alarms.lift.test
+Authorization: Bearer [hidden]
+Content-Type: application/json
+
+{"by": "TC-07"}</code></pre>
+  <ul class="bullets mt">
+    <li><b>GET</b> reads; <b>POST</b> asks the server to act; <b>PUT</b> and <b>DELETE</b> set or remove</li>
+    <li>Headers carry who you are, what you send and what you accept</li>
+  </ul>
+  <aside class="notes"><p>The alarm service is a parallel example, not the parts API of lab 3.2. Point at the key's place in the headers: in a trace or a log it must be hidden.</p></aside>
+</section>
+
+<section class="slide" id="status-classes" data-lo="LO2 LO4" data-minutes="4">
+  <div class="kicker">Status codes</div>
+  <h2>The first digit of the status says who should act</h2>
+  <table class="t small">
+    <tr><th>Class</th><th>Meaning</th><th>Examples</th></tr>
+    <tr><td>2xx</td><td>success</td><td>200 OK, 201 Created</td></tr>
+    <tr><td>3xx</td><td>go elsewhere</td><td>301, 304</td></tr>
+    <tr><td>4xx</td><td>the client's request is the problem</td><td>401, 404, 429</td></tr>
+    <tr><td>5xx</td><td>the server failed</td><td>500, 503</td></tr>
+  </table>
+  <p class="caption">RFC 9110, section 15; 429 from RFC 6585 (in course sources).</p>
+  <aside class="notes"><p>1xx exists and is rarely seen by application code. 429 is a client error by class, yet a retry after waiting is right: session 4. Ask: who acts on a 401? On a 503?</p></aside>
+</section>
+
+<section class="slide" id="headers-wait" data-lo="LO4" data-minutes="4">
+  <div class="kicker">Headers that matter today</div>
+  <h2>Some headers tell the client how long to wait</h2>
+  <pre class="code" data-file="response"><code class="language-http">HTTP/1.1 503 Service Unavailable
+Retry-After: 30
+Content-Type: application/json
+
+{"error": "maintenance", "detail": "back at 02:15"}</code></pre>
+  <ul class="bullets mt">
+    <li><b>Retry-After</b>: seconds, or a date, before trying again</li>
+    <li><b>Cache-Control: max-age</b>: how long an answer may be reused</li>
+  </ul>
+  <aside class="notes"><p>RFC 9110 allows Retry-After as seconds or as an HTTP date, and names its use with 503; RFC 6585 says a 429 may include it. Sessions 3 and 4 act on it.</p></aside>
+</section>
+
+<section class="slide" id="key-in-env" data-lo="LO4" data-minutes="2">
+  <div class="kicker">The key</div>
+  <h2>The key lives in the environment, never in the code, the log or a trace</h2>
+  <div class="cols cols-2">
+    <div class="card c-coral"><h4>Where it leaks</h4><p class="small mb0">Committed in code, printed in a log line, pasted into a trace or into a chat with an assistant.</p></div>
+    <div class="card c-teal"><h4>Where it lives</h4><p class="small mb0">A <code>.env</code> file outside git, or the tenancy's secret store; the program reads it at start.</p></div>
+  </div>
+  <div class="callout warn mt"><b>The company's rule.</b> Only Public data goes into a generative AI tool. A key, a trace with a key, or Restricted notes never do.</div>
+  <aside class="notes"><p>The course key opens only the mock. Treat it as if it were real: the habit is the point. Ask the room to search their own workspace for the key after lab 3.3.</p></aside>
+</section>
+
+<section class="slide" id="check-trace" data-lo="LO2 LO4" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>What should the client do with this answer?</h2>
+  <div class="quiz" data-type="single" data-lo="LO2 LO4">
+    <p class="lead">A client asks the alarm service for a building's status and gets <code>HTTP/1.1 401 Unauthorized</code>. What should it do?</p>
+    <div class="opts">
+      <div class="opt" data-ok>Stop and report it: the key is missing, wrong or expired</div>
+      <div class="opt" data-why="Treats a client error as a passing failure: the same key gets the same answer">Retry three times with back-off</div>
+      <div class="opt" data-why="Confuses authentication with the certificate check, which happens before any status">Switch off certificate verification</div>
+      <div class="opt" data-why="A 401 is about the client's credentials, not the server's health">Wait for the server to recover</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> 4xx says the request is the problem. A 401 needs a person to fix the key, not a retry.</div>
+  </div>
+  <aside class="notes"><p>Answer: stop and report. The scenario is invented. Ask what a 503 would have changed.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-3-2" data-auto="lab" data-lab="3.2">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>AI off: the labelling is the exercise. Walk the room and ask "where does this phase end?" rather than naming labels. The check prints only a count; do not say which labels are wrong.</p><p>The trace is synthetic: a documentation address, a host under .test, a hidden key.</p></aside>
 </section>
 
 <!-- Session 3 -->
 
-<section class="slide section" id="s3" data-auto="section" data-session="3"></section>
+<section class="slide section" id="s3" data-auto="section" data-session="3" data-minutes="1"></section>
 
-<section class="slide" id="s3-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
-  <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
-  </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+<section class="slide" id="timeouts" data-lo="LO4" data-minutes="4">
+  <div class="kicker">Timeouts</div>
+  <h2>Without a timeout, one stalled call holds the whole night</h2>
+  <ul class="bullets">
+    <li>Most libraries wait for ever by default</li>
+    <li>A <b>connect timeout</b> bounds the wait for a connection; a <b>read timeout</b> bounds the wait for each answer</li>
+    <li>Choose it from the service's normal times: a few times its slow answers, not a guess</li>
+  </ul>
+  <div class="callout tip mt"><b>A timeout turns a stall into an error</b>, and an error can be retried, logged and counted.</div>
+  <aside class="notes"><p>Lab 3.3's naive script has no timeout: let participants see what that does rather than describe it. A timeout is also a cost decision: a stall holds a paid machine.</p></aside>
 </section>
 
-<section class="slide" id="s3-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
-  <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+<section class="slide" id="what-to-retry" data-lo="LO4" data-minutes="4">
+  <div class="kicker">What to retry</div>
+  <h2>Retry what a later attempt may fix, and nothing else</h2>
+  <div class="cols cols-2">
+    <div class="card c-teal"><h4>Retry</h4><p class="small mb0">Timeouts, dropped connections, 5xx answers, and 429 after waiting.</p></div>
+    <div class="card c-coral"><h4>Do not retry</h4><p class="small mb0">400, 401, 403, 404: the same request gets the same answer. Report them.</p></div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <aside class="notes"><p>A retry of a 401 costs a call, adds load and hides the real problem. A bare <code>except:</code> that retries everything is the usual cause.</p></aside>
+</section>
+
+<section class="slide" id="idempotent" data-lo="LO4" data-minutes="3">
+  <div class="kicker">Safe to repeat?</div>
+  <h2>Repeat a request blindly only if repeating it changes nothing</h2>
+  <ul class="bullets">
+    <li>GET, HEAD, PUT and DELETE are idempotent: two are the same as one</li>
+    <li>POST is not: a lost answer to "acknowledge this alarm" may hide a success</li>
+    <li>For a POST, retry only with an idempotency key the server honours, or check first</li>
+  </ul>
+  <p class="caption">Idempotent methods: RFC 9110, section 9.2.2 (in course sources).</p>
+  <aside class="notes"><p>The parts price refresh only reads, so its retries are safe. The capstone's model calls are also reads in effect; a job that writes orders would need the extra care.</p></aside>
+</section>
+
+<section class="slide" id="backoff" data-lo="LO4" data-minutes="4">
+  <div class="kicker">How long to wait</div>
+  <h2>Exponential back-off doubles the longest wait after each failure, up to a cap</h2>
+  <table class="t small">
+    <tr><th>After attempt</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th></tr>
+    <tr><td>longest wait, s (base 0.5, cap 8)</td><td class="num">0.5</td><td class="num">1</td><td class="num">2</td><td class="num">4</td><td class="num">8</td></tr>
+  </table>
+  <p class="mt"><b>Full jitter</b>: wait a random time between 0 and that bound. Stop after a fixed number of attempts and report.</p>
+  <aside class="notes"><p>The lab uses a different base and cap; the formula is the same: min(cap, base x 2 to the power attempt minus 1). Ask: why a cap? Why a limit on attempts?</p></aside>
+</section>
+
+<section class="slide" id="herd" data-lo="LO4" data-minutes="3">
+  <div class="kicker">Why random</div>
+  <h2>500 clients retrying after the same second arrive together; jitter spreads them</h2>
+  <div class="cols cols-2">
+    <div class="stat center"><div class="big">500</div><div class="lbl">calls in the busiest 50 ms, fixed 1 s wait</div></div>
+    <div class="stat center"><div class="big">35</div><div class="lbl">calls in the busiest 50 ms, full jitter up to 1 s</div></div>
+  </div>
+  <p class="caption">A simulation, seed 3; <code>labs/_tools/slide_examples.py day3</code>.</p>
+  <aside class="notes"><p>A server that failed under load and recovers meets the whole herd again at the same instant, and fails again. Jitter is a courtesy to the owner and a help to yourself.</p></aside>
+</section>
+
+<section class="slide" id="retry-log" data-lo="LO4" data-minutes="3">
+  <div class="kicker">The log</div>
+  <h2>Log each attempt: what was asked, what came back, how long, what next</h2>
+  <pre class="code" data-file="retry log, one line per attempt"><code class="language-json">{"item": "B-0217", "attempt": 2, "outcome": "timeout", "ms": 1001, "wait_s": 0.41}</code></pre>
+  <ul class="bullets mt">
+    <li>Enough to count retries and price them the next morning</li>
+    <li>Never the headers, so never the key</li>
+  </ul>
+  <aside class="notes"><p>Logs are kept, copied and shared; anything in them leaks eventually. A count of retries in the log is the evidence the outcome asks for.</p></aside>
+</section>
+
+<section class="slide" id="check-retry" data-lo="LO4" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>Which failures should the client retry?</h2>
+  <div class="quiz" data-type="single" data-lo="LO4">
+    <p class="lead">A nightly job reads 5,000 building statuses. Overnight it met: 12 timeouts, 30 answers of 503, 4 answers of 404 for demolished buildings, and 1 answer of 401 when a key expired during the night. Which should it retry?</p>
+    <div class="opts">
+      <div class="opt" data-why="Retries client errors that will answer the same each time">All 47</div>
+      <div class="opt" data-why="Forgets that a timeout is often a passing stall">Only the 30 answers of 503</div>
+      <div class="opt" data-ok>The 12 timeouts and the 30 answers of 503</div>
+      <div class="opt" data-why="Retries the 404s, which will never change, and drops the timeouts">The 503s and the 404s</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> Timeouts and 5xx may succeed later. 404 will not; 401 needs a person to renew the key.</div>
+  </div>
+  <aside class="notes"><p>Answer: the timeouts and the 503s. The scenario is invented. Ask what the log should show for the 401.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-3-3" data-auto="lab" data-lab="3.3">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>Let everyone run the naive script first and read its last line aloud. The failures are deterministic: everyone meets the same schedule, so pairs can compare logs.</p><p>Watch for a key left in <code>client.py</code>, a bare <code>except:</code>, and a fixed wait instead of a random one. The check names the fault, not the fix.</p></aside>
 </section>
 
 <!-- Session 4 -->
 
-<section class="slide section" id="s4" data-auto="section" data-session="4"></section>
+<section class="slide section" id="s4" data-auto="section" data-session="4" data-minutes="1"></section>
 
-<section class="slide" id="s4-idea">
-  <div class="kicker">REPLACE: the question this slide answers</div>
-  <h2>REPLACE: one idea, stated as a sentence</h2>
-  <div class="cols cols-2">
-    <ul class="bullets">
-      <li>REPLACE: at most six bullets, each a complete thought</li>
-      <li>REPLACE: bold the key phrase; numbers come from the lab run, not from memory</li>
-    </ul>
-    <div class="card c-teal"><h4>In the case study</h4><p class="small mb0">REPLACE: tie the idea to the case study and its data</p></div>
-  </div>
-  <div class="callout warn mt"><b>What goes wrong.</b> REPLACE: the failure participants will hit, and how to recognise it</div>
-  <aside class="notes">REPLACE: what to say, the demo to run, the question to ask the room, the common failure and its fix</aside>
+<section class="slide" id="limit-429" data-lo="LO4" data-minutes="4">
+  <div class="kicker">Rate limits</div>
+  <h2>A 429 says "too many requests": wait as long as the server asks</h2>
+  <pre class="code" data-file="response"><code class="language-http">HTTP/1.1 429 Too Many Requests
+Retry-After: 2
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 0</code></pre>
+  <ul class="bullets mt">
+    <li>Retry-After wins over the client's own back-off: the server knows its window</li>
+    <li>The X-RateLimit headers are common but not standard: read the API's documentation</li>
+  </ul>
+  <aside class="notes"><p>A refused call is still a call: many price sheets bill it, and the training sheet does. Honouring Retry-After stops the waste; pacing prevents it.</p></aside>
 </section>
 
-<section class="slide" id="s4-steps">
-  <div class="kicker">Step by step</div>
-  <h2>REPLACE: a process, shown one step per key press</h2>
+<section class="slide" id="token-bucket" data-lo="LO4" data-minutes="4">
+  <div class="kicker">Pacing</div>
+  <h2>A token bucket lets a call leave only when a token is there</h2>
   <div class="flow">
-    <div class="step c-teal"><b>1 · REPLACE: name</b>REPLACE: what happens first</div>
-    <div class="arrow frag" data-frag="b">→</div><div class="step c-cyan frag" data-frag="b"><b>2 · REPLACE: name</b>REPLACE: the next piece</div>
-    <div class="arrow frag" data-frag="c">→</div><div class="step c-coral frag" data-frag="c"><b>3 · REPLACE: name</b>REPLACE: the result</div>
+    <div class="step c-teal"><b>Refill</b>tokens arrive at the rate</div>
+    <div class="arrow">→</div>
+    <div class="step c-cyan"><b>Hold</b>at most the capacity</div>
+    <div class="arrow">→</div>
+    <div class="step c-coral"><b>Spend</b>one token per call, or wait</div>
   </div>
-  <div class="callout tip mt frag"><b>Takeaway.</b> REPLACE: the one sentence to remember</div>
-  <aside class="notes">Press once per step and say what each step adds before the next one appears. REPLACE: the example to walk through</aside>
+  <p class="mt">One bucket is shared by every thread of the client, under a lock, so the rate holds for the whole program.</p>
+  <aside class="notes"><p>Use the monotonic clock, never the wall clock: the wall clock can jump. Lab 3.4 writes it; do not show the code.</p></aside>
+</section>
+
+<section class="slide" id="capacity" data-lo="LO4" data-minutes="3">
+  <div class="kicker">Capacity</div>
+  <h2>At 3 a second, a capacity of 3 lets 5 calls through in the first second</h2>
+  <table class="t small">
+    <tr><th>Bucket</th><th>First sends, s</th><th class="num">Calls in the first second</th></tr>
+    <tr><td>rate 3, capacity 1</td><td>0, 0.33, 0.67, 1.0</td><td class="num">3</td></tr>
+    <tr><td>rate 3, capacity 3</td><td>0, 0, 0, 0.33, 0.67</td><td class="num">5</td></tr>
+  </table>
+  <p class="caption">A simulation; <code>labs/_tools/slide_examples.py day3</code>.</p>
+  <aside class="notes"><p>Capacity is the burst the bucket allows. Against a server that counts calls in any one second, a full bucket plus the refill breaks the limit. Keep a little under the rate too: the client's clock and the server's are not the same.</p></aside>
+</section>
+
+<section class="slide" id="threads-rate" data-lo="LO3 LO4" data-minutes="3">
+  <div class="kicker">More threads?</div>
+  <h2>Under a rate limit, threads cover slow calls; they do not raise the rate</h2>
+  <ul class="bullets">
+    <li>The shortest night is the calls divided by the rate, whatever the threads</li>
+    <li>Enough threads to keep the bucket busy while some calls wait or time out</li>
+    <li>More threads than that only queue at the bucket, or, without one, collect refusals</li>
+  </ul>
+  <div class="callout tip mt"><b>Estimate first.</b> 1,200 calls at 3 a second: at least 400 s. A deadline of 300 s cannot be met without a higher limit or fewer calls.</div>
+  <aside class="notes"><p>The fix for a deadline under a limit is a conversation with the owner, a cache, or fewer calls, not more threads. Link to the Day 2 slide on the limit as a promise.</p></aside>
+</section>
+
+<section class="slide" id="wasted-calls" data-lo="LO4 LO6" data-minutes="3">
+  <div class="kicker">The bill</div>
+  <h2>Count wasted calls: refusals and retries are billed like answers</h2>
+  <ul class="bullets">
+    <li>Cost of the night = calls x the price per call, refused ones included</li>
+    <li>The share of 429s in the log is the share of the API bill wasted</li>
+    <li>Plus the machine's time spent waiting, by the second</li>
+  </ul>
+  <aside class="notes"><p>Lab 3.4 prices both runs at 12,000 parts a night. Ask for a guess of the burst's wasted share before the lab; do not give the number.</p></aside>
+</section>
+
+<section class="slide" id="check-limit" data-lo="LO4" data-minutes="3">
+  <div class="kicker">Checkpoint</div>
+  <h2>How does the client meet the limit?</h2>
+  <div class="quiz" data-type="single" data-lo="LO4">
+    <p class="lead">The access-log service allows 10 calls a second. A client with 16 threads gets 40% of its calls refused with 429 and Retry-After: 1. What should change first?</p>
+    <div class="opts">
+      <div class="opt" data-why="Raises the demand on a server that already refuses it">32 threads, to finish the retries sooner</div>
+      <div class="opt" data-ok>One shared token bucket a little under 10 a second, and wait as Retry-After asks</div>
+      <div class="opt" data-why="Paces each thread on its own: 16 buckets allow 16 times the rate">A bucket of 10 a second in each thread</div>
+      <div class="opt" data-why="Ignores the server's answer and keeps the refusals coming">Retry the 429s at once</div>
+    </div>
+    <div class="callout tip why"><b>Why.</b> The rate is the server's; one shared bucket keeps the whole client under it, and Retry-After handles the rare refusal.</div>
+  </div>
+  <aside class="notes"><p>Answer: one shared bucket and Retry-After. The scenario is invented. "A bucket in each thread" is the lab's most common fault.</p></aside>
 </section>
 
 <section class="slide lab" id="lab-3-4" data-auto="lab" data-lab="3.4">
-  <aside class="notes">REPLACE: what to watch for while participants work, the typical problems, and the fallback for anyone who did not finish an earlier lab</aside>
+  <aside class="notes"><p>The paced night takes about two minutes in full mode: use it to ask each pair for their estimate of the shortest night. Quick mode (LIFTLAB_QUICK=1) takes 20 s for anyone short of time.</p><p>If a participant's lab 3.3 client is unfinished, nothing is lost: this lab supplies its own.</p></aside>
 </section>
 
-<section class="slide" id="wrap-up">
-  <div class="kicker">Day 3 · wrap-up</div>
+<section class="slide" id="wrap-up" data-minutes="2">
+  <div class="kicker">Day 3</div>
   <h2>Three things to keep</h2>
   <div class="cols cols-3">
-    <div class="card c-teal"><h4>Remember</h4><p class="small mb0">REPLACE: one idea participants keep</p></div>
-    <div class="card c-coral"><h4>Remember</h4><p class="small mb0">REPLACE: one idea participants keep</p></div>
-    <div class="card c-purple"><h4>Remember</h4><p class="small mb0">REPLACE: one idea participants keep</p></div>
+    <div class="card c-teal"><h4>Phases</h4><p class="small mb0">Lookup, connect, handshake, wait, read: time them before blaming the network.</p></div>
+    <div class="card c-cyan"><h4>Retry with judgement</h4><p class="small mb0">A timeout on every call; retry only what may succeed, with jitter.</p></div>
+    <div class="card c-coral"><h4>Inside the limit</h4><p class="small mb0">One shared bucket, Retry-After honoured, wasted calls priced.</p></div>
   </div>
+  <aside class="notes"><p>Ask for one number from lab 3.3's log and one from lab 3.4's costs. Tomorrow: the cloud, where every resource left running is on the bill.</p></aside>
 </section>
 
-<section class="slide dark" id="next" data-label="Next">
-  <div class="kicker">Next</div>
-  <h2>Day 4: REPLACE: the theme of this unit, in a few words</h2>
-  <p class="lead">REPLACE: what participants prepare before then; unfinished labs can be finished at home</p>
-  <aside class="notes">REPLACE: accounts, installs or reading participants need before the next unit</aside>
+<section class="slide dark" id="next" data-minutes="2">
+  <div class="kicker">Before Day 4</div>
+  <h2>Thirty minutes of guided study</h2>
+  <ul class="bullets">
+    <li>Finish any lab whose check does not say PASS</li>
+    <li>Run <code>uv run liftcloud --help</code> in the workspace and read the commands of the stand-in tenancy</li>
+    <li>Read the capstone brief in <code>capstone/BRIEF.md</code> once</li>
+  </ul>
+  <aside class="notes"><p>Lab 4.4 tomorrow afternoon opens the capstone sizing note. A first reading of the brief tonight makes that step shorter. Docker or Podman is not required for any assessed step; lab 4.1 says what to do without one.</p></aside>
 </section>

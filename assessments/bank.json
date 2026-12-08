@@ -8,8 +8,8 @@
       "prompt": "A report generator ran for 120 s on an 8-core machine and used 118 processor seconds, with 60 MiB of memory and almost no disk. What does the monitor say?",
       "options": [
         "It waited on storage most of the time",
-        "It kept one core busy: it is processor-limited and runs serially",
-        "It used all eight cores evenly",
+        "One core busy: processor-limited, serial",
+        "It used all eight cores evenly, a little each",
         "It is limited by memory bandwidth"
       ],
       "correct": [
@@ -38,8 +38,8 @@
       "prompt": "The monitor of a nightly export shows memory at 300 MiB at the start, 2.9 GiB at its peak while it builds a list, and 400 MiB at the end. Which machine is the smallest that will run it?",
       "options": [
         "One with 512 MiB, since it ends at 400 MiB",
-        "One with 1 GiB, the average of the run",
-        "One with 4 GiB, to hold the peak with room for the system",
+        "One with 1 GiB, about the average of the whole run",
+        "4 GiB: the peak plus room for the system",
         "One with 2 GiB, twice the start"
       ],
       "correct": [
@@ -91,9 +91,9 @@
       "type": "single",
       "prompt": "Copying 50,000 inspection photos of about 2 MB each to object storage takes 40 minutes; copying 500,000 caption files of 200 bytes each takes 70 minutes. What explains the second copy?",
       "options": [
-        "The captions are larger in total",
-        "Each file costs a request, so the many small files are limited by operations, not bytes",
-        "Object storage compresses small files",
+        "The captions are larger in total than the photos",
+        "Each file is a request: operations, not bytes, set the time",
+        "Object storage compresses small files on arrival, which takes time",
         "The network is slower for text than for images"
       ],
       "correct": [
@@ -177,7 +177,7 @@
         "The 8-core machine: it is three times faster",
         "Either: they cost the same",
         "The 8-core machine: shorter runs are always cheaper",
-        "The 2-core machine: 0.20 SAR against about 0.27 SAR"
+        "The 2-core: 0.20 SAR against 0.27 SAR"
       ],
       "correct": [
         3
@@ -289,9 +289,9 @@
       "prompt": "Loading a 900 MiB fp16 weight file adds 1.8 GiB of resident memory, and the peak during the load was 2.6 GiB. Which change brings both numbers down to about 900 MiB?",
       "options": [
         "Load it on a machine with more memory",
-        "Load it twice, so that the second load is cached",
+        "Load it twice, so that the second load comes from the cache",
         "Compress the file on disk",
-        "Keep the weights in fp16 instead of converting them to fp32 on load"
+        "Keep the weights in fp16 on load"
       ],
       "correct": [
         3
@@ -374,7 +374,7 @@
       "type": "single",
       "prompt": "A nightly backup copies 80,000 small files to object storage. It runs 50 minutes with 0.05 busy cores; the log shows one PUT request per file and few bytes per request. What limits it, and what is the evidence?",
       "options": [
-        "Storage operations: low busy cores and one request per small file",
+        "Storage operations: idle cores, a request per file",
         "The processor: 50 minutes of work",
         "Memory: the files must be held before they are sent",
         "The network's bandwidth: 80,000 files is a lot of data"
@@ -393,6 +393,203 @@
         "LO1"
       ],
       "day": "day2",
+      "session": 4,
+      "level": "analyse",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-refused",
+      "type": "single",
+      "prompt": "A script that reads lift sensor summaries reports 'connection refused' for 127.0.0.1 port 9200. What does that tell you?",
+      "options": [
+        "Nothing replied: a firewall dropped the packets",
+        "The name could not be looked up",
+        "The machine is there; no program listens on that port",
+        "The server answered with a 5xx status"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "A refusal is the machine's own answer that nothing listens there; silence would be a timeout, and no lookup happens for an address.",
+      "misconceptions": [
+        "Confuses a refusal with no answer at all",
+        "Looks for a name where an address was given",
+        "",
+        "Confuses a refused connection with an HTTP answer"
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": "day3",
+      "session": 1,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-cert",
+      "type": "single",
+      "prompt": "A client calling the maintenance-schedule service fails with 'certificate verify failed: certificate has expired'. A colleague proposes setting verify=False to finish tonight's run. What is the right response?",
+      "options": [
+        "Accept it for one night only: the data never leaves the company",
+        "Accept it if the run is retried twice first",
+        "Decline, and retry the call later with a longer timeout instead",
+        "Decline: renew the certificate instead"
+      ],
+      "correct": [
+        3
+      ],
+      "explanation": "The check is what authenticates the server; switching it off sends the key to whoever answers. The fix is on the certificate.",
+      "misconceptions": [
+        "Treats authentication as optional for internal data",
+        "Treats a certificate failure as a passing fault",
+        "Confuses a failed check with a slow answer",
+        ""
+      ],
+      "lo": [
+        "LO2"
+      ],
+      "day": "day3",
+      "session": 2,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-class",
+      "type": "single",
+      "prompt": "A call to the parts API returns 503 with 'Retry-After: 20'. What does the answer say?",
+      "options": [
+        "The server is down for now: wait 20 s, then retry",
+        "The request was malformed and must be corrected before any retry",
+        "The key is wrong or has expired",
+        "The part does not exist in the price list"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "5xx is a server failure; Retry-After tells the client how long to wait, in seconds or as a date.",
+      "misconceptions": [
+        "",
+        "Reads a 5xx as a client error",
+        "Confuses 503 with 401",
+        "Confuses 503 with 404"
+      ],
+      "lo": [
+        "LO2",
+        "LO4"
+      ],
+      "day": "day3",
+      "session": 2,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-postretry",
+      "type": "tf",
+      "prompt": "A POST that books a technician's visit timed out with no answer. Retrying it blindly can book the visit twice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "POST is not idempotent: the first request may have succeeded before the answer was lost. Use an idempotency key or check first.",
+      "misconceptions": [
+        "",
+        "Assumes a timeout means nothing happened on the server"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": "day3",
+      "session": 3,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-backoff",
+      "type": "single",
+      "prompt": "A client uses full jitter with base 0.25 s and cap 3 s. After its fourth failed attempt, what is the longest it may wait?",
+      "options": [
+        "3 s",
+        "2 s",
+        "1 s",
+        "0.25 s"
+      ],
+      "correct": [
+        1
+      ],
+      "explanation": "min(3, 0.25 x 2 to the power 3) = min(3, 2) = 2 s; full jitter draws a wait between 0 and 2 s.",
+      "misconceptions": [
+        "Applies the cap before it is reached",
+        "",
+        "Doubles one time too few",
+        "Forgets to double at all"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": "day3",
+      "session": 3,
+      "level": "apply",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-share",
+      "type": "tf",
+      "prompt": "Two scripts of the same team call one API that allows 6 calls a second. To stay under the limit together, they need one rate shared between them, not 6 a second each.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct": [
+        0
+      ],
+      "explanation": "The owner counts the team's calls, not each script's: two buckets of 6 allow 12.",
+      "misconceptions": [
+        "",
+        "Paces each client alone and adds up past the limit"
+      ],
+      "lo": [
+        "LO4"
+      ],
+      "day": "day3",
+      "session": 4,
+      "level": "understand",
+      "pool": "practice",
+      "weight": 1
+    },
+    {
+      "id": "d3-deadline",
+      "type": "single",
+      "prompt": "A nightly job must make 2,700 calls to an API limited to 3 calls a second, and finish within 10 minutes. What follows?",
+      "options": [
+        "It fits with 8 threads",
+        "It fits with a token bucket of capacity 3",
+        "It cannot fit: 900 s at best",
+        "It fits if the 429 answers are retried at once"
+      ],
+      "correct": [
+        2
+      ],
+      "explanation": "The rate sets the shortest run: 900 s is 15 minutes. Threads and bursts do not raise the owner's rate.",
+      "misconceptions": [
+        "Expects threads to raise a server's rate",
+        "Expects a burst allowance to last",
+        "",
+        "Turns refusals into more calls"
+      ],
+      "lo": [
+        "LO4",
+        "LO6"
+      ],
+      "day": "day3",
       "session": 4,
       "level": "analyse",
       "pool": "practice",

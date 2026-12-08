@@ -1,0 +1,18 @@
+{
+  "_labels": ["NAME_LOOKUP", "CONNECT", "TLS_HANDSHAKE", "CERTIFICATE_CHECK", "REQUEST_LINE", "REQUEST_HEADERS", "STATUS_LINE", "RESPONSE_HEADERS", "RESPONSE_BODY", "CLIENT_WAIT"],
+  "_how": "For each group of lines of the trace, write one label from _labels and a note of a few words on what the lines say.",
+  "01-02": {"label": "NAME_LOOKUP", "note": "the host name resolves to one address"},
+  "03-04": {"label": "CONNECT", "note": "a TCP connection to port 443"},
+  "05-11": {"label": "TLS_HANDSHAKE", "note": "hellos, the certificate and finished messages"},
+  "12": {"label": "TLS_HANDSHAKE", "note": "agreed protocol version and cipher"},
+  "13-19": {"label": "CERTIFICATE_CHECK", "note": "subject, dates, name match and issuer verified"},
+  "20": {"label": "REQUEST_LINE", "note": "GET the price of one part, HTTP/1.1"},
+  "21-24": {"label": "REQUEST_HEADERS", "note": "host, bearer key, accepted type, client name"},
+  "26": {"label": "STATUS_LINE", "note": "429: too many requests"},
+  "27-30": {"label": "RESPONSE_HEADERS", "note": "Retry-After 2 and the rate-limit counters"},
+  "32": {"label": "RESPONSE_BODY", "note": "the error in JSON"},
+  "33": {"label": "CLIENT_WAIT", "note": "the client waits the 2 seconds asked"},
+  "38": {"label": "STATUS_LINE", "note": "200 OK on the second try"},
+  "39-41": {"label": "RESPONSE_HEADERS", "note": "type, cache for 300 s, length 61"},
+  "43": {"label": "RESPONSE_BODY", "note": "the price and the stock flag"}
+}

@@ -1,37 +1,65 @@
 <article class="lab" data-lab="3.1">
   <div class="box goal">
     <h3>Goal</h3>
-    <p>REPLACE: by the end, participants can …</p>
+    <p>An addition to the catalog's lab list, which prepares the topic of timeouts: see where the time of one call to the mock parts API goes (name lookup, connecting, waiting for the answer, reading it), tell an open port from a closed one, watch a name fail to resolve, and price a thousand calls.</p>
   </div>
 
   <h2>What you need</h2>
   <ul>
-    <li>REPLACE: the files, the tool and the account the lab uses</li>
+    <li>The folder <code>3.1</code>: <code>ports.py</code>, <code>phases.py</code>, <code>names.py</code>, <code>cost.py</code>, <code>findings.md</code> and <code>estimate.md</code></li>
+    <li>The workspace's <code>.env</code> and a second terminal for the mock API, profile steady</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain a socket call, not write <code>try_port</code> or the timings</li>
   </ul>
 
   <div class="step">
-    <h3>REPLACE: the first step <span class="min">15 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
-    <div class="prompt" data-tool="Resource monitoring">REPLACE: the prompt participants copy, with the parts they change in <span class="ph">colour</span></div>
+    <h3>Estimate each phase of a call, AI off <span class="min">5 min</span></h3>
+    <p>Fill <code>estimate.md</code> in milliseconds. The mock and the client run on the same computer, and the mock waits 50 ms before it answers.</p>
   </div>
 
   <div class="step">
-    <h3>REPLACE: the second step <span class="min">10 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
+    <h3>Find an open and a closed port <span class="min">7 min</span></h3>
+    <p>Start the mock in the second terminal, then write <code>try_port</code>: connect with a timeout and return "open", "refused" or "no answer" with the time it took.</p>
+    <pre class="code" data-file="second terminal, in the workspace"><code class="language-bash">uv run python -m liftlab.mockapi --profile steady</code></pre>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 3.1
+uv run python ports.py</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Time the phases of twenty calls <span class="min">13 min</span></h3>
+    <p>In <code>one_call</code>, read the clock after each step and keep four timings: lookup, connect, first byte and the rest. Each starts where the one before ended, so the four add up to the total.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python phases.py</code></pre>
+    <p>Write the first two paragraphs of <code>findings.md</code>.</p>
+  </div>
+
+  <div class="step">
+    <h3>Look up three names, one that cannot resolve <span class="min">5 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python names.py</code></pre>
+    <p>Names ending in <code>.test</code> are reserved for testing and exist nowhere. Note what the failure says and how long it took.</p>
+  </div>
+
+  <div class="step">
+    <h3>Price a thousand calls <span class="min">5 min</span></h3>
+    <p>Write <code>thousand_calls</code> in <code>cost.py</code>: the API's price per 1,000 calls, and the s1 machine's time while the calls run one after another, by the second.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 3.1</code></pre>
   </div>
 
   <div class="step stretch">
     <h3>✱ Stretch</h3>
-    <p>REPLACE: an extension for those who finish early</p>
+    <p>Keep one connection open for all twenty calls (<code>http.client.HTTPConnection</code> reused) and compare the median total with a new connection per call. Which phases disappear?</p>
   </div>
 
   <h2>Check yourself</h2>
   <ol class="checks">
-    <li>REPLACE: a question that shows the lab worked</li>
+    <li>Which phase dominated, and would it still dominate across a real network?</li>
+    <li>What does "refused" tell you that "no answer" would not?</li>
+    <li>Should a client retry a name that failed to resolve? Why?</li>
   </ol>
 
   <details class="instructor">
     <summary>For the trainer</summary>
-    <p>REPLACE: the answer key, the traps and the common errors</p>
+    <p>Reference run (the build laptop, Windows, busy; timings depend on the machine): medians lookup 1.0 ms, connect 0.8 ms, first byte 53.2 ms, rest 0.5 ms, total 55.4 ms. The closed port was refused after about 2 s on Windows, which tries again before giving up; on Linux and macOS a refusal comes back in under a millisecond. The <code>.test</code> lookup failed after about 61 ms. A thousand calls: 0.05 SAR for the API and a few thousandths of a riyal for the machine.</p>
+    <p>Errors to expect: "no answer" on the open port (the mock runs on another port), 401 (no <code>.env</code>), phases that do not add up (each timer started from the beginning). A participant whose firewall blocks local ports can run <code>--self-serve</code>. Reference: <code>labs/solutions/3.1/</code>.</p>
   </details>
 </article>

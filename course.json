@@ -914,6 +914,31 @@
       ]
     },
     {
+      "group": "Networks and APIs",
+      "items": [
+        {
+          "title": "Python documentation: asyncio, coroutines and tasks (gather keeps the order of results; sleep lets other tasks run)",
+          "url": "https://docs.python.org/3/library/asyncio-task.html"
+        },
+        {
+          "title": "Python documentation: asyncio synchronization primitives, Semaphore",
+          "url": "https://docs.python.org/3/library/asyncio-sync.html"
+        },
+        {
+          "title": "RFC 9110: HTTP Semantics (methods, idempotent methods, status codes, Retry-After)",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110"
+        },
+        {
+          "title": "RFC 6585: Additional HTTP Status Codes (429 Too Many Requests)",
+          "url": "https://www.rfc-editor.org/rfc/rfc6585"
+        },
+        {
+          "title": "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3",
+          "url": "https://www.rfc-editor.org/rfc/rfc8446"
+        }
+      ]
+    },
+    {
       "group": "Models for the capstone",
       "items": [
         {

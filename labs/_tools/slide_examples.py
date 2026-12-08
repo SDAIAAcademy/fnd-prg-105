@@ -138,5 +138,87 @@ def day2() -> None:
     print(f"session 3 100 waits of 0.1 s: one after another {seq:.2f} s, with asyncio.gather {conc:.2f} s")
 
 
+def day3() -> None:
+    """Parallel examples for Day 3: a tiny local status service (not the parts API), a herd of
+    clients retrying, and a token bucket at a rate the labs do not use."""
+    import http.client
+    import socket
+    import statistics
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Status(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            time.sleep(0.02)  # the alarm status service thinks for 20 ms
+            body = b'{"alarm": "clear"}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Status)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    rows = []
+    for _ in range(20):
+        t0 = time.perf_counter()
+        info = socket.getaddrinfo("localhost", port, socket.AF_INET, socket.SOCK_STREAM)
+        t1 = time.perf_counter()
+        sock = socket.create_connection(info[0][4][:2])
+        t2 = time.perf_counter()
+        sock.sendall(b"GET /alarms/B-0001 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        sock.recv(1)
+        t3 = time.perf_counter()
+        while sock.recv(4096):
+            pass
+        t4 = time.perf_counter()
+        sock.close()
+        rows.append([t1 - t0, t2 - t1, t3 - t2, t4 - t3])
+    med = [statistics.median(r[i] for r in rows) * 1000 for i in range(4)]
+    print("session 1 alarm status service, 20 ms of work, medians of 20 calls (ms): "
+          f"lookup {med[0]:.1f}, connect {med[1]:.1f}, first byte {med[2]:.1f}, rest {med[3]:.1f}, total {sum(med):.1f}")
+    srv.shutdown()
+    srv.server_close()
+
+    # session 3: 500 clients fail at the same moment and retry; how many arrive in the busiest 50 ms?
+    rng = random.Random(3)
+    def busiest(times):
+        times = sorted(times)
+        j, best = 0, 0
+        for i, t in enumerate(times):
+            while times[i] - times[j] > 0.05:
+                j += 1
+            best = max(best, i - j + 1)
+        return best
+    fixed = [1.0 for _ in range(500)]
+    jitter = [rng.uniform(0, 1.0) for _ in range(500)]
+    print(f"session 3 500 clients retrying after a fixed 1 s: {busiest(fixed)} calls in the busiest 50 ms; "
+          f"with full jitter up to 1 s: {busiest(jitter)}")
+    sched = [min(8.0, 0.5 * 2 ** (a - 1)) for a in range(1, 6)]
+    print(f"session 3 back-off bound, base 0.5 s, cap 8 s, attempts 1-5: {sched}")
+
+    # session 4: a token bucket of 3 a second, capacity 1 against capacity 3, first two seconds
+    def bucket(rate, cap, n=12):
+        tokens, last, t, sent = cap, 0.0, 0.0, []
+        while len(sent) < n:
+            tokens = min(cap, tokens + (t - last) * rate)
+            last = t
+            if tokens >= 1 - 1e-9:
+                tokens -= 1
+                sent.append(round(t, 3))
+            else:
+                t += (1 - tokens) / rate
+        return sent
+    for cap in (1, 3):
+        s_ = bucket(3, cap)
+        print(f"session 4 bucket 3/s capacity {cap}: calls in the first second {sum(x < 1 for x in s_)}, "
+              f"first send times {s_[:5]}")
+
+
 if __name__ == "__main__":
-    {"day1": day1, "day2": day2}[sys.argv[1]]()
+    {"day1": day1, "day2": day2, "day3": day3}[sys.argv[1]]()

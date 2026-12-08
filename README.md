@@ -230,6 +230,14 @@ Each line is a capability; the examples are interchangeable.
 - [Python documentation: glossary, global interpreter lock](https://docs.python.org/3/glossary.html#term-global-interpreter-lock)
 - [psutil documentation: API reference](https://psutil.io/api/)
 
+### Networks and APIs
+
+- [Python documentation: asyncio, coroutines and tasks (gather keeps the order of results; sleep lets other tasks run)](https://docs.python.org/3/library/asyncio-task.html)
+- [Python documentation: asyncio synchronization primitives, Semaphore](https://docs.python.org/3/library/asyncio-sync.html)
+- [RFC 9110: HTTP Semantics (methods, idempotent methods, status codes, Retry-After)](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 6585: Additional HTTP Status Codes (429 Too Many Requests)](https://www.rfc-editor.org/rfc/rfc6585)
+- [RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3](https://www.rfc-editor.org/rfc/rfc8446)
+
 ### Models for the capstone
 
 - [tinyllamas: small story models trained on the TinyStories dataset, MIT licence (model card)](https://huggingface.co/karpathy/tinyllamas)

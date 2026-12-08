@@ -1,0 +1,4 @@
+uv run python ports.py --self-serve
+uv run python phases.py --self-serve
+uv run python names.py
+uv run python cost.py

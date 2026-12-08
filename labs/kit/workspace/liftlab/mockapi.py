@@ -121,6 +121,14 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
+    def handle_error(self, request, client_address):
+        # a client that gave up (its timeout) or a connection the mock dropped on purpose is not
+        # an error of the mock: keep the terminal quiet for those, report anything else
+        import sys
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
 
 def make_server(profile: str = "steady", port: int = 8765, latency: float = 0.05, quiet: bool = False) -> Server:
     srv = Server(("127.0.0.1", port), Handler)

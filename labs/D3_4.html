@@ -1,37 +1,63 @@
 <article class="lab" data-lab="3.4">
   <div class="box goal">
     <h3>Goal</h3>
-    <p>REPLACE: by the end, participants can …</p>
+    <p>A resilient client for a failing, rate-limited mock API (part 2 of 2: limits). The owner allows 5 calls a second. Burst the API with 8 threads and count the refusals, then honour Retry-After and pace 4 threads with one shared token bucket so that the night's 300 parts are priced before the deadline with almost no 429 answers, and price the wasted calls.</p>
   </div>
 
   <h2>What you need</h2>
   <ul>
-    <li>REPLACE: the files, the tool and the account the lab uses</li>
+    <li>The folder <code>3.4</code>: <code>resilient.py</code> (a finished client like that of lab 3.3, so this lab does not depend on yours), <code>burst.py</code>, <code>pacer.py</code>, <code>paced.py</code>, <code>cost.py</code>, <code>findings.md</code> and <code>estimate.md</code></li>
+    <li>The workspace's <code>.env</code>; the mock with profile limited, started by <code>--self-serve</code></li>
+    <li>About 2 minutes for the paced night (quick mode: 20 s)</li>
+    <li>AI policy: <b>off</b> for the estimate; a tutor may explain a token bucket or an HTTP date, not write <code>Pacer</code></li>
   </ul>
 
   <div class="step">
-    <h3>REPLACE: the first step <span class="min">15 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
-    <div class="prompt" data-tool="Resource monitoring">REPLACE: the prompt participants copy, with the parts they change in <span class="ph">colour</span></div>
+    <h3>Estimate the shortest possible run, AI off <span class="min">5 min</span></h3>
+    <p>Fill <code>estimate.md</code>: at 4.5 calls a second, how long can the night take at best?</p>
   </div>
 
   <div class="step">
-    <h3>REPLACE: the second step <span class="min">10 min</span></h3>
-    <p>REPLACE: what to do and why, in two sentences</p>
+    <h3>Burst the API and count the 429s <span class="min">5 min</span></h3>
+    <pre class="code" data-file="terminal"><code class="language-bash">cd 3.4
+uv run python burst.py --self-serve</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Honour Retry-After <span class="min">8 min</span></h3>
+    <p>Write <code>retry_after_s</code> in <code>pacer.py</code>: the header holds seconds or an HTTP date. Run the night with it and without a pacer.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python paced.py --self-serve --no-pace</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Pace the client and finish within the deadline <span class="min">12 min</span></h3>
+    <p>Write <code>Pacer</code>: one token bucket at 4.5 calls a second with a capacity of 1, shared by the four threads under a lock.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python paced.py --self-serve</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Price the run and its wasted calls <span class="min">5 min</span></h3>
+    <p>Write <code>monthly</code> in <code>cost.py</code>, run it and write <code>findings.md</code>.</p>
+    <pre class="code" data-file="terminal"><code class="language-bash">uv run python cost.py
+cd ..
+uv run lab.py check 3.4</code></pre>
   </div>
 
   <div class="step stretch">
     <h3>✱ Stretch</h3>
-    <p>REPLACE: an extension for those who finish early</p>
+    <p>Share one pacer between two clients: run two refreshes of 150 parts each in one process, each with 4 threads, and keep the pair under the owner's limit.</p>
   </div>
 
   <h2>Check yourself</h2>
   <ol class="checks">
-    <li>REPLACE: a question that shows the lab worked</li>
+    <li>Why did 8 unpaced threads price fewer parts than 4 paced ones?</li>
+    <li>What did Retry-After alone fix, and what did it not?</li>
+    <li>Would 8 paced threads finish sooner? What would?</li>
   </ol>
 
   <details class="instructor">
     <summary>For the trainer</summary>
-    <p>REPLACE: the answer key, the traps and the common errors</p>
+    <p>Reference run (the build laptop, full mode): the burst made 1,090 calls for 300 parts in 27 s, 88 % refused, 79 priced (the burst varies a little from run to run: a later run made 1,078 calls and priced 83). Paced: 428 calls, 0.2 % refused (one 429, waited 1 s as asked), 300 priced in 100 s against a deadline of 120 s. At 12,000 parts a night: burst 65.40 SAR a month for the API, 57.72 of it on 429s; paced 25.68 SAR. Quick mode (60 parts): Retry-After alone gave about 42 % refused, 54 priced. The run is set by the rate, not the machine, so times are close everywhere.</p>
+    <p>Common faults: one Pacer per thread (four times the rate), a capacity of 5 (a burst at the start), sleeping while holding the lock (the threads queue behind the sleeper, which still works but slowly). The check reads <code>paced.json</code> and the log: under 2 % of calls refused, every part priced, the deadline met, every 429 followed by a wait of at least Retry-After. Reference: <code>labs/solutions/3.4/</code>.</p>
   </details>
 </article>

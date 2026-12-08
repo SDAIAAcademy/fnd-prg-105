@@ -25,7 +25,7 @@ def estimate(folder: Path, problems: list[str], name: str = "estimate.md") -> di
         return {}
     vals = {}
     for line in p.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"-\s*([\w ()]+?)\s*:\s*(.*)$", line)
+        m = re.match(r"-\s*([\w (),/]+?)\s*:\s*(.*)$", line)
         if m:
             vals[m.group(1).split(" (")[0].strip()] = m.group(2).strip()
     empty = [k for k, v in vals.items() if v in ("", "?")]
@@ -339,4 +339,131 @@ def check_3_1(f: Path, root: Path) -> list[str]:
         if not near(res["machine_sar"], 1000 * ph["median_ms"]["total"] / 1000 / 3600 * p["vm"]["s1"]["per_hour"], 0.05):
             pr.append("the machine's cost of 1,000 calls does not follow from the median total and the s1 rate")
     filled(f, "findings.md", pr, 90)
+    return pr
+
+
+LABELS_3_2 = {
+    "01-02": "495fbce53ca66eb6", "03-04": "23d181f44bf2f3da", "05-11": "069a7a9395b8121f",
+    "12": "4eca871eaf511a44", "13-19": "644097b5eed9eec7", "20": "6d1323649debc967",
+    "21-24": "3068db0b7da8e754", "26": "52ca12229909883c", "27-30": "d0816044dafd4c27",
+    "32": "bb1c5cd0fe60c96a", "33": "2862e824c9ed8d89", "38": "8c844b6b6082932c",
+    "39-41": "3fecc127ae385145", "43": "6014dae42343f899",
+}
+
+
+def check_3_2(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    an = load(f, "annotations.json", pr)
+    if an:
+        known = set(an.get("_labels", []))
+        right, empty = 0, 0
+        for item, ok in LABELS_3_2.items():
+            e = an.get(item) or {}
+            label = str(e.get("label", "")).strip().upper()
+            if not label or label == "?":
+                empty += 1
+                continue
+            if known and label not in known:
+                pr.append(f"annotations.json: item {item} uses a label that is not in _labels")
+            if len(str(e.get("note", "")).split()) < 2:
+                pr.append(f"annotations.json: item {item} needs a note of a few words")
+            right += h(item, label) == ok
+        if empty:
+            pr.append(f"annotations.json: {empty} items still have no label")
+        print(f"groups labelled as the reference labels them: {right} of {len(LABELS_3_2)} (twelve or more passes)")
+        if right < 12 and not empty:
+            pr.append("fewer than twelve labels agree with the reference: read where each phase starts and ends again")
+    filled(f, "answers.md", pr, 120)
+    res = load(f, "results.json", pr)
+    if res:
+        p = prices(root)
+        n = res.get("refusals", 0)
+        if n != 30 * 400:
+            pr.append("results.json: refusals should be 30 nights of 400")
+        elif not near(res["api_sar"], n / 1000 * p["parts_api_per_1000_calls"]) or \
+                not near(res["machine_sar"], n * 2 / 3600 * p["vm"]["s1"]["per_hour"]):
+            pr.append("results.json: the costs do not follow from the price sheet (per 1,000 calls; s1 by the second)")
+    return pr
+
+
+def check_3_3(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    rf = load(f, "refresh.json", pr)
+    log = lines(f, "retry_log.jsonl", pr)
+    if rf:
+        rows = rf["rows"]
+        if any(r["status"] == 401 for r in rows):
+            pr.append("some calls answered 401: copy .env.example to .env in the workspace")
+        unfinished = [r for r in rows if r["status"] is None or r["status"] >= 500]
+        if unfinished:
+            pr.append(f"{len(unfinished)} parts still failed after the retries: retry 5xx answers, timeouts and dropped connections")
+        if any(400 <= (r["status"] or 0) < 500 and r["attempts"] > 1 for r in rows):
+            pr.append("a 4xx answer was retried: the same request gets the same answer")
+        if log and len(log) != rf["calls"]:
+            pr.append("retry_log.jsonl should hold one line per attempt")
+    cl = f / "client.py"
+    if cl.exists() and "liftlab_demo_key" in cl.read_text(encoding="utf-8"):
+        pr.append("client.py still holds the key: read it from the environment with api_key()")
+    if log:
+        text = (f / "retry_log.jsonl").read_text(encoding="utf-8")
+        if "liftlab_demo_key" in text or "Bearer" in text:
+            pr.append("retry_log.jsonl holds the key: log the outcome, never the headers")
+        if any(e.get("outcome") == "timeout" and e.get("ms", 0) > 1500 for e in log):
+            pr.append("a timed-out attempt took more than 1.5 s: give every call a timeout of 1 s")
+        waits: dict[int, set] = {}
+        for e in log:
+            cap = min(2.0, 0.2 * 2 ** (e.get("attempt", 1) - 1))
+            if e.get("wait_s", 0) > cap + 1e-6:
+                pr.append(f"a wait after attempt {e.get('attempt')} is longer than min(2.0, 0.2 x 2^(attempt-1))")
+                break
+            if e.get("wait_s", 0) > 0:
+                waits.setdefault(e["attempt"], set()).add(e["wait_s"])
+        if not waits:
+            pr.append("no attempt waited before the next one: sleep backoff_s between attempts")
+        elif all(len(v) == 1 for v in waits.values()) and sum(map(len, waits.values())) < len([e for e in log if e.get("wait_s")]):
+            pr.append("every wait after the same attempt is the same: draw the wait at random (full jitter)")
+    res = load(f, "results.json", pr)
+    if rf and res:
+        p = prices(root)
+        calls = rf["calls"] / rf["parts"] * 12_000
+        if not near(res["api_sar"], 30 * calls / 1000 * p["parts_api_per_1000_calls"], 0.01) or \
+                not near(res["machine_sar"], 30 * rf["wall_s"] / rf["parts"] * 12_000 / 3600 * p["vm"]["s1"]["per_hour"], 0.01):
+            pr.append("results.json: the costs do not follow from refresh.json and the price sheet")
+    filled(f, "findings.md", pr, 110)
+    return pr
+
+
+def check_3_4(f: Path, root: Path) -> list[str]:
+    pr: list[str] = []
+    estimate(f, pr)
+    burst = load(f, "burst.json", pr)
+    paced = load(f, "paced.json", pr)
+    log = lines(f, "paced_log.jsonl", pr)
+    if paced:
+        if paced.get("workers") != 4 or paced.get("rate", 99) > 5:
+            pr.append("paced.json: run it as given, 4 threads at 4.5 calls a second")
+        if paced["share_429"] >= 0.02:
+            pr.append(f"paced.json: {paced['share_429']:.1%} of the calls were refused with 429 (under 2% passes): "
+                      "is the Pacer shared by all threads, with a capacity of 1?")
+        if paced["not_priced"]:
+            pr.append(f"paced.json: {len(paced['not_priced'])} parts were left without a price")
+        if paced["wall_s"] > paced["deadline_s"]:
+            pr.append(f"paced.json: the night took {paced['wall_s']:.0f} s, past the deadline of {paced['deadline_s']} s")
+        if burst and paced["share_429"] >= burst["share_429"]:
+            pr.append("the paced night was refused as often as the burst: is pace=pacer.wait reaching the client?")
+    for e in log:
+        if e.get("outcome") == "429" and e.get("header") is not None and e.get("wait_s", 0) + 1e-6 < float(e["header"]):
+            pr.append("after a 429 the client waited less than Retry-After asked: retry_after_s must return the header's seconds")
+            break
+    res = load(f, "results.json", pr)
+    if res and burst and paced:
+        p = prices(root)["parts_api_per_1000_calls"]
+        for name, run in (("burst", burst), ("paced", paced)):
+            r, scale = res.get(name, {}), 12_000 / run["parts"]
+            if not r or not near(r["api_sar"], 30 * run["calls"] * scale / 1000 * p, 0.01) or \
+                    not near(r["wasted_sar"], 30 * run["calls_429"] * scale / 1000 * p, 0.01):
+                pr.append(f"results.json: the {name} costs do not follow from {name}.json and the price sheet")
+    filled(f, "findings.md", pr, 110)
     return pr
